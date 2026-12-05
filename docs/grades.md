@@ -3,8 +3,7 @@
 Un alumno con matrícula aprobada puede registrar y corregir su propio
 resultado de cada examen. Puede dejar otros exámenes sin notas. Un borrador
 no está certificado: no es visible para otras cuentas, incluida la del
-responsable, y no interviene en el ranking. La certificación se diseñará como
-un paso separado con sus propios permisos y registro de decisiones.
+responsable, y no interviene en el ranking. La [certificación](certification.md) comparte solo una copia cuando el alumno la envía a revisión.
 
 El catálogo es común a todas las aulas de un grado y período. En el piloto
 se usa la misma etiqueta de grado en el catálogo y las aulas, y el mismo

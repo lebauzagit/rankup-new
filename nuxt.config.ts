@@ -1,0 +1,73 @@
+// https://nuxt.com/docs/api/configuration/nuxt-config
+export default defineNuxtConfig({
+  modules: [
+    '@nuxt/eslint',
+    '@nuxt/image',
+    '@nuxt/ui',
+    '@nuxt/content',
+    '@vueuse/nuxt',
+    'nuxt-og-image'
+  ],
+
+  devtools: {
+    enabled: true
+  },
+
+  css: ['~/assets/css/main.css'],
+
+  content: {
+    experimental: {
+      sqliteConnector: 'native'
+    }
+  },
+
+  ui: {
+    eslint: {
+      ignore: ['^stars$', '^star-layer$', '^star$'],
+      rules: {
+        'no-unknown-classes': 'error',
+        'no-conflicting-classes': 'error',
+        'no-palette-colors': 'error'
+      }
+    }
+  },
+
+  runtimeConfig: {
+    supabaseUrl: process.env.SUPABASE_URL || '',
+    supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || '',
+    rankupAppOrigin: process.env.NODE_ENV === 'development' ? 'http://localhost:3305' : '',
+    public: {
+      rankupGoogleEnabled: false
+    }
+  },
+
+  routeRules: {
+    '/dashboard': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/enrollment': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/grades': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/account': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/docs': { redirect: '/docs/getting-started', prerender: false }
+  },
+
+  compatibilityDate: '2026-06-30',
+
+  eslint: {
+    config: {
+      stylistic: {
+        commaDangle: 'never',
+        braceStyle: '1tbs'
+      }
+    }
+  },
+
+  ogImage: {
+    zeroRuntime: true
+  },
+
+  prerender: {
+    routes: [
+      '/'
+    ],
+    crawlLinks: true
+  }
+})

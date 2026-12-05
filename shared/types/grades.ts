@@ -1,0 +1,19 @@
+import type { ClassroomLabels } from './enrollment'
+
+export interface GradeEnrollment {
+  id: string
+  period_key: string
+  classroom: ClassroomLabels
+}
+
+export interface GradeExam {
+  id: string
+  subject_label: string
+  exam_label: string
+  max_score: number
+}
+
+export interface GradeDraft {
+  exam_id: string
+  score: number
+}

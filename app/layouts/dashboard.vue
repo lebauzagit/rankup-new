@@ -1,0 +1,138 @@
+<script setup lang="ts">
+import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
+
+const route = useRoute()
+const open = ref(false)
+const searchOpen = ref(false)
+const signingOut = ref(false)
+const toast = useToast()
+const account = useState<{ email: string } | null>('rankup-account', () => null)
+
+const sections = [
+  { label: 'Inicio', icon: 'i-lucide-house', to: '/dashboard' },
+  { label: 'Matrícula', icon: 'i-lucide-school', to: '/enrollment' },
+  { label: 'Notas', icon: 'i-lucide-clipboard-check', to: '/grades' },
+  { label: 'Mi cuenta', icon: 'i-lucide-circle-user-round', to: '/account' }
+]
+const title = computed(() => sections.find(section => section.to === route.path)?.label ?? 'RankUp')
+const links: NavigationMenuItem[] = sections.map(section => ({
+  ...section,
+  exact: true,
+  onSelect: () => { open.value = false }
+}))
+const groups = [{ id: 'rankup', label: 'Navegación', items: sections }]
+
+async function signOut() {
+  if (signingOut.value) return
+  signingOut.value = true
+  try {
+    await $fetch('/api/auth/logout', { method: 'POST' })
+    account.value = null
+    await navigateTo('/login')
+  } catch {
+    toast.add({ title: 'No se pudo cerrar la sesión', description: 'Inténtalo de nuevo.', color: 'error' })
+  } finally {
+    signingOut.value = false
+  }
+}
+
+const accountItems: DropdownMenuItem[] = [
+  {
+    label: 'Mi cuenta',
+    icon: 'i-lucide-circle-user-round',
+    to: '/account',
+    onSelect: () => { open.value = false }
+  },
+  {
+    label: 'Cerrar sesión',
+    icon: 'i-lucide-log-out',
+    onSelect: signOut
+  }
+]
+</script>
+
+<template>
+  <UDashboardGroup storage-key="rankup-dashboard">
+    <UDashboardSidebar
+      id="rankup-navigation"
+      v-model:open="open"
+      collapsible
+      :default-size="16"
+    >
+      <template #header="{ collapsed }">
+        <NuxtLink
+          to="/dashboard"
+          aria-label="RankUp, Inicio"
+          class="flex min-w-0 items-center gap-2 px-1 font-semibold"
+          @click="open = false"
+        >
+          <UIcon
+            name="i-lucide-chart-no-axes-combined"
+            class="size-5 shrink-0 text-primary"
+          />
+          <span v-if="!collapsed">RankUp</span>
+        </NuxtLink>
+      </template>
+      <template #default="{ collapsed }">
+        <UDashboardSearchButton
+          :collapsed="collapsed"
+          label="Buscar…"
+          aria-label="Buscar en RankUp"
+          variant="outline"
+          class="mb-2"
+          :block="!collapsed"
+        />
+        <UNavigationMenu
+          aria-label="Navegación privada"
+          orientation="vertical"
+          :collapsed="collapsed"
+          :items="links"
+        />
+      </template>
+      <template #footer="{ collapsed }">
+        <UDropdownMenu
+          :items="accountItems"
+          :content="{ align: 'start', side: 'top' }"
+        >
+          <UButton
+            icon="i-lucide-circle-user-round"
+            :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
+            :label="collapsed ? undefined : 'Mi cuenta'"
+            aria-label="Menú de cuenta"
+            color="neutral"
+            variant="ghost"
+            :block="!collapsed"
+            :loading="signingOut"
+            class="justify-start"
+          />
+        </UDropdownMenu>
+      </template>
+    </UDashboardSidebar>
+
+    <ClientOnly>
+      <LazyUDashboardSearch
+        v-model:open="searchOpen"
+        title="Buscar en RankUp"
+        placeholder="Buscar una página…"
+        :groups="groups"
+        :color-mode="false"
+      />
+    </ClientOnly>
+
+    <UDashboardPanel id="rankup-private-panel">
+      <template #header>
+        <UDashboardNavbar :title="title">
+          <template #leading>
+            <UDashboardSidebarCollapse aria-label="Expandir o contraer el menú lateral" />
+          </template>
+          <template #right>
+            <UColorModeButton />
+          </template>
+        </UDashboardNavbar>
+      </template>
+      <template #body>
+        <slot />
+      </template>
+    </UDashboardPanel>
+  </UDashboardGroup>
+</template>

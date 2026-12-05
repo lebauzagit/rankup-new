@@ -14,6 +14,7 @@ const modules = [{
   description: 'Registra tus notas parciales como borradores privados.'
 }, {
   title: 'Ranking oficial',
+  to: '/ranking',
   icon: 'i-lucide-trophy',
   description: 'Compite con un alias. Solo apareces en la tabla oficial cuando se certifican todos tus exámenes del período.'
 }]

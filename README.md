@@ -113,3 +113,7 @@ See [private grade drafts](docs/grades.md).
 ### Certificación de notas
 
 Ver el [flujo de certificación](docs/certification.md).
+
+### Ranking por escuela
+
+Ver la [fórmula, requisitos y configuración](docs/ranking.md).

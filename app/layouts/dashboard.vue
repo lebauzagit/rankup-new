@@ -12,6 +12,7 @@ const sections = [
   { label: 'Inicio', icon: 'i-lucide-house', to: '/dashboard' },
   { label: 'Matrícula', icon: 'i-lucide-school', to: '/enrollment' },
   { label: 'Notas', icon: 'i-lucide-clipboard-check', to: '/grades' },
+  { label: 'Ranking oficial', icon: 'i-lucide-trophy', to: '/ranking' },
   { label: 'Mi cuenta', icon: 'i-lucide-circle-user-round', to: '/account' }
 ]
 const title = computed(() => sections.find(section => section.to === route.path)?.label ?? 'RankUp')

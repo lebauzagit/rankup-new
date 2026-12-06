@@ -32,3 +32,25 @@ jobs:
 
       - name: Typecheck
         run: pnpm run typecheck
+
+      - name: Test
+        run: node --test tests/*.test.mjs
+      - name: Build production bundle
+        run: pnpm run build
+      - name: Smoke-test the production server
+        shell: bash
+        run: |
+          NODE_ENV=production NITRO_HOST=127.0.0.1 NITRO_PORT=3306 \
+            node .output/server/index.mjs > "$RUNNER_TEMP/rankup-smoke.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3306/ > /dev/null; then
+              curl --fail --silent --show-error http://127.0.0.1:3306/docs/getting-started > /dev/null
+              exit 0
+            fi
+            kill -0 "$server_pid" 2>/dev/null || break
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/rankup-smoke.log"
+          exit 1

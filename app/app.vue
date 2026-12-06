@@ -14,12 +14,12 @@ useHead({
     { rel: 'icon', type: 'image/svg+xml', href: '/rankup-icon.svg' }
   ],
   htmlAttrs: {
-    lang: 'en'
+    lang: 'es'
   }
 })
 
 useSeoMeta({
-  titleTemplate: '%s - Nuxt SaaS template',
+  titleTemplate: '%s · RankUp',
   twitterCard: 'summary_large_image'
 })
 

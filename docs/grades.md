@@ -31,3 +31,10 @@ lo conservó al recargar y permitió corregirlo a 17,25, dejando el segundo
 examen sin registrar. La suite de PostgreSQL, en una base aislada, confirma
 que no se leen ni se editan notas ajenas y que no se permite guardar para
 una matrícula pendiente ni usar exámenes de otro grado o período.
+
+
+## Vista de notas por asignatura
+
+La pantalla Notas resume las evaluaciones cargadas para la matrícula: certificadas, en revisión y por hacer. «Por hacer» incluye evaluaciones sin nota, borradores y notas devueltas. El resumen no cambia al filtrar.
+
+Selecciona una asignatura para ver solo sus evaluaciones. En escritorio se usa el índice lateral; en pantallas estrechas, el selector Asignatura. El filtro Mostrar acota el detalle sin ocultar otras asignaturas del índice. El contador de cada materia indica cuántas evaluaciones están certificadas. Guardar un borrador y enviarlo a revisión siguen siendo acciones separadas; la cola del revisor no cambia.

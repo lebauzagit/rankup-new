@@ -44,3 +44,12 @@ La API de revisión admite el formato canónico de los identificadores almacenad
 incluidos los deterministas del lote de demostración. Esto no cambia qué revisor
 puede actuar ni los estados permitidos. La prueba `tests/grade-review-input.test.mjs`
 verifica ambos tipos de identificador y las reglas del motivo de devolución.
+
+
+## Revisar notas agrupadas
+
+En **Notas por revisar**, cada alumno tiene un solo bloque. Si aparece en más de
+un aula o período, cada matrícula se muestra por separado dentro del bloque.
+Los homónimos no se mezclan, y cada nota conserva su propia decisión y auditoría.
+La bandeja empieza por los envíos más antiguos; **Cargar más notas** incorpora
+más pendientes a los bloques existentes sin tener que resolver las anteriores.

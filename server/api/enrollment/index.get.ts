@@ -1,8 +1,9 @@
 import type { EnrollmentClassroom, EnrollmentRow } from '../../../shared/types/enrollment'
 import { enrollmentProjection, enrollmentUnavailable, requireEnrollmentSession } from '../../utils/rankup-enrollment'
+import { suggestStudentName } from '../../utils/rankup-student-name'
 
 export default defineEventHandler(async (event) => {
-  const { client, userId } = await requireEnrollmentSession(event)
+  const { client, userId, userMetadata } = await requireEnrollmentSession(event)
   const [catalog, own, assignments] = await Promise.all([
     client.from('rankup_classrooms')
       .select('id, school_name, grade_label, classroom_label, period_key')
@@ -21,6 +22,7 @@ export default defineEventHandler(async (event) => {
     : null
   if (queue?.error) throw enrollmentUnavailable()
   return {
+    suggestedStudentName: suggestStudentName(userMetadata),
     classrooms: catalog.data.slice(0, 100),
     classroomLimitReached: catalog.data.length > 100,
     own: own.data,

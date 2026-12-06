@@ -2,7 +2,7 @@ import * as z from 'zod'
 import { requireRankUpOrigin } from '../../utils/rankup-auth'
 import { enrollmentUnavailable, requireEnrollmentSession } from '../../utils/rankup-enrollment'
 
-const studentName = z.string().trim().min(2).max(120).refine(value => !/[\p{Cc}\p{Cf}]/u.test(value))
+import { studentNameInput as studentName } from '../../utils/rankup-student-name'
 
 const payload = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('request'), classroomId: z.uuid(), studentName }),

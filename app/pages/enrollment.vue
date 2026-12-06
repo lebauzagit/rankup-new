@@ -4,8 +4,13 @@ useSeoMeta({ title: 'Matrícula | RankUp', titleTemplate: '%s', robots: 'noindex
 
 const { data, error, status, refresh } = useFetch('/api/enrollment', { server: false })
 const selected = ref<string>()
-const studentName = ref('')
+const studentNameEdit = ref<string>()
+const studentName = computed({
+  get: () => studentNameEdit.value ?? data.value?.suggestedStudentName ?? '',
+  set: (value: string) => { studentNameEdit.value = value }
+})
 const legacyNames = reactive<Record<string, string>>({})
+const legacyName = (id: string) => legacyNames[id] ?? data.value?.suggestedStudentName ?? ''
 const busy = ref(false)
 const notice = ref('')
 const failure = ref('')
@@ -46,7 +51,7 @@ async function submit(body: Action) {
     modalOpen.value = false
     if (body.action === 'request') {
       selected.value = undefined
-      studentName.value = ''
+      studentNameEdit.value = undefined
     }
     if (body.action === 'add-name') legacyNames[body.enrollmentId] = ''
     notice.value = body.action === 'request' ? 'Solicitud enviada.' : body.action === 'add-name' ? 'Nombre guardado.' : 'Decisión guardada.'
@@ -144,6 +149,7 @@ async function submit(body: Action) {
           <UFormField
             label="Nombre y apellidos"
             name="student-name"
+            help="Comprueba que coincide con el registro de tu aula."
             required
           >
             <UInput
@@ -213,23 +219,25 @@ async function submit(body: Action) {
             <form
               v-else-if="item.status !== 'rejected'"
               class="flex flex-wrap items-end gap-2"
-              @submit.prevent="submit({ action: 'add-name', enrollmentId: item.id, studentName: legacyNames[item.id] ?? '' })"
+              @submit.prevent="submit({ action: 'add-name', enrollmentId: item.id, studentName: legacyName(item.id) })"
             >
               <UFormField
                 label="Nombre y apellidos"
                 :name="'student-name-' + item.id"
+                help="Comprueba que coincide con el registro de tu aula."
               >
                 <UInput
-                  v-model="legacyNames[item.id]"
+                  :model-value="legacyName(item.id)"
                   autocomplete="name"
                   :maxlength="120"
+                  @update:model-value="legacyNames[item.id] = String($event)"
                 />
               </UFormField>
               <UButton
                 type="submit"
                 size="sm"
                 variant="outline"
-                :disabled="busy || (legacyNames[item.id]?.trim().length ?? 0) < 2"
+                :disabled="busy || legacyName(item.id).trim().length < 2"
               >
                 Guardar nombre
               </UButton>

@@ -2,6 +2,7 @@
 import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
 import type { RankUpAccount } from '../../shared/types/account'
 import { activeDashboardModule, dashboardModules } from '../../shared/utils/dashboard-modules'
+import { studentLearningTab } from '../../shared/utils/student-learning-tabs'
 
 const route = useRoute()
 const open = ref(false)
@@ -24,10 +25,14 @@ watch(() => route.path, () => {
 })
 const modules = computed(() => dashboardModules(profileRoles.value?.homeRole))
 const activeModule = computed(() => activeDashboardModule(modules.value, route.path))
+const learningTab = computed(() => studentLearningTab(profileRoles.value?.homeRole, route.path))
 const title = computed(() => route.path === '/account'
   ? 'Mi cuenta'
-  : activeModule.value?.links.find(link => link.to === route.path.replace(/\/+$/, ''))?.label ?? 'RankUp')
-const links = computed<NavigationMenuItem[]>(() => (activeModule.value?.links ?? []).map(section => ({
+  : learningTab.value ? 'Mi aprendizaje' : activeModule.value?.links.find(link => link.to === route.path.replace(/\/+$/, ''))?.label ?? 'RankUp')
+const sidebarSections = computed(() => activeModule.value?.id === 'learning'
+  ? [{ label: 'Mi aprendizaje', icon: activeModule.value.icon, to: '/enrollment', active: !!learningTab.value }]
+  : activeModule.value?.links ?? [])
+const links = computed<NavigationMenuItem[]>(() => sidebarSections.value.map(section => ({
   ...section,
   exact: true,
   onSelect: () => { open.value = false }
@@ -158,7 +163,7 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
 
     <UDashboardPanel
       id="rankup-private-panel"
-      :ui="route.path === '/account' ? { body: 'pt-0 sm:p-0' } : undefined"
+      :ui="learningTab ? { body: 'p-0 sm:p-0' } : route.path === '/account' ? { body: 'pt-0 sm:p-0' } : undefined"
     >
       <template #header>
         <UDashboardNavbar :title="title">
@@ -168,7 +173,13 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
         </UDashboardNavbar>
       </template>
       <template #body>
-        <slot />
+        <StudentLearningPanel
+          v-if="learningTab"
+          :active-tab="learningTab"
+        >
+          <slot />
+        </StudentLearningPanel>
+        <slot v-else />
       </template>
     </UDashboardPanel>
   </UDashboardGroup>

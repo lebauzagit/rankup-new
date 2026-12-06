@@ -4,11 +4,14 @@ useSeoMeta({ title: 'Matrícula | RankUp', titleTemplate: '%s', robots: 'noindex
 
 const { data, error, status, refresh } = useFetch('/api/enrollment', { server: false })
 const selected = ref<string>()
+const studentName = ref('')
+const legacyNames = reactive<Record<string, string>>({})
 const busy = ref(false)
 const notice = ref('')
 const failure = ref('')
 const choice = ref<{ action: 'decide', enrollmentId: string, decision: 'approved' | 'rejected' }>()
 const modalOpen = ref(false)
+const selectedReview = computed(() => data.value?.queue.find(row => row.id === choice.value?.enrollmentId))
 
 const labels = { pending: 'Pendiente', approved: 'Aprobada', rejected: 'Rechazada' }
 const colors = { pending: 'warning', approved: 'success', rejected: 'error' } as const
@@ -24,7 +27,9 @@ const options = computed(() => (data.value?.classrooms ?? []).map(item => ({
   label: [item.school_name, item.grade_label, item.classroom_label, item.period_key].join(' · ')
 })))
 
-type Action = NonNullable<typeof choice.value> | { action: 'request', classroomId: string }
+type Action = NonNullable<typeof choice.value>
+  | { action: 'request', classroomId: string, studentName: string }
+  | { action: 'add-name', enrollmentId: string, studentName: string }
 
 function review(enrollmentId: string, decision: 'approved' | 'rejected') {
   choice.value = { action: 'decide', enrollmentId, decision }
@@ -39,14 +44,18 @@ async function submit(body: Action) {
   try {
     await $fetch('/api/enrollment', { method: 'POST', body })
     modalOpen.value = false
-    if (body.action === 'request') selected.value = undefined
-    notice.value = body.action === 'request' ? 'Solicitud enviada.' : 'Decisión guardada.'
+    if (body.action === 'request') {
+      selected.value = undefined
+      studentName.value = ''
+    }
+    if (body.action === 'add-name') legacyNames[body.enrollmentId] = ''
+    notice.value = body.action === 'request' ? 'Solicitud enviada.' : body.action === 'add-name' ? 'Nombre guardado.' : 'Decisión guardada.'
     await refresh()
   } catch (cause) {
     modalOpen.value = false
     const code = (cause as { statusCode?: number }).statusCode
     failure.value = code === 409
-      ? 'Ya tienes una solicitud para esta aula o una matrícula pendiente o aprobada en el período.'
+      ? body.action === 'add-name' ? 'Esta matrícula ya no admite agregar el nombre.' : 'Ya tienes una solicitud para esta aula o una matrícula pendiente o aprobada en el período.'
       : code === 403 || code === 404
         ? 'El aula o la solicitud ya no está disponible para esta acción.'
         : 'No se pudo guardar el cambio. Intenta de nuevo.'
@@ -64,7 +73,7 @@ async function submit(body: Action) {
         Matrícula
       </h1>
       <p class="mt-2 text-muted">
-        Participar es voluntario. Envía tu solicitud y comparte su referencia con el responsable de tu aula para que pueda identificarla.
+        Participar es voluntario. Escribe tu nombre como figura en el registro del aula. No se mostrará en el ranking.
       </p>
     </header>
 
@@ -118,7 +127,7 @@ async function submit(body: Action) {
         <form
           v-else
           class="space-y-4"
-          @submit.prevent="selected && submit({ action: 'request', classroomId: selected })"
+          @submit.prevent="selected && submit({ action: 'request', classroomId: selected, studentName })"
         >
           <UFormField
             label="Aula"
@@ -132,6 +141,18 @@ async function submit(body: Action) {
               class="w-full"
             />
           </UFormField>
+          <UFormField
+            label="Nombre y apellidos"
+            name="student-name"
+            required
+          >
+            <UInput
+              v-model="studentName"
+              autocomplete="name"
+              :maxlength="120"
+              class="w-full"
+            />
+          </UFormField>
           <p
             v-if="data.classroomLimitReached"
             class="text-sm text-muted"
@@ -140,7 +161,7 @@ async function submit(body: Action) {
           </p>
           <UButton
             type="submit"
-            :disabled="!selected"
+            :disabled="!selected || studentName.trim().length < 2"
             :loading="busy"
           >
             Enviar solicitud
@@ -183,6 +204,36 @@ async function submit(body: Action) {
             <p class="break-all text-sm text-muted">
               Período: {{ item.period_key }}. Referencia: {{ item.id }}
             </p>
+            <p
+              v-if="item.student_name"
+              class="text-sm text-muted"
+            >
+              Nombre en el aula: {{ item.student_name }}
+            </p>
+            <form
+              v-else-if="item.status !== 'rejected'"
+              class="flex flex-wrap items-end gap-2"
+              @submit.prevent="submit({ action: 'add-name', enrollmentId: item.id, studentName: legacyNames[item.id] ?? '' })"
+            >
+              <UFormField
+                label="Nombre y apellidos"
+                :name="'student-name-' + item.id"
+              >
+                <UInput
+                  v-model="legacyNames[item.id]"
+                  autocomplete="name"
+                  :maxlength="120"
+                />
+              </UFormField>
+              <UButton
+                type="submit"
+                size="sm"
+                variant="outline"
+                :disabled="busy || (legacyNames[item.id]?.trim().length ?? 0) < 2"
+              >
+                Guardar nombre
+              </UButton>
+            </form>
           </li>
         </ul>
       </UCard>
@@ -208,7 +259,10 @@ async function submit(body: Action) {
             :key="item.id"
             class="space-y-2 py-3"
           >
-            <p class="font-medium">
+            <h3 class="font-semibold text-highlighted">
+              {{ item.student_name ?? 'Nombre no registrado' }}
+            </h3>
+            <p class="text-sm text-muted">
               {{ item.classroom?.school_name }} · {{ item.classroom?.grade_label }} · {{ item.classroom?.classroom_label }}
             </p>
             <p class="break-all text-sm text-muted">
@@ -244,8 +298,24 @@ async function submit(body: Action) {
     <UModal
       v-model:open="modalOpen"
       title="Confirmar decisión"
-      description="Verifica la referencia con el alumno. La decisión no se puede modificar aquí."
+      :description="selectedReview?.student_name ? 'Contrasta el nombre con el registro del aula. La decisión no se puede modificar aquí.' : 'No hay nombre registrado; verifica la referencia con el alumno antes de decidir.'"
     >
+      <template #body>
+        <div
+          v-if="selectedReview"
+          class="space-y-1"
+        >
+          <p class="font-semibold">
+            {{ selectedReview.student_name ?? 'Nombre no registrado' }}
+          </p>
+          <p class="text-sm text-muted">
+            {{ selectedReview.classroom.school_name }} · {{ selectedReview.classroom.grade_label }} · {{ selectedReview.classroom.classroom_label }}
+          </p>
+          <p class="break-all text-xs text-muted">
+            Referencia: {{ selectedReview.id }}
+          </p>
+        </div>
+      </template>
       <template #footer>
         <UButton
           color="neutral"

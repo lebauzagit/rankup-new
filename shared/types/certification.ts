@@ -12,6 +12,7 @@ export interface GradeReviewItem extends GradeSubmission {
   exam: { subject_label: string, exam_label: string }
   enrollment: {
     period_key: string
+    student_name: string | null
     classroom: { school_name: string, grade_label: string, classroom_label: string }
   }
 }

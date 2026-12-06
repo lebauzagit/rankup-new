@@ -12,6 +12,7 @@ export interface EnrollmentClassroom extends ClassroomLabels {
 export type EnrollmentStatus = 'pending' | 'approved' | 'rejected'
 
 export interface EnrollmentRow {
+  student_name: string | null
   id: string
   period_key: string
   status: EnrollmentStatus

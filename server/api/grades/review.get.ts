@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   if (!role.data.length) return { canReview: false, items: [], hasMore: false }
 
   const { data, error } = await client.from('rankup_grade_submissions')
-    .select('id, enrollment_id, exam_id, status, score, max_score, return_reason, exam:rankup_exams(subject_label, exam_label), enrollment:rankup_enrollments!inner(period_key, classroom:rankup_classrooms(school_name, grade_label, classroom_label))')
+    .select('id, enrollment_id, exam_id, status, score, max_score, return_reason, exam:rankup_exams(subject_label, exam_label), enrollment:rankup_enrollments!inner(period_key, student_name, classroom:rankup_classrooms(school_name, grade_label, classroom_label))')
     .eq('status', 'pending').neq('enrollment.student_id', userId)
     .order('submitted_at').order('id').limit(21)
     .overrideTypes<GradeReviewItem[], { merge: false }>()

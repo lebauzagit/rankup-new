@@ -95,6 +95,9 @@ async function decide() {
         :key="item.id"
         class="space-y-2 py-4"
       >
+        <h3 class="font-semibold text-highlighted">
+          {{ item.enrollment.student_name ?? 'Nombre no registrado' }}
+        </h3>
         <p class="font-medium">
           {{ item.exam?.subject_label }} · {{ item.exam?.exam_label }}: {{ number.format(item.score) }} / {{ number.format(item.max_score) }}
         </p>
@@ -128,13 +131,25 @@ async function decide() {
     <UModal
       v-model:open="open"
       :title="decision === 'returned' ? 'Devolver nota' : 'Confirmar certificación'"
-      description="Comprueba la referencia de matrícula y contrasta la nota con el registro del aula."
+      :description="selected?.enrollment.student_name ? 'Contrasta el nombre y la nota con el registro del aula.' : 'No hay nombre registrado; verifica la referencia antes de decidir.'"
     >
       <template #body>
         <div class="space-y-3">
-          <p v-if="selected">
-            {{ selected.exam?.exam_label }}: {{ number.format(selected.score) }} / {{ number.format(selected.max_score) }}
-          </p>
+          <div
+            v-if="selected"
+            class="space-y-1"
+          >
+            <p class="font-semibold">
+              {{ selected.enrollment.student_name ?? 'Nombre no registrado' }}
+            </p>
+            <p class="text-sm text-muted">
+              {{ selected.enrollment.classroom.school_name }} · {{ selected.enrollment.classroom.grade_label }} · {{ selected.enrollment.classroom.classroom_label }}
+            </p>
+            <p>{{ selected.exam?.subject_label }} · {{ selected.exam?.exam_label }}: {{ number.format(selected.score) }} / {{ number.format(selected.max_score) }}</p>
+            <p class="break-all text-xs text-muted">
+              Referencia: {{ selected.enrollment_id }}
+            </p>
+          </div>
           <UFormField
             v-if="decision === 'returned'"
             label="Motivo de devolución"

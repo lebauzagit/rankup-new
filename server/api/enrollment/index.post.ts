@@ -2,8 +2,11 @@ import * as z from 'zod'
 import { requireRankUpOrigin } from '../../utils/rankup-auth'
 import { enrollmentUnavailable, requireEnrollmentSession } from '../../utils/rankup-enrollment'
 
+const studentName = z.string().trim().min(2).max(120).refine(value => !/[\p{Cc}\p{Cf}]/u.test(value))
+
 const payload = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.literal('request'), classroomId: z.uuid() }),
+  z.strictObject({ action: z.literal('request'), classroomId: z.uuid(), studentName }),
+  z.strictObject({ action: z.literal('add-name'), enrollmentId: z.uuid(), studentName }),
   z.strictObject({
     action: z.literal('decide'),
     enrollmentId: z.uuid(),
@@ -23,13 +26,23 @@ export default defineEventHandler(async (event) => {
     if (result.error) throw enrollmentUnavailable()
     if (!result.data) throw createError({ statusCode: 404, statusMessage: 'Classroom unavailable' })
     const { error } = await client.from('rankup_enrollments')
-      .insert({ classroom_id: input.data.classroomId, period_key: result.data.period_key })
+      .insert({ classroom_id: input.data.classroomId, period_key: result.data.period_key, student_name: input.data.studentName })
     if (error?.code === '23505') throw createError({ statusCode: 409, statusMessage: 'Enrollment already exists' })
     if (error?.code === '42501' || error?.code === '23503') {
       throw createError({ statusCode: 403, statusMessage: 'Classroom unavailable' })
     }
     if (error) throw enrollmentUnavailable()
     setResponseStatus(event, 201)
+    return { ok: true }
+  }
+
+  if (input.data.action === 'add-name') {
+    const { data, error } = await client.rpc('rankup_add_enrollment_student_name', {
+      p_enrollment: input.data.enrollmentId,
+      p_name: input.data.studentName
+    })
+    if (error) throw enrollmentUnavailable()
+    if (!data) throw createError({ statusCode: 409, statusMessage: 'Student name cannot be added' })
     return { ok: true }
   }
 

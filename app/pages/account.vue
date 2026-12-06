@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { RankUpAccount } from '../../shared/types/account'
 import { avatarMaxBytes, avatarTypes } from '../../shared/utils/account-settings'
+import { accountHashForTab, accountTabFromHash, accountTabs } from '../../shared/utils/account-tabs'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'Mi cuenta · RankUp', titleTemplate: '%s', robots: 'noindex' })
@@ -17,6 +18,30 @@ const currentPassword = ref('')
 const newPassword = ref('')
 const repeatedPassword = ref('')
 const passwordsMatch = computed(() => newPassword.value === repeatedPassword.value)
+
+const route = useRoute()
+const router = useRouter()
+const mounted = ref(false)
+const tabs = [...accountTabs]
+const activeTab = computed(() => mounted.value ? accountTabFromHash(route.hash) : 'perfil')
+
+onMounted(() => {
+  mounted.value = true
+})
+
+function selectTab(value: string | number) {
+  const hash = accountHashForTab(value)
+  if (hash && hash !== route.hash) {
+    void router.replace({ path: route.path, query: route.query, hash })
+  }
+}
+
+watch(activeTab, (_, previous) => {
+  if (previous !== 'seguridad') return
+  currentPassword.value = ''
+  newPassword.value = ''
+  repeatedPassword.value = ''
+})
 
 function report(title: string, color: 'success' | 'error') {
   toast.add({ title, color })
@@ -90,162 +115,171 @@ async function changePassword() {
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl space-y-6">
-    <UCard
-      id="perfil"
-      class="scroll-mt-4"
+  <div class="mx-auto max-w-2xl">
+    <UTabs
+      :model-value="activeTab"
+      :items="tabs"
+      variant="link"
+      activation-mode="manual"
+      :unmount-on-hide="false"
+      :ui="{ list: 'overflow-x-auto', trigger: 'shrink-0 whitespace-nowrap', leadingIcon: 'hidden sm:block' }"
+      @update:model-value="selectTab"
     >
-      <template #header>
-        <h1 class="text-xl font-semibold">
-          Perfil
-        </h1>
+      <template #perfil>
+        <UCard>
+          <template #header>
+            <h2 class="text-xl font-semibold">
+              Perfil
+            </h2>
+          </template>
+          <p
+            v-if="account"
+            class="mb-4 break-all text-sm text-muted"
+          >
+            Correo de la cuenta: {{ account.email }}
+          </p>
+          <form
+            class="space-y-3"
+            @submit.prevent="saveName"
+          >
+            <UFormField
+              label="Nombre visible"
+              name="display-name"
+              required
+            >
+              <UInput
+                v-model="name"
+                autocomplete="name"
+                :maxlength="120"
+                class="w-full"
+              />
+            </UFormField>
+            <UButton
+              type="submit"
+              :disabled="name.trim().length < 2"
+              :loading="profileBusy"
+            >
+              Guardar nombre
+            </UButton>
+          </form>
+        </UCard>
       </template>
-      <p
-        v-if="account"
-        class="mb-4 break-all text-sm text-muted"
-      >
-        Correo de la cuenta: {{ account.email }}
-      </p>
-      <form
-        class="space-y-3"
-        @submit.prevent="saveName"
-      >
-        <UFormField
-          label="Nombre visible"
-          name="display-name"
-          required
-        >
-          <UInput
-            v-model="name"
-            autocomplete="name"
-            :maxlength="120"
-            class="w-full"
-          />
-        </UFormField>
-        <UButton
-          type="submit"
-          :disabled="name.trim().length < 2"
-          :loading="profileBusy"
-        >
-          Guardar nombre
-        </UButton>
-      </form>
-    </UCard>
 
-    <UCard
-      id="avatar"
-      class="scroll-mt-4"
-    >
-      <template #header>
-        <h2 class="text-lg font-semibold">
-          Avatar
-        </h2>
+      <template #avatar>
+        <UCard>
+          <template #header>
+            <h2 class="text-lg font-semibold">
+              Avatar
+            </h2>
+          </template>
+          <form
+            class="space-y-3"
+            @submit.prevent="saveAvatar"
+          >
+            <UAvatar
+              :key="avatarVersion"
+              :src="'/api/account/avatar?v=' + avatarVersion"
+              :alt="account?.displayName ?? 'Usuario'"
+              size="2xl"
+            />
+            <UFormField
+              label="Elegir imagen"
+              name="avatar-file"
+              help="PNG, JPG o WebP de hasta 1 MB. Solo tú puedes ver este avatar."
+            >
+              <UInput
+                :key="avatarVersion"
+                type="file"
+                :accept="avatarTypes.join(',')"
+                class="w-full"
+                @change="chooseAvatar"
+              />
+            </UFormField>
+            <UButton
+              type="submit"
+              :disabled="!selectedAvatar"
+              :loading="avatarBusy"
+            >
+              Guardar avatar
+            </UButton>
+          </form>
+        </UCard>
       </template>
-      <form
-        class="space-y-3"
-        @submit.prevent="saveAvatar"
-      >
-        <UAvatar
-          :key="avatarVersion"
-          :src="'/api/account/avatar?v=' + avatarVersion"
-          :alt="account?.displayName ?? 'Usuario'"
-          size="2xl"
-        />
-        <UFormField
-          label="Elegir imagen"
-          name="avatar-file"
-          help="PNG, JPG o WebP de hasta 1 MB. Solo tú puedes ver este avatar."
-        >
-          <UInput
-            :key="avatarVersion"
-            type="file"
-            :accept="avatarTypes.join(',')"
-            class="w-full"
-            @change="chooseAvatar"
-          />
-        </UFormField>
-        <UButton
-          type="submit"
-          :disabled="!selectedAvatar"
-          :loading="avatarBusy"
-        >
-          Guardar avatar
-        </UButton>
-      </form>
-    </UCard>
 
-    <AccountAcademicProfile />
-
-    <UCard
-      id="seguridad"
-      class="scroll-mt-4"
-    >
-      <template #header>
-        <h2 class="text-lg font-semibold">
-          Seguridad
-        </h2>
+      <template #academico>
+        <AccountAcademicProfile />
       </template>
-      <form
-        v-if="account?.canChangePassword"
-        class="space-y-3"
-        @submit.prevent="changePassword"
-      >
-        <UFormField
-          label="Contraseña actual"
-          name="current-password"
-          required
-        >
-          <UInput
-            v-model="currentPassword"
-            type="password"
-            autocomplete="current-password"
-            :maxlength="128"
-            class="w-full"
-          />
-        </UFormField>
-        <UFormField
-          label="Nueva contraseña"
-          name="new-password"
-          help="Mínimo 12 caracteres."
-          required
-        >
-          <UInput
-            v-model="newPassword"
-            type="password"
-            autocomplete="new-password"
-            :minlength="12"
-            :maxlength="128"
-            class="w-full"
-          />
-        </UFormField>
-        <UFormField
-          label="Confirma la nueva contraseña"
-          name="repeat-password"
-          :error="repeatedPassword && !passwordsMatch ? 'Las contraseñas no coinciden.' : undefined"
-          required
-        >
-          <UInput
-            v-model="repeatedPassword"
-            type="password"
-            autocomplete="new-password"
-            :maxlength="128"
-            class="w-full"
-          />
-        </UFormField>
-        <UButton
-          type="submit"
-          :disabled="!currentPassword || newPassword.length < 12 || !passwordsMatch || currentPassword === newPassword"
-          :loading="passwordBusy"
-        >
-          Cambiar contraseña
-        </UButton>
-      </form>
-      <p
-        v-else
-        class="text-sm text-muted"
-      >
-        Esta cuenta no usa una contraseña de RankUp. Si entras con Google, gestiona la contraseña en Google.
-      </p>
-    </UCard>
+
+      <template #seguridad>
+        <UCard>
+          <template #header>
+            <h2 class="text-lg font-semibold">
+              Seguridad
+            </h2>
+          </template>
+          <form
+            v-if="account?.canChangePassword"
+            class="space-y-3"
+            @submit.prevent="changePassword"
+          >
+            <UFormField
+              label="Contraseña actual"
+              name="current-password"
+              required
+            >
+              <UInput
+                v-model="currentPassword"
+                type="password"
+                autocomplete="current-password"
+                :maxlength="128"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              label="Nueva contraseña"
+              name="new-password"
+              help="Mínimo 12 caracteres."
+              required
+            >
+              <UInput
+                v-model="newPassword"
+                type="password"
+                autocomplete="new-password"
+                :minlength="12"
+                :maxlength="128"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              label="Confirma la nueva contraseña"
+              name="repeat-password"
+              :error="repeatedPassword && !passwordsMatch ? 'Las contraseñas no coinciden.' : undefined"
+              required
+            >
+              <UInput
+                v-model="repeatedPassword"
+                type="password"
+                autocomplete="new-password"
+                :maxlength="128"
+                class="w-full"
+              />
+            </UFormField>
+            <UButton
+              type="submit"
+              :disabled="!currentPassword || newPassword.length < 12 || !passwordsMatch || currentPassword === newPassword"
+              :loading="passwordBusy"
+            >
+              Cambiar contraseña
+            </UButton>
+          </form>
+          <p
+            v-else
+            class="text-sm text-muted"
+          >
+            Esta cuenta no usa una contraseña de RankUp. Si entras con Google, gestiona la contraseña en Google.
+          </p>
+        </UCard>
+      </template>
+    </UTabs>
   </div>
 </template>

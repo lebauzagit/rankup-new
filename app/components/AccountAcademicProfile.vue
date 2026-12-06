@@ -3,10 +3,7 @@ const { data, status, error, refresh } = useFetch('/api/account/academic', { ser
 </script>
 
 <template>
-  <UCard
-    id="datos-academicos"
-    class="scroll-mt-4"
-  >
+  <UCard>
     <template #header>
       <h2 class="text-lg font-semibold">
         Datos académicos

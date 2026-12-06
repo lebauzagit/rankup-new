@@ -23,3 +23,8 @@ o de las aulas asignadas al supervisor. Provincia y municipio se obtienen del
 catálogo territorial vinculado: no se deducen del nombre de la escuela. Los
 alumnos con matrícula aprobada ven solo los nombres de sus supervisores activos,
 sin correos. En una matrícula pendiente, los nombres todavía no se muestran.
+
+
+La página se divide en cuatro pestañas: **Perfil**, **Avatar**, **Datos
+académicos** y **Seguridad**. Los enlaces directos del menú abren la pestaña
+correspondiente y los campos de contraseña se vacían al salir de Seguridad.

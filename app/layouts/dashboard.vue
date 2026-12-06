@@ -113,6 +113,7 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
       v-model:open="open"
       collapsible
       :default-size="16"
+      :ui="{ header: 'h-(--ui-header-height) border-b border-default' }"
     >
       <template #header="{ collapsed }">
         <NuxtLink
@@ -129,7 +130,6 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
         </NuxtLink>
       </template>
       <template #default="{ collapsed }">
-        <USeparator class="mb-1" />
         <UNavigationMenu
           aria-label="Navegación privada"
           orientation="vertical"

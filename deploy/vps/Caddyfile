@@ -1,0 +1,5 @@
+# Set RANKUP_HOST for Caddy before installing this example,
+# or substitute the actual pilot hostname here.
+{$RANKUP_HOST:rankup-dev.example.com} {
+  reverse_proxy 127.0.0.1:3000
+}

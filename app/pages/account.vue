@@ -115,14 +115,21 @@ async function changePassword() {
 </script>
 
 <template>
-  <div class="w-full min-w-0">
+  <div class="relative w-full min-w-0">
+    <span
+      v-for="tab in tabs"
+      :id="tab.value"
+      :key="tab.value"
+      class="pointer-events-none absolute inset-s-0 top-0 size-px"
+      aria-hidden="true"
+    />
     <UTabs
       :model-value="activeTab"
       :items="tabs"
       variant="link"
       activation-mode="manual"
       :unmount-on-hide="false"
-      :ui="{ list: 'min-h-12 overflow-x-auto overflow-y-hidden p-0 pb-px', trigger: 'shrink-0 whitespace-nowrap', leadingIcon: 'hidden sm:block', content: 'mx-auto w-full max-w-2xl' }"
+      :ui="{ list: 'min-h-12 overflow-x-auto overflow-y-hidden p-0 pb-px', trigger: 'shrink-0 whitespace-nowrap', leadingIcon: 'hidden sm:block', indicator: 'bottom-0', content: 'mx-auto w-full max-w-2xl' }"
       @update:model-value="selectTab"
     >
       <template #perfil>
@@ -178,6 +185,7 @@ async function changePassword() {
           >
             <UAvatar
               :key="avatarVersion"
+              :as="{ img: 'img' }"
               :src="'/api/account/avatar?v=' + avatarVersion"
               :alt="account?.displayName ?? 'Usuario'"
               size="2xl"

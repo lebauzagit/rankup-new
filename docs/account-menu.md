@@ -28,3 +28,9 @@ sin correos. En una matrícula pendiente, los nombres todavía no se muestran.
 La página se divide en cuatro pestañas: **Perfil**, **Avatar**, **Datos
 académicos** y **Seguridad**. Los enlaces directos del menú abren la pestaña
 correspondiente y los campos de contraseña se vacían al salir de Seguridad.
+
+La imagen privada se carga directamente en el navegador para conservar la sesión,
+sin pasar por el optimizador de imágenes. El menú se refresca al guardar.
+
+Sin avatar propio, RankUp intenta mostrar la foto de la identidad de Google.
+No la copia al bucket ni reemplaza una imagen ya guardada.

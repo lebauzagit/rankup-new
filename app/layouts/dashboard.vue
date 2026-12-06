@@ -149,7 +149,7 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
         >
           <UButton
             :key="avatarVersion"
-            :avatar="{ src: '/api/account/avatar?v=' + avatarVersion, alt: accountName }"
+            :avatar="{ as: { img: 'img' }, src: '/api/account/avatar?v=' + avatarVersion, alt: accountName }"
             :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
             :label="collapsed ? undefined : accountName"
             :aria-label="'Menú de usuario: ' + accountName"

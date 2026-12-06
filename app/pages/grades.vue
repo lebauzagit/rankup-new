@@ -12,8 +12,11 @@ const { data, status, error, refresh } = useFetch('/api/grades', {
 const values = reactive<Record<string, string | undefined>>({})
 const saving = ref(false)
 const sending = ref(false)
-const notice = ref('')
-const failure = ref('')
+const toast = useToast()
+
+watch(error, (cause) => {
+  if (cause) toast.add({ title: 'No se pudieron cargar tus notas.', color: 'error' })
+})
 const numberFormat = new Intl.NumberFormat('es', { maximumFractionDigits: 2 })
 
 const enrollmentOptions = computed(() => (data.value?.enrollments ?? []).map(item => ({
@@ -23,8 +26,6 @@ const enrollmentOptions = computed(() => (data.value?.enrollments ?? []).map(ite
 const enrollmentChoice = computed({
   get: () => enrollment.value ?? data.value?.activeId ?? undefined,
   set: (value: string | undefined) => {
-    notice.value = ''
-    failure.value = ''
     enrollment.value = value
   }
 })
@@ -84,20 +85,18 @@ async function save(exam: GradeExam) {
   if (saving.value || !data.value?.activeId) return
   const key = fieldKey(exam.id)
   const score = (values[key] ?? '').trim().replace(',', '.')
-  notice.value = ''
-  failure.value = ''
   if (!/^[0-9]{1,6}(?:[.][0-9]{1,2})?$/.test(score) || Number(score) > exam.max_score) {
-    failure.value = 'Escribe una nota entre 0 y ' + numberFormat.format(exam.max_score) + ', con hasta dos decimales.'
+    toast.add({ title: 'Escribe una nota entre 0 y ' + numberFormat.format(exam.max_score) + ', con hasta dos decimales.', color: 'error' })
     return
   }
   saving.value = true
   try {
     await $fetch('/api/grades', { method: 'POST', body: { enrollmentId: data.value.activeId, examId: exam.id, score } })
     values[key] = undefined
-    notice.value = 'Borrador guardado: ' + exam.subject_label + ' · ' + exam.exam_label + '.'
+    toast.add({ title: 'Borrador guardado: ' + exam.subject_label + ' · ' + exam.exam_label + '.', color: 'success' })
     await refresh()
   } catch {
-    failure.value = 'No se pudo guardar la nota. Comprueba que la matrícula y el examen sigan disponibles.'
+    toast.add({ title: 'No se pudo guardar la nota. Comprueba que la matrícula y el examen sigan disponibles.', color: 'error' })
   } finally {
     saving.value = false
   }
@@ -108,15 +107,13 @@ async function submitGrade(exam: GradeExam) {
   const current = submissions.value.get(exam.id)
   if (current && current.status !== 'returned') return
   sending.value = true
-  notice.value = ''
-  failure.value = ''
   try {
     await $fetch('/api/grades/submissions', { method: 'POST', body: { enrollmentId: data.value.activeId, examId: exam.id } })
-    notice.value = 'Nota enviada a revisión.'
+    toast.add({ title: 'Nota enviada a revisión.', color: 'success' })
     await refresh()
   } catch (cause) {
     const conflict = (cause as { statusCode?: number }).statusCode === 409
-    failure.value = conflict ? 'Esa nota ya se envió o se certificó.' : 'No se pudo enviar la nota. Comprueba el borrador.'
+    toast.add({ title: conflict ? 'Esa nota ya se envió o se certificó.' : 'No se pudo enviar la nota. Comprueba el borrador.', color: 'error' })
     if (conflict) await refresh()
   } finally {
     sending.value = false
@@ -131,27 +128,11 @@ async function submitGrade(exam: GradeExam) {
     </p>
 
     <GradeReviewQueue />
-    <UAlert
-      v-if="notice"
-      color="success"
-      :title="notice"
-      role="status"
-    />
-    <UAlert
-      v-if="failure"
-      color="error"
-      :title="failure"
-      role="alert"
-    />
 
     <div
       v-if="error"
       class="space-y-2"
     >
-      <UAlert
-        color="warning"
-        title="No se pudieron cargar tus notas."
-      />
       <UButton
         variant="outline"
         @click="refresh()"

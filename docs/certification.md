@@ -53,3 +53,9 @@ un aula o período, cada matrícula se muestra por separado dentro del bloque.
 Los homónimos no se mezclan, y cada nota conserva su propia decisión y auditoría.
 La bandeja empieza por los envíos más antiguos; **Cargar más notas** incorpora
 más pendientes a los bloques existentes sin tener que resolver las anteriores.
+
+
+En Notas, guardar un borrador, enviar, certificar y devolver muestran el resultado
+en un aviso emergente. Tras una certificación o devolución exitosa, solo se retira
+la nota resuelta de la bandeja; los intentos permanecen en el historial del alumno.
+Si la operación falla de forma temporal, la nota sigue visible para reintentar.

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { GradeReviewItem } from '../../shared/types/certification'
+import { resolveGradeReview } from '../../shared/utils/grade-review-feedback'
 import { groupGradeReviews } from '../../shared/utils/grade-review-groups'
 
 const { data, status, error, refresh } = useFetch('/api/grades/review', { server: false })
@@ -8,15 +9,17 @@ const decision = ref<'certified' | 'returned'>('certified')
 const reason = ref('')
 const busy = ref(false)
 const open = ref(false)
-const notice = ref('')
-const failure = ref('')
+const toast = useToast()
+
+watch(error, (cause) => {
+  if (cause) toast.add({ title: 'No se pudo comprobar la bandeja de revisión.', color: 'error' })
+})
 const number = new Intl.NumberFormat('es', { maximumFractionDigits: 2 })
 
 const pages = ref<GradeReviewItem[]>([])
 const nextPage = ref<{ afterDate: string, afterId: string } | null>()
 const removed = ref(new Set<string>())
 const loadingMore = ref(false)
-const pageFailure = ref('')
 const nextCursor = computed(() => nextPage.value === undefined ? data.value?.nextCursor : nextPage.value)
 const groups = computed(() => groupGradeReviews(
   [...(data.value?.items ?? []), ...pages.value].filter(item => !removed.value.has(item.id))
@@ -25,17 +28,16 @@ const groups = computed(() => groupGradeReviews(
 async function refreshQueue() {
   if (loadingMore.value || busy.value) return
   await refresh()
+  if (error.value) return
   pages.value = []
   nextPage.value = undefined
   removed.value = new Set()
-  pageFailure.value = ''
 }
 
 async function loadMore() {
   const cursor = nextCursor.value
   if (!cursor || loadingMore.value || busy.value || status.value === 'pending') return
   loadingMore.value = true
-  pageFailure.value = ''
   try {
     const page = await $fetch('/api/grades/review', { query: cursor })
     if (!page.canReview) {
@@ -47,7 +49,7 @@ async function loadMore() {
     pages.value.push(...page.items)
     nextPage.value = page.nextCursor
   } catch {
-    pageFailure.value = 'No se pudieron cargar más notas. Intenta nuevamente.'
+    toast.add({ title: 'No se pudieron cargar más notas. Intenta nuevamente.', color: 'error' })
   } finally {
     loadingMore.value = false
   }
@@ -62,28 +64,22 @@ function select(item: GradeReviewItem, next: 'certified' | 'returned') {
 
 async function decide() {
   const item = selected.value
-  if (!item || loadingMore.value || busy.value || (decision.value === 'returned' && !reason.value.trim())) return
+  const choice = decision.value
+  const returnReason = reason.value.trim()
+  if (!item || loadingMore.value || busy.value || status.value === 'pending' || (choice === 'returned' && !returnReason)) return
   busy.value = true
-  notice.value = ''
-  failure.value = ''
   try {
-    await $fetch('/api/grades/review', {
+    const result = await resolveGradeReview(choice, () => $fetch('/api/grades/review', {
       method: 'POST',
-      body: decision.value === 'returned'
-        ? { id: item.id, status: 'returned', reason: reason.value.trim() }
-        : { id: item.id, status: 'certified' }
-    })
-    open.value = false
-    notice.value = decision.value === 'returned' ? 'Nota devuelta para corregir.' : 'Nota certificada.'
-    removed.value.add(item.id)
-  } catch (cause) {
-    if ((cause as { statusCode?: number }).statusCode === 404) {
-      open.value = false
-      failure.value = 'La solicitud ya no está disponible para revisión.'
+      body: choice === 'returned'
+        ? { id: item.id, status: choice, reason: returnReason }
+        : { id: item.id, status: choice }
+    }))
+    if (result.remove) {
       removed.value.add(item.id)
-    } else {
-      failure.value = 'No se pudo guardar la decisión. Intenta nuevamente.'
+      open.value = false
     }
+    toast.add(result.toast)
   } finally {
     busy.value = false
   }
@@ -91,11 +87,14 @@ async function decide() {
 </script>
 
 <template>
-  <UAlert
-    v-if="error"
-    color="warning"
-    title="No se pudo comprobar la bandeja de revisión."
-  />
+  <UButton
+    v-if="error && !data?.canReview"
+    variant="outline"
+    :loading="status === 'pending'"
+    @click="refreshQueue"
+  >
+    Reintentar carga de la bandeja
+  </UButton>
   <UCard v-if="data?.canReview">
     <template #header>
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -113,20 +112,6 @@ async function decide() {
         </UButton>
       </div>
     </template>
-    <UAlert
-      v-if="notice"
-      class="mb-3"
-      color="success"
-      :title="notice"
-      role="status"
-    />
-    <UAlert
-      v-if="failure && !open"
-      class="mb-3"
-      color="error"
-      :title="failure"
-      role="alert"
-    />
     <p v-if="!groups.length">
       {{ nextCursor ? 'Carga más notas para continuar la revisión.' : 'No hay notas pendientes de tus aulas.' }}
     </p>
@@ -193,13 +178,6 @@ async function decide() {
         </div>
       </li>
     </ul>
-    <UAlert
-      v-if="pageFailure"
-      class="mt-3"
-      color="error"
-      :title="pageFailure"
-      role="alert"
-    />
     <UButton
       v-if="nextCursor"
       class="mt-3"
@@ -246,12 +224,6 @@ async function decide() {
               class="w-full"
             />
           </UFormField>
-          <UAlert
-            v-if="failure && open"
-            color="error"
-            :title="failure"
-            role="alert"
-          />
         </div>
       </template>
       <template #footer>

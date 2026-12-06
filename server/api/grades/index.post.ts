@@ -1,17 +1,11 @@
-import * as z from 'zod'
 import { requireRankUpOrigin } from '../../utils/rankup-auth'
+import { gradeDraftInput } from '../../utils/rankup-grade-input'
 import { requireEnrollmentSession } from '../../utils/rankup-enrollment'
-
-const draft = z.strictObject({
-  enrollmentId: z.uuid(),
-  examId: z.uuid(),
-  score: z.string().regex(/^[0-9]{1,6}(?:[.][0-9]{1,2})?$/)
-})
 
 export default defineEventHandler(async (event) => {
   requireRankUpOrigin(event)
   const { client } = await requireEnrollmentSession(event)
-  const input = draft.safeParse(await readBody(event))
+  const input = gradeDraftInput.safeParse(await readBody(event))
   if (!input.success) throw createError({ statusCode: 400, statusMessage: 'Invalid grade' })
 
   const score = Number(input.data.score)

@@ -1,16 +1,11 @@
-import * as z from 'zod'
 import { requireRankUpOrigin } from '../../utils/rankup-auth'
 import { requireEnrollmentSession } from '../../utils/rankup-enrollment'
-
-const decision = z.discriminatedUnion('status', [
-  z.strictObject({ id: z.uuid(), status: z.literal('certified') }),
-  z.strictObject({ id: z.uuid(), status: z.literal('returned'), reason: z.string().trim().min(1).max(240) })
-])
+import { gradeReviewDecision } from '../../utils/rankup-grade-review'
 
 export default defineEventHandler(async (event) => {
   requireRankUpOrigin(event)
   const { client } = await requireEnrollmentSession(event)
-  const input = decision.safeParse(await readBody(event))
+  const input = gradeReviewDecision.safeParse(await readBody(event))
   if (!input.success) throw createError({ statusCode: 400, statusMessage: 'Invalid review decision' })
 
   const { data, error } = await client.from('rankup_grade_submissions')

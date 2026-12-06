@@ -38,3 +38,9 @@ Piloto en navegador: se devolvió una nota de 16 sobre 20, el alumno corrigió y
 ## Identificar al alumno al certificar
 
 La tarjeta de revisión y su confirmación muestran el nombre declarado en Matrícula, el aula, la evaluación y la nota. El acceso sigue limitado al revisor acreditado para esa aula. Si una matrícula antigua no tiene nombre, se conserva la referencia como respaldo; el alumno puede completar el nombre en Mis solicitudes. El ranking sigue usando solo el alias.
+
+
+La API de revisión admite el formato canónico de los identificadores almacenados,
+incluidos los deterministas del lote de demostración. Esto no cambia qué revisor
+puede actuar ni los estados permitidos. La prueba `tests/grade-review-input.test.mjs`
+verifica ambos tipos de identificador y las reglas del motivo de devolución.

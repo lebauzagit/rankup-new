@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { studentLearningTabs, type StudentLearningTab } from '../../shared/utils/student-learning-tabs'
+import type { DashboardTab } from '../../shared/utils/dashboard-modules'
 
-const props = defineProps<{ activeTab: StudentLearningTab }>()
-const tabs = [...studentLearningTabs]
+const props = defineProps<{ activeTab: string, tabs: DashboardTab[] }>()
 
 async function selectTab(value: string | number) {
-  if (value === props.activeTab || typeof value !== 'string' || !studentLearningTabs.some(tab => tab.value === value)) return
+  if (value === props.activeTab || typeof value !== 'string' || !props.tabs.some(tab => tab.value === value)) return
   await navigateTo(value)
 }
 </script>

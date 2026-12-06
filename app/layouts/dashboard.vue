@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
 import type { RankUpAccount } from '../../shared/types/account'
-import { activeDashboardModule, dashboardModules } from '../../shared/utils/dashboard-modules'
-import { studentLearningTab } from '../../shared/utils/student-learning-tabs'
+import { activeDashboardModule, activeDashboardTabPanel, dashboardModules, dashboardTabPanels } from '../../shared/utils/dashboard-modules'
 
 const route = useRoute()
 const open = ref(false)
@@ -25,13 +24,18 @@ watch(() => route.path, () => {
 })
 const modules = computed(() => dashboardModules(profileRoles.value?.homeRole))
 const activeModule = computed(() => activeDashboardModule(modules.value, route.path))
-const learningTab = computed(() => studentLearningTab(profileRoles.value?.homeRole, route.path))
+const tabPanels = computed(() => dashboardTabPanels(profileRoles.value?.homeRole))
+const tabPanel = computed(() => activeDashboardTabPanel(tabPanels.value, route.path))
 const title = computed(() => route.path === '/account'
   ? 'Mi cuenta'
-  : learningTab.value ? 'Mi aprendizaje' : activeModule.value?.links.find(link => link.to === route.path.replace(/\/+$/, ''))?.label ?? 'RankUp')
-const sidebarSections = computed(() => activeModule.value?.id === 'learning'
-  ? [{ label: 'Mi aprendizaje', icon: activeModule.value.icon, to: '/enrollment', active: !!learningTab.value }]
-  : activeModule.value?.links ?? [])
+  : tabPanel.value?.label ?? activeModule.value?.links.find(link => link.to === route.path.replace(/\/+$/, ''))?.label ?? 'RankUp')
+const sidebarSections = computed(() => {
+  const panel = tabPanel.value
+  const firstTab = panel?.tabs[0]
+  return panel && firstTab
+    ? [{ label: panel.label, icon: panel.icon, to: firstTab.value, active: true }]
+    : activeModule.value?.links ?? []
+})
 const links = computed<NavigationMenuItem[]>(() => sidebarSections.value.map(section => ({
   ...section,
   exact: true,
@@ -163,7 +167,7 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
 
     <UDashboardPanel
       id="rankup-private-panel"
-      :ui="learningTab ? { body: 'p-0 sm:p-0' } : route.path === '/account' ? { body: 'pt-0 sm:p-0' } : undefined"
+      :ui="tabPanel ? { body: 'p-0 sm:p-0' } : route.path === '/account' ? { body: 'pt-0 sm:p-0' } : undefined"
     >
       <template #header>
         <UDashboardNavbar :title="title">
@@ -173,12 +177,13 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
         </UDashboardNavbar>
       </template>
       <template #body>
-        <StudentLearningPanel
-          v-if="learningTab"
-          :active-tab="learningTab"
+        <DashboardModuleTabs
+          v-if="tabPanel"
+          :active-tab="tabPanel.value"
+          :tabs="tabPanel.tabs"
         >
           <slot />
-        </StudentLearningPanel>
+        </DashboardModuleTabs>
         <slot v-else />
       </template>
     </UDashboardPanel>

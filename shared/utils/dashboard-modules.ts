@@ -82,3 +82,28 @@ export function activeDashboardModule(available: DashboardModule[], path: string
   const normalizedPath = path.replace(/\/+$/, '') || '/'
   return available.find(module => module.links.some(link => link.to === normalizedPath)) ?? available[0]
 }
+
+export type DashboardTab = { label: string, icon: string, value: string }
+
+const tabbedModules: Partial<Record<HomeRole, string[]>> = {
+  student: ['learning'],
+  admin: ['management', 'rankings']
+}
+
+export function dashboardTabPanels(role?: HomeRole) {
+  const ids = role ? tabbedModules[role] ?? [] : []
+  return dashboardModules(role)
+    .filter(module => ids.includes(module.id) && module.links.length > 1)
+    .map(({ id, label, icon, links }) => ({
+      id,
+      label,
+      icon,
+      tabs: links.map(({ label, icon, to: value }) => ({ label, icon, value }))
+    }))
+}
+
+export function activeDashboardTabPanel(panels: ReturnType<typeof dashboardTabPanels>, path: string) {
+  const value = path.replace(/\/+$/, '')
+  const panel = panels.find(panel => panel.tabs.some(tab => tab.value === value))
+  return panel ? { ...panel, value } : undefined
+}

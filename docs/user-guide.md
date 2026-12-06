@@ -14,7 +14,7 @@ RankUp te permite solicitar una matrícula, llevar el control de tus notas y par
 - Si aún no tienes cuenta, abre **Crear cuenta** desde la pantalla de inicio de sesión. Si recibiste una invitación, abre el enlace del correo y sigue los pasos de **Activa tu cuenta**.
 - Si ya tienes cuenta, inicia sesión con tu correo y contraseña. Si tu pantalla ofrece el acceso con Google, puedes usarlo con la cuenta correspondiente.
 - Si olvidaste tu contraseña, abre la opción de recuperación en la pantalla de inicio de sesión. Usa el enlace del correo para crear una contraseña nueva. Si el enlace ya no funciona, solicita otro.
-- Para cambiar tu nombre visible, avatar o contraseña, abre el menú con tu nombre y entra al perfil. Allí también puedes consultar los datos académicos que RankUp tenga asociados a tu cuenta.
+- Para cambiar tu nombre visible, avatar o contraseña, abre el menú con tu nombre y entra al perfil. Si eres alumno o supervisor, abre la pestaña **Datos académicos** para consultar los datos asociados a tu cuenta. Los administradores y las cuentas sin rol solo ven **Perfil**, **Avatar** y **Seguridad**.
 
 Una cuenta nueva no muestra las herramientas de supervisión ni las de administración. Puedes empezar desde **Inicio** para solicitar tu primera matrícula. Si vas a supervisar un aula, pide al administrador que asigne tu cuenta existente; no solicites matrícula como alumno con esa misma cuenta.
 

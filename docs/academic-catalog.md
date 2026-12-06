@@ -21,8 +21,8 @@ administrador del catálogo, no del alumno ni del revisor de matrículas/notas.
    Las sistemáticas son sobre 20, y los controles y la final sobre 100.
    Después de activar, el plan es de solo lectura.
 
-**Activar no publica un ranking.** Tampoco crea aulas, abre matrículas ni
-asigna revisores. Este primer editor solo permite grados y períodos sin
+**Activar no publica un ranking.** Para crear aulas, abrir matrículas o
+asignar revisores, usa [Aulas y revisores](classrooms.md). El editor solo permite grados y períodos sin
 catálogo ni aulas previas; no convierte los pilotos o catálogos ya
 configurados en borradores editables. El listado muestra los últimos cien
 planes creados desde el editor.

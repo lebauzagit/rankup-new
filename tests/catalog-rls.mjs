@@ -12,7 +12,14 @@ try {
     create role anon;
     create role authenticated;
     create schema auth;
-    create table auth.users (id uuid primary key);
+    create table auth.users (
+      id uuid primary key,
+      email text,
+      email_confirmed_at timestamptz,
+      is_anonymous boolean not null default false,
+      deleted_at timestamptz,
+      banned_until timestamptz
+    );
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
     $$;
@@ -24,6 +31,12 @@ try {
   const checks = await readFile(new URL('catalog-rls.sql', import.meta.url), 'utf8')
   await db.exec('begin;\n' + checks + '\nrollback;')
   console.log('Academic catalog: authorization, drafts, validation, activation and ranking isolation passed.')
+  const classrooms = await readFile(new URL('classrooms-rls.sql', import.meta.url), 'utf8')
+  await db.exec('begin;\n' + classrooms + '\nrollback;')
+  console.log('Classrooms: scoped accreditation and enrollment workflow passed.')
+  const publication = await readFile(new URL('school-ranking-publication-rls.sql', import.meta.url), 'utf8')
+  await db.exec('begin;\n' + publication + '\nrollback;')
+  console.log('School ranking: private draft, checked preview, publication and privacy floor passed.')
 } finally {
   await db.close()
 }

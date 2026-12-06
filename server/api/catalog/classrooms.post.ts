@@ -1,0 +1,50 @@
+import * as z from 'zod'
+import { requireRankUpOrigin } from '../../utils/rankup-auth'
+import { requireEnrollmentSession } from '../../utils/rankup-enrollment'
+
+const schema = z.discriminatedUnion('action', [
+  z.strictObject({
+    action: z.literal('create'), grade: z.string().trim().min(1).max(60),
+    period: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/),
+    school: z.string().trim().min(1).max(160), label: z.string().trim().min(1).max(60)
+  }),
+  z.strictObject({ action: z.literal('assign'), classroomId: z.uuid(), email: z.email().max(254) }),
+  z.strictObject({ action: z.literal('admissions'), classroomId: z.uuid(), open: z.boolean() })
+])
+
+export default defineEventHandler(async (event) => {
+  requireRankUpOrigin(event)
+  const { client } = await requireEnrollmentSession(event)
+  if (Number(getRequestHeader(event, 'content-length')) > 4096) {
+    throw createError({ statusCode: 413, statusMessage: 'Classroom request too large' })
+  }
+  const raw = await readRawBody(event)
+  if (!raw || raw.length > 4096) throw createError({ statusCode: 400, statusMessage: 'Invalid classroom operation' })
+  let body: unknown
+  try {
+    body = JSON.parse(raw)
+  } catch {
+    throw createError({ statusCode: 400, statusMessage: 'Invalid classroom operation' })
+  }
+  const input = schema.safeParse(body)
+  if (!input.success) throw createError({ statusCode: 400, statusMessage: 'Invalid classroom operation' })
+  const value = input.data
+  const { data, error } = await client.rpc('rankup_manage_classrooms', {
+    p_action: value.action,
+    p_grade: value.action === 'create' ? value.grade : null,
+    p_period: value.action === 'create' ? value.period : null,
+    p_school: value.action === 'create' ? value.school : null,
+    p_label: value.action === 'create' ? value.label : null,
+    p_classroom: value.action === 'create' ? null : value.classroomId,
+    p_reviewer_email: value.action === 'assign' ? value.email : null,
+    p_open: value.action === 'admissions' ? value.open : null
+  })
+  if (error?.code === '42501') throw createError({ statusCode: 403, statusMessage: 'Catalog administrator required' })
+  if (error?.code === '23505') throw createError({ statusCode: 409, statusMessage: 'Classroom already exists', data: { reason: 'duplicate' } })
+  if (error?.code === '23514') throw createError({ statusCode: 422, statusMessage: 'Requirement not met', data: { reason: value.action === 'create' ? 'plan' : 'reviewer' } })
+  if (error?.code === 'P0002') throw createError({ statusCode: 404, statusMessage: 'Classroom or reviewer unavailable' })
+  if (error?.code === '22023') throw createError({ statusCode: 400, statusMessage: 'Invalid classroom operation' })
+  const result = z.object({ id: z.uuid() }).safeParse(data)
+  if (error || !result.success) throw createError({ statusCode: 503, statusMessage: 'Classroom administration unavailable' })
+  return result.data
+})

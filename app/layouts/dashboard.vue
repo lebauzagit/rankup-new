@@ -14,7 +14,13 @@ const sections = computed(() => [
   { label: 'Matrícula', icon: 'i-lucide-school', to: '/enrollment' },
   { label: 'Notas', icon: 'i-lucide-clipboard-check', to: '/grades' },
   { label: 'Ranking oficial', icon: 'i-lucide-trophy', to: '/ranking' },
-  ...(catalogAccess.value?.allowed ? [{ label: 'Planes académicos', icon: 'i-lucide-calendar-range', to: '/catalog' }] : []),
+  ...(catalogAccess.value?.allowed
+    ? [
+        { label: 'Planes académicos', icon: 'i-lucide-calendar-range', to: '/catalog' },
+        { label: 'Aulas y revisores', icon: 'i-lucide-users-round', to: '/classrooms' },
+        { label: 'Publicar ranking escolar', icon: 'i-lucide-megaphone', to: '/school-rankings' }
+      ]
+    : []),
   { label: 'Mi cuenta', icon: 'i-lucide-circle-user-round', to: '/account' }
 ])
 const title = computed(() => sections.value.find(section => section.to === route.path)?.label ?? 'RankUp')

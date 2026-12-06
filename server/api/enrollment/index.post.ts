@@ -27,6 +27,9 @@ export default defineEventHandler(async (event) => {
     if (!result.data) throw createError({ statusCode: 404, statusMessage: 'Classroom unavailable' })
     const { error } = await client.from('rankup_enrollments')
       .insert({ classroom_id: input.data.classroomId, period_key: result.data.period_key, student_name: input.data.studentName })
+    if (error?.code === '23514' && error.message === 'RankUp academic role conflict') {
+      throw createError({ statusCode: 403, statusMessage: 'Reviewer accounts cannot enroll', data: { reason: 'academic-role' } })
+    }
     if (error?.code === '23505') throw createError({ statusCode: 409, statusMessage: 'Enrollment already exists' })
     if (error?.code === '42501' || error?.code === '23503') {
       throw createError({ statusCode: 403, statusMessage: 'Classroom unavailable' })

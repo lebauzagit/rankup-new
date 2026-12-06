@@ -59,3 +59,14 @@ En Notas, guardar un borrador, enviar, certificar y devolver muestran el resulta
 en un aviso emergente. Tras una certificación o devolución exitosa, solo se retira
 la nota resuelta de la bandeja; los intentos permanecen en el historial del alumno.
 Si la operación falla de forma temporal, la nota sigue visible para reintentar.
+
+
+## Roles académicos excluyentes
+
+La primera solicitud de matrícula identifica la cuenta como alumno, y la primera
+asignación a un aula la identifica como supervisor. Una cuenta no combina ambos
+roles. Se conservan las matrículas y la auditoría existentes; para cambiar de
+función se usa otra cuenta. Ser supervisor no amplía el acceso a aulas no asignadas.
+
+En desarrollo, `tests/exclusive-academic-roles.sql` verifica la exclusión en ambos
+sentidos y revierte sus datos ficticios.

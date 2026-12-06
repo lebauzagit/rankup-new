@@ -39,6 +39,9 @@ export default defineEventHandler(async (event) => {
     p_reviewer_email: value.action === 'assign' ? value.email : null,
     p_open: value.action === 'admissions' ? value.open : null
   })
+  if (error?.code === '23514' && error.message === 'RankUp academic role conflict') {
+    throw createError({ statusCode: 409, statusMessage: 'Student accounts cannot review', data: { reason: 'academic-role' } })
+  }
   if (error?.code === '42501') throw createError({ statusCode: 403, statusMessage: 'Catalog administrator required' })
   if (error?.code === '23505') throw createError({ statusCode: 409, statusMessage: 'Classroom already exists', data: { reason: 'duplicate' } })
   if (error?.code === '23514') throw createError({ statusCode: 422, statusMessage: 'Requirement not met', data: { reason: value.action === 'create' ? 'plan' : 'reviewer' } })

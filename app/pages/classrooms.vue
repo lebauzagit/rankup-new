@@ -44,7 +44,10 @@ async function submit(body: Change) {
     if (error.value) failure.value = 'El cambio se guardó, pero no pude actualizar la lista. Recarga la página.'
   } catch (e) {
     const status = (e as { statusCode?: number }).statusCode
-    if (status === 409) failure.value = 'Ya existe un aula con ese nombre en esa escuela, grado y período.'
+    const reason = (e as { data?: { data?: { reason?: string } } }).data?.data?.reason
+    if (status === 409 && reason === 'academic-role') {
+      failure.value = 'Esta cuenta ya es de alumno. Usa otra cuenta para asignar un supervisor.'
+    } else if (status === 409) failure.value = 'Ya existe un aula con ese nombre en esa escuela, grado y período.'
     else if (status === 422) failure.value = body.action === 'create'
       ? 'Elige un plan activado.'
       : 'Asigna primero un revisor activo.'

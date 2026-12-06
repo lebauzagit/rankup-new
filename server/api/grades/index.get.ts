@@ -8,6 +8,12 @@ export default defineEventHandler(async (event) => {
   const input = z.object({ enrollment: z.uuid().optional() }).safeParse(getQuery(event))
   if (!input.success) throw createError({ statusCode: 400, statusMessage: 'Invalid enrollment' })
 
+  const role = await client.from('rankup_academic_roles').select('role').maybeSingle()
+  if (role.error) throw createError({ statusCode: 503, statusMessage: 'Grades are unavailable' })
+  if (role.data?.role === 'reviewer') {
+    return { isReviewer: true, enrollments: [], activeId: null, exams: [], drafts: [], submissions: [], moreExams: false }
+  }
+
   const { data: enrollments, error } = await client.from('rankup_enrollments')
     .select('id, period_key, classroom:rankup_classrooms(school_name, grade_label, classroom_label)')
     .eq('student_id', userId).eq('status', 'approved')
@@ -21,7 +27,7 @@ export default defineEventHandler(async (event) => {
   if (input.data.enrollment && !active) {
     throw createError({ statusCode: 404, statusMessage: 'Enrollment unavailable' })
   }
-  if (!active) return { enrollments, activeId: null, exams: [], drafts: [], submissions: [], moreExams: false }
+  if (!active) return { isReviewer: false, enrollments, activeId: null, exams: [], drafts: [], submissions: [], moreExams: false }
 
   const [catalog, drafts, submissions] = await Promise.all([
     client.from('rankup_exams').select('id, subject_label, exam_label, max_score')
@@ -35,6 +41,7 @@ export default defineEventHandler(async (event) => {
   ])
   if (catalog.error || drafts.error || submissions.error) throw createError({ statusCode: 503, statusMessage: 'Grades are unavailable' })
   return {
+    isReviewer: false,
     enrollments,
     activeId: active.id,
     exams: catalog.data.slice(0, 100),

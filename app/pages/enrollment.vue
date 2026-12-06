@@ -77,8 +77,11 @@ async function submit(body: Action) {
       <h1 class="text-2xl font-semibold text-highlighted">
         Matrícula
       </h1>
-      <p class="mt-2 text-muted">
-        Participar es voluntario. Escribe tu nombre como figura en el registro del aula. No se mostrará en el ranking.
+      <p
+        v-if="data"
+        class="mt-2 text-muted"
+      >
+        {{ data.canReview ? 'Revisa las solicitudes de las aulas que tienes asignadas.' : 'Participar es voluntario. Escribe tu nombre como figura en el registro del aula. No se mostrará en el ranking.' }}
       </p>
     </header>
 
@@ -117,7 +120,7 @@ async function submit(body: Action) {
       Cargando matrícula…
     </p>
     <template v-else-if="data">
-      <UCard>
+      <UCard v-if="!data.canReview">
         <template #header>
           <h2 class="font-semibold">
             Solicitar un aula
@@ -175,7 +178,7 @@ async function submit(body: Action) {
         </form>
       </UCard>
 
-      <UCard>
+      <UCard v-if="!data.canReview">
         <template #header>
           <h2 class="font-semibold">
             Mis solicitudes
@@ -304,6 +307,7 @@ async function submit(body: Action) {
     </template>
 
     <UModal
+      v-if="data?.canReview"
       v-model:open="modalOpen"
       title="Confirmar decisión"
       :description="selectedReview?.student_name ? 'Contrasta el nombre con el registro del aula. La decisión no se puede modificar aquí.' : 'No hay nombre registrado; verifica la referencia con el alumno antes de decidir.'"

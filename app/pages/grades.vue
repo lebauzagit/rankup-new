@@ -123,8 +123,11 @@ async function submitGrade(exam: GradeExam) {
 
 <template>
   <div class="mx-auto max-w-6xl space-y-5">
-    <p class="text-muted">
-      Guarda tus notas en privado y envía a revisión solo las que quieras certificar. El responsable acreditado ve únicamente las enviadas.
+    <p
+      v-if="data"
+      class="text-muted"
+    >
+      {{ data.isReviewer ? 'Certifica o devuelve las notas enviadas por alumnos de tus aulas.' : 'Guarda tus notas en privado y envía a revisión solo las que quieras certificar. El responsable acreditado ve únicamente las enviadas.' }}
     </p>
 
     <GradeReviewQueue />
@@ -147,7 +150,7 @@ async function submitGrade(exam: GradeExam) {
     >
       Cargando notas…
     </p>
-    <UCard v-else-if="data && !data.activeId">
+    <UCard v-else-if="data && !data.isReviewer && !data.activeId">
       <p class="mb-3">
         Necesitas una matrícula aprobada para registrar notas.
       </p>
@@ -158,7 +161,7 @@ async function submitGrade(exam: GradeExam) {
         Ir a Matrícula
       </UButton>
     </UCard>
-    <template v-else-if="data">
+    <template v-else-if="data && !data.isReviewer">
       <UFormField
         label="Matrícula"
         name="enrollment"

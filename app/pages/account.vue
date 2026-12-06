@@ -135,7 +135,7 @@ async function changePassword() {
       variant="link"
       activation-mode="manual"
       :unmount-on-hide="false"
-      :ui="{ list: 'min-h-12 overflow-x-auto overflow-y-hidden p-0 pb-px', trigger: 'shrink-0 whitespace-nowrap', leadingIcon: 'hidden sm:block', indicator: 'bottom-0', content: 'mx-auto w-full max-w-2xl' }"
+      :ui="{ root: 'gap-[20px]', list: 'mb-0 min-h-12 overflow-x-auto overflow-y-hidden p-0 pb-px', trigger: 'shrink-0 whitespace-nowrap', leadingIcon: 'hidden sm:block', indicator: 'bottom-0', content: 'mx-auto w-full max-w-2xl' }"
       @update:model-value="selectTab"
     >
       <template #perfil>

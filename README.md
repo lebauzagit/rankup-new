@@ -43,6 +43,8 @@ pnpm dev --host localhost --port 3305
 
 ## Production
 
+For the clean Linux VPS pilot on `dev`, follow the [RankUp VPS runbook](docs/vps-pilot.md).
+
 Build the application for production:
 
 ```bash

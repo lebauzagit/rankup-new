@@ -19,20 +19,10 @@ watch(searchOpen, (value) => {
   }
 })
 
-const items = computed(() => [{
-  label: 'Docs',
-  to: '/docs',
-  active: isDocs.value
-}, {
-  label: 'Pricing',
-  to: '/pricing'
-}, {
-  label: 'Blog',
-  to: '/blog'
-}, {
-  label: 'Changelog',
-  to: '/changelog'
-}])
+const items = computed(() => navLinks.map(link => ({
+  ...link,
+  active: link.to === '/docs/getting-started' ? isDocs.value : route.path === '/'
+})))
 </script>
 
 <template>
@@ -40,12 +30,16 @@ const items = computed(() => [{
     <template #left>
       <NuxtLink
         to="/"
-        class="focus-visible:outline-3 outline-primary/25 rounded-md p-1 -ms-1"
+        class="inline-flex items-center gap-2 rounded-md p-1 -ms-1 font-bold text-highlighted focus-visible:outline-3 outline-primary/25"
       >
-        <AppLogo class="w-auto h-6 shrink-0" />
+        <img
+          src="/rankup-icon.svg"
+          alt=""
+          width="24"
+          height="24"
+        >
+        <span>RankUp</span>
       </NuxtLink>
-
-      <TemplateMenu />
     </template>
 
     <UNavigationMenu
@@ -56,9 +50,13 @@ const items = computed(() => [{
     <template #right>
       <UColorModeButton />
 
-      <UContentSearchButton class="lg:hidden" />
+      <UContentSearchButton
+        v-if="isDocs"
+        class="lg:hidden"
+      />
 
       <UButton
+        aria-label="Iniciar sesión"
         icon="i-lucide-log-in"
         color="neutral"
         variant="ghost"
@@ -67,7 +65,7 @@ const items = computed(() => [{
       />
 
       <UButton
-        label="Sign in"
+        label="Iniciar sesión"
         color="neutral"
         variant="outline"
         to="/login"
@@ -75,7 +73,7 @@ const items = computed(() => [{
       />
 
       <UButton
-        label="Sign up"
+        label="Crear cuenta"
         color="neutral"
         trailing-icon="i-lucide-arrow-right"
         class="hidden lg:inline-flex"
@@ -102,7 +100,7 @@ const items = computed(() => [{
       <USeparator class="my-6" />
 
       <UButton
-        label="Sign in"
+        label="Iniciar sesión"
         color="neutral"
         variant="subtle"
         to="/login"
@@ -110,7 +108,7 @@ const items = computed(() => [{
         class="mb-3"
       />
       <UButton
-        label="Sign up"
+        label="Crear cuenta"
         color="neutral"
         to="/signup"
         block

@@ -1,114 +1,90 @@
 <script setup lang="ts">
 const { data: page } = await useAsyncData('index', () => queryCollection('index').first())
 
-const title = page.value?.seo?.title || page.value?.title
-const description = page.value?.seo?.description || page.value?.description
-
-const heroTitle = computed(() => {
-  const title = page.value?.title || ''
-  const highlight = page.value?.hero.highlight
-  const index = highlight ? title.indexOf(highlight) : -1
-
-  if (!highlight || index === -1) {
-    return
-  }
-
-  return {
-    before: title.slice(0, index),
-    highlight,
-    after: title.slice(index + highlight.length)
-  }
-})
+const title = 'RankUp · Sigue tu progreso escolar'
+const description = page.value?.description
 
 useSeoMeta({
-  titleTemplate: '',
+  titleTemplate: '%s',
   title,
-  ogTitle: title,
   description,
+  ogTitle: title,
   ogDescription: description,
-  ogImage: 'https://ui.nuxt.com/assets/templates/nuxt/saas-light.png'
+  ogImage: '/images/help/alumno-inicio-light.jpg'
 })
 </script>
 
 <template>
   <div v-if="page">
     <UPageHero
-      :title="page.title"
       :description="page.description"
       :links="page.hero.links"
+      :ui="{ container: 'py-14 sm:py-20 lg:py-24', headline: 'mb-5' }"
     >
       <template #top>
-        <HeroBackground />
+        <HeroBackground aria-hidden="true" />
       </template>
 
-      <template
-        v-if="heroTitle"
-        #title
-      >
-        {{ heroTitle.before }}<span class="text-primary">{{ heroTitle.highlight }}</span>{{ heroTitle.after }}
+      <template #headline>
+        <UBadge
+          color="primary"
+          variant="soft"
+          icon="i-lucide-graduation-cap"
+        >
+          {{ page.hero.eyebrow }}
+        </UBadge>
       </template>
 
-      <PromotionalVideo />
+      <template #title>
+        Sigue tu <span class="text-primary">progreso escolar</span>
+      </template>
+
+      <div class="mx-auto max-w-4xl rounded-2xl border border-default bg-elevated/50 px-4 py-3 text-left shadow-sm sm:px-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-default pb-3">
+          <span class="font-medium text-highlighted">Así se ve tu inicio</span>
+          <UBadge
+            color="neutral"
+            variant="subtle"
+          >
+            Datos ficticios
+          </UBadge>
+        </div>
+        <HelpScreenshot
+          light="/images/help/alumno-inicio-light.jpg"
+          dark="/images/help/alumno-inicio-dark.jpg"
+          alt="Panel de alumno: evaluaciones del período, notas certificadas, notas en revisión y avance de certificación."
+          :width="1152"
+          :height="496"
+          caption="Ejemplo de Mirador del Alba. La barra indica cuántas evaluaciones fueron certificadas, no tu promedio ni tu posición."
+          class="my-4"
+        />
+      </div>
     </UPageHero>
 
     <UPageSection
-      v-for="(section, index) in page.sections"
-      :key="index"
-      :title="section.title"
-      :description="section.description"
-      :orientation="section.orientation"
-      :reverse="section.reverse"
-      :features="section.features"
+      id="roles"
+      :title="page.roles.title"
+      :description="page.roles.description"
+      :ui="{ container: 'pt-8 pb-16 sm:pt-12 sm:pb-20' }"
     >
-      <ImagePlaceholder />
-    </UPageSection>
-
-    <UPageSection
-      :title="page.features.title"
-      :description="page.features.description"
-    >
-      <UPageGrid>
+      <UPageGrid class="md:grid-cols-3">
         <UPageCard
-          v-for="(item, index) in page.features.items"
-          :key="index"
-          v-bind="item"
-          spotlight
+          v-for="role in page.roles.items"
+          :key="role.title"
+          :title="role.title"
+          :description="role.description"
+          :icon="role.icon"
+          :to="role.to"
+          :ui="{ leadingIcon: 'size-5 text-primary' }"
         />
       </UPageGrid>
     </UPageSection>
 
-    <UPageSection
-      id="testimonials"
-      :headline="page.testimonials.headline"
-      :title="page.testimonials.title"
-      :description="page.testimonials.description"
-    >
-      <UPageColumns class="xl:columns-4">
-        <UPageCard
-          v-for="(testimonial, index) in page.testimonials.items"
-          :key="index"
-          variant="subtle"
-          :description="testimonial.quote"
-          :ui="{ description: 'before:content-[open-quote] after:content-[close-quote]' }"
-        >
-          <template #footer>
-            <UUser
-              v-bind="testimonial.user"
-              size="lg"
-            />
-          </template>
-        </UPageCard>
-      </UPageColumns>
-    </UPageSection>
-
-    <USeparator />
-
-    <UPageCTA
-      v-bind="page.cta"
-      variant="naked"
-      class="overflow-hidden"
-    >
-      <LazyStarsBg />
-    </UPageCTA>
+    <UContainer class="pb-16 sm:pb-20">
+      <UPageCTA
+        v-bind="page.cta"
+        variant="subtle"
+      />
+    </UContainer>
   </div>
 </template>

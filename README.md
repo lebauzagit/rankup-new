@@ -179,3 +179,7 @@ lint, and typecheck. For enrollment, grades, or permission changes, include
 a PostgreSQL test with disposable accounts (and roll back any hosted
 development fixtures). UI tests complement, but do not replace, database
 permission checks.
+
+### Operation feedback
+
+Use Nuxt UI toasts for operation success, failure, and saved-but-not-refreshed warnings. Keep field validation, access states, retry controls, and next-step instructions next to the form or content.

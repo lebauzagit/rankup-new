@@ -5,9 +5,8 @@ import type { FormSubmitEvent } from '@nuxt/ui'
 definePageMeta({ layout: 'auth' })
 useSeoMeta({ title: 'Iniciar sesión', robots: 'noindex' })
 
-const route = useRoute()
+const toast = useToast()
 const pending = ref(false)
-const error = ref('')
 const fields = [{
   name: 'email',
   type: 'email' as const,
@@ -29,16 +28,16 @@ const schema = z.object({
 async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
   if (pending.value) return
   pending.value = true
-  error.value = ''
   try {
     await $fetch('/api/auth/login', { method: 'POST', body: event.data })
+    toast.add({ title: 'Sesión iniciada.', color: 'success' })
     await navigateTo('/dashboard')
   } catch (cause) {
     const status = (cause as { statusCode?: number }).statusCode
     if (status === 429) {
-      error.value = 'Demasiados intentos. Espera un momento y vuelve a probar.'
+      toast.add({ title: 'Demasiados intentos. Espera un momento y vuelve a probar.', color: 'error' })
     } else {
-      error.value = 'No pudimos iniciar sesión. Revisa tus datos y confirma tu correo si acabas de registrarte.'
+      toast.add({ title: 'No pudimos iniciar sesión. Revisa tus datos y confirma tu correo si acabas de registrarte.', color: 'error' })
     }
   } finally {
     pending.value = false
@@ -70,23 +69,6 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
         Olvidé mi contraseña
       </ULink>
       <AuthGoogleButton />
-    </template>
-    <template #validation>
-      <UAlert
-        v-if="error"
-        color="error"
-        :title="error"
-      />
-      <UAlert
-        v-else-if="route.query.recovery === 'updated'"
-        color="success"
-        title="Contraseña actualizada. Ya puedes iniciar sesión."
-      />
-      <UAlert
-        v-else-if="route.query.confirmation === 'failed'"
-        color="warning"
-        title="No se pudo completar el acceso. Si usaste un enlace por correo, vuelve a abrirlo en el mismo navegador."
-      />
     </template>
   </UAuthForm>
 </template>

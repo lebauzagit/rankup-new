@@ -8,8 +8,8 @@ useSeoMeta({ title: 'Activa tu cuenta', robots: 'noindex', referrer: 'no-referre
 
 const ready = ref(false)
 const token = ref<string | null>(null)
+const toast = useToast()
 const pending = ref(false)
-const error = ref('')
 const fields = [
   { name: 'password', type: 'password' as const, label: 'Contraseña nueva', autocomplete: 'new-password', required: true },
   { name: 'confirmation', type: 'password' as const, label: 'Repite la contraseña', autocomplete: 'new-password', required: true }
@@ -28,7 +28,6 @@ onMounted(() => {
 async function activate(event: FormSubmitEvent<z.output<typeof schema>>) {
   if (!token.value || pending.value) return
   pending.value = true
-  error.value = ''
   try {
     const result = await $fetch('/api/auth/invite', {
       method: 'POST',
@@ -36,15 +35,15 @@ async function activate(event: FormSubmitEvent<z.output<typeof schema>>) {
     })
     token.value = null
     // Reload to clear any cached session from another signed-in account.
-    await navigateTo(result.signedIn ? '/dashboard' : '/login', { external: true })
+    await navigateTo(result.signedIn ? '/dashboard?invitation=activated' : '/login?invitation=activated', { external: true })
   } catch (cause) {
     const status = (cause as { statusCode?: number }).statusCode
     if (status === 422 || status === 409) token.value = null
-    error.value = status === 409
+    toast.add({ title: status === 409
       ? 'Se verificó tu invitación, pero no se pudo guardar la contraseña. Pide ayuda al administrador para establecerla.'
       : status === 422
         ? 'Esta invitación venció, no es válida o ya fue usada. Solicita un enlace nuevo.'
-        : 'No se pudo completar la activación. Espera un momento y vuelve a intentarlo.'
+        : 'No se pudo completar la activación. Espera un momento y vuelve a intentarlo.', color: 'error' })
   } finally {
     pending.value = false
   }
@@ -62,15 +61,7 @@ async function activate(event: FormSubmitEvent<z.output<typeof schema>>) {
     description="Crea una contraseña para entrar a RankUp."
     icon="i-lucide-user-check"
     @submit="activate"
-  >
-    <template #validation>
-      <UAlert
-        v-if="error"
-        color="error"
-        :title="error"
-      />
-    </template>
-  </UAuthForm>
+  />
   <div
     v-else-if="ready"
     class="space-y-4"
@@ -80,7 +71,7 @@ async function activate(event: FormSubmitEvent<z.output<typeof schema>>) {
     </h1>
     <UAlert
       color="warning"
-      :title="error || 'Abre una invitación nueva desde tu correo. Si ya activaste tu cuenta, inicia sesión.'"
+      title="Abre una invitación nueva desde tu correo. Si ya activaste tu cuenta, inicia sesión."
     />
     <UButton
       to="/login"

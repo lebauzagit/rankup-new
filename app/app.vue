@@ -36,6 +36,7 @@ provide('navigation', navigation)
 <template>
   <UApp>
     <NuxtLoadingIndicator />
+    <AuthFeedback />
 
     <NuxtLayout>
       <NuxtPage />

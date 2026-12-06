@@ -6,19 +6,19 @@ definePageMeta({ layout: 'auth' })
 useSeoMeta({ title: 'Recupera tu contraseña', robots: 'noindex' })
 
 const sent = ref(false)
+const toast = useToast()
 const busy = ref(false)
-const error = ref(false)
 const fields = [{ name: 'email', type: 'email' as const, label: 'Correo electrónico', autocomplete: 'email', required: true }]
 
 async function requestReset(event: FormSubmitEvent<{ email: string }>) {
   if (busy.value) return
   busy.value = true
-  error.value = false
   try {
     await $fetch('/api/auth/recovery/request', { method: 'POST', body: event.data })
+    toast.add({ title: 'Solicitud de recuperación recibida.', color: 'success' })
     sent.value = true
   } catch {
-    error.value = true
+    toast.add({ title: 'No se pudo solicitar el enlace. Inténtalo de nuevo.', color: 'error' })
   } finally {
     busy.value = false
   }
@@ -48,13 +48,6 @@ async function requestReset(event: FormSubmitEvent<{ email: string }>) {
     icon="i-lucide-key-round"
     @submit="requestReset"
   >
-    <template #validation>
-      <UAlert
-        v-if="error"
-        color="error"
-        title="No se pudo solicitar el enlace. Inténtalo de nuevo."
-      />
-    </template>
     <template #footer>
       <ULink to="/login">
         Volver a iniciar sesión

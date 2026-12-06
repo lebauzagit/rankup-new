@@ -3,9 +3,8 @@ definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'Ranking oficial | RankUp', titleTemplate: '%s', robots: 'noindex' })
 
 const selected = ref<string>()
+const toast = useToast()
 const busy = ref(false)
-const notice = ref('')
-const failure = ref('')
 const number = new Intl.NumberFormat('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const { data, status, error, refresh } = useFetch('/api/ranking', {
   server: false,
@@ -23,16 +22,14 @@ const options = computed(() => (data.value?.boards ?? []).map(board => ({
 async function setParticipation(enrollmentId: string, optedIn: boolean) {
   if (busy.value) return
   busy.value = true
-  notice.value = ''
-  failure.value = ''
   try {
     await $fetch('/api/ranking/preferences', { method: 'POST', body: { enrollmentId, optedIn } })
-    notice.value = optedIn
+    toast.add({ title: optedIn
       ? 'Participación activada. Tu alias aparecerá cuando cumplas los requisitos.'
-      : 'Participación desactivada. Tu alias no se mostrará.'
+      : 'Participación desactivada. Tu alias no se mostrará.', color: 'success' })
     await refresh()
   } catch {
-    failure.value = 'No se pudo cambiar tu participación. Intenta nuevamente.'
+    toast.add({ title: 'No se pudo cambiar tu participación. Intenta nuevamente.', color: 'error' })
   } finally {
     busy.value = false
   }
@@ -44,18 +41,6 @@ async function setParticipation(enrollmentId: string, optedIn: boolean) {
     <p class="text-muted">
       Compara resultados de la misma escuela, grado y período. Para aparecer, debes participar voluntariamente y tener certificadas todas las evaluaciones previstas.
     </p>
-    <UAlert
-      v-if="notice"
-      color="success"
-      :title="notice"
-      role="status"
-    />
-    <UAlert
-      v-if="failure"
-      color="error"
-      :title="failure"
-      role="alert"
-    />
 
     <div
       v-if="error"

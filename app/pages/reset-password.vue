@@ -10,8 +10,8 @@ const route = useRoute()
 const { data, status } = useFetch('/api/auth/recovery/session', { server: false })
 const ready = computed(() => route.query.recovery !== 'failed' && data.value?.ready === true)
 const invalid = ref(false)
+const toast = useToast()
 const busy = ref(false)
-const error = ref('')
 const fields = [
   { name: 'password', type: 'password' as const, label: 'Contraseña nueva', autocomplete: 'new-password', required: true },
   { name: 'confirmation', type: 'password' as const, label: 'Repite la contraseña', autocomplete: 'new-password', required: true }
@@ -22,16 +22,16 @@ const schema = recoveryPassword.extend({ confirmation: z.string() })
 async function resetPassword(event: FormSubmitEvent<z.output<typeof schema>>) {
   if (!ready.value || invalid.value || busy.value) return
   busy.value = true
-  error.value = ''
   try {
     await $fetch('/api/auth/recovery/password', { method: 'POST', body: { password: event.data.password } })
-    await navigateTo('/login?recovery=updated')
+    toast.add({ title: 'Contraseña actualizada. Ya puedes iniciar sesión.', color: 'success' })
+    await navigateTo('/login')
   } catch (cause) {
     const statusCode = (cause as { statusCode?: number }).statusCode
     invalid.value = statusCode === 401
-    error.value = statusCode === 422
+    toast.add({ title: statusCode === 422
       ? 'No se aceptó esa contraseña. Elige otra que no hayas usado antes.'
-      : 'No se pudo guardar la contraseña. Inténtalo de nuevo.'
+      : 'No se pudo guardar la contraseña. Inténtalo de nuevo.', color: 'error' })
   } finally {
     busy.value = false
   }
@@ -48,15 +48,7 @@ async function resetPassword(event: FormSubmitEvent<z.output<typeof schema>>) {
     title="Crea una contraseña nueva"
     icon="i-lucide-key-round"
     @submit="resetPassword"
-  >
-    <template #validation>
-      <UAlert
-        v-if="error"
-        color="error"
-        :title="error"
-      />
-    </template>
-  </UAuthForm>
+  />
   <div
     v-else
     class="space-y-4"

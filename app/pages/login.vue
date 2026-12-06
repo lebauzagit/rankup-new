@@ -57,13 +57,31 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
     @submit="onSubmit"
   >
     <template #description>
-      ¿No tienes cuenta? <ULink to="/signup" class="text-primary font-medium">Regístrate</ULink>.
+      ¿No tienes cuenta? <ULink
+        to="/signup"
+        class="text-primary font-medium"
+      >Regístrate</ULink>.
     </template>
     <template #footer>
+      <ULink
+        to="/forgot-password"
+        class="mb-3 block text-center text-primary"
+      >
+        Olvidé mi contraseña
+      </ULink>
       <AuthGoogleButton />
     </template>
     <template #validation>
-      <UAlert v-if="error" color="error" :title="error" />
+      <UAlert
+        v-if="error"
+        color="error"
+        :title="error"
+      />
+      <UAlert
+        v-else-if="route.query.recovery === 'updated'"
+        color="success"
+        title="Contraseña actualizada. Ya puedes iniciar sesión."
+      />
       <UAlert
         v-else-if="route.query.confirmation === 'failed'"
         color="warning"

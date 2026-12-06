@@ -78,6 +78,26 @@ The protected route verifies the session with Supabase Auth. The app uses
 HTTP-only cookies and same-origin checks for authentication actions. This step
 does not introduce application tables or require a Supabase secret key.
 
+### Forgot password
+
+In Supabase Auth → URL Configuration, add
+http://localhost:3305/api/auth/recovery/callback to Redirect URLs (or the
+corresponding HTTPS app URL for deployment). Keep the default Reset Password
+template that uses ConfirmationURL; the callback is separate from Google,
+signup and invitations. The provider must be able to deliver to your test
+inbox. The built-in mail sender only delivers to project team addresses.
+
+To test: open Olvidé mi contraseña on the login page, request an email for a
+dedicated test account, then open the email link in the same browser and set a
+new password. Confirm that the account can sign in with the new password, that
+the previous password fails, and that the old link doesn't work again.
+A regular RankUp session cannot authorize recovery, and the request does not
+disclose whether the submitted address has an account. Recovery authorization
+lasts ten minutes after the link is verified. Set the server-only environment
+variable NUXT_RANKUP_RECOVERY_SIGNING_KEY to a securely generated random value
+(at least 32 characters) on all deployed instances. Local dev uses a temporary
+key if none is set; restarting invalidates open reset forms.
+
 ### Account invitations
 
 **From RankUp (manual delivery, no SMTP needed):** set the Supabase secret key

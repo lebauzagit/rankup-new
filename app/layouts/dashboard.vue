@@ -18,7 +18,8 @@ const sections = computed(() => [
     ? [
         { label: 'Planes académicos', icon: 'i-lucide-calendar-range', to: '/catalog' },
         { label: 'Aulas y revisores', icon: 'i-lucide-users-round', to: '/classrooms' },
-        { label: 'Publicar ranking escolar', icon: 'i-lucide-megaphone', to: '/school-rankings' }
+        { label: 'Publicar ranking escolar', icon: 'i-lucide-megaphone', to: '/school-rankings' },
+        { label: 'Escuelas y municipios', icon: 'i-lucide-map-pin', to: '/territorial-catalog' }
       ]
     : []),
   { label: 'Mi cuenta', icon: 'i-lucide-circle-user-round', to: '/account' }

@@ -115,14 +115,14 @@ async function changePassword() {
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl">
+  <div class="w-full min-w-0">
     <UTabs
       :model-value="activeTab"
       :items="tabs"
       variant="link"
       activation-mode="manual"
       :unmount-on-hide="false"
-      :ui="{ list: 'overflow-x-auto', trigger: 'shrink-0 whitespace-nowrap', leadingIcon: 'hidden sm:block' }"
+      :ui="{ list: 'overflow-x-auto overflow-y-hidden p-0 pb-px', trigger: 'shrink-0 whitespace-nowrap', leadingIcon: 'hidden sm:block', content: 'mx-auto w-full max-w-2xl' }"
       @update:model-value="selectTab"
     >
       <template #perfil>

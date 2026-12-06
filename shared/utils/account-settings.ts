@@ -15,3 +15,11 @@ export const changePasswordInput = z.strictObject({
   currentPassword: z.string().min(1).max(128),
   newPassword: z.string().min(12).max(128)
 }).refine(input => input.newPassword !== input.currentPassword)
+
+export function profileRoleLabels(academicRole: unknown, catalogAdmin: boolean): string[] {
+  const roles: string[] = []
+  if (catalogAdmin) roles.push('Administrador')
+  if (academicRole === 'student') roles.push('Alumno')
+  if (academicRole === 'reviewer') roles.push('Revisor')
+  return roles
+}

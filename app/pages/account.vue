@@ -7,6 +7,12 @@ definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'Mi cuenta · RankUp', titleTemplate: '%s', robots: 'noindex' })
 
 const account = useState<RankUpAccount | null>('rankup-account', () => null)
+const { data: profileRoles, status: rolesStatus } = useFetch('/api/account/roles', { server: false })
+const profileRoleText = computed(() => {
+  if (rolesStatus.value === 'error') return 'No disponible'
+  if (!profileRoles.value) return 'Cargando…'
+  return profileRoles.value.roles.join(' · ') || 'Sin rol asignado'
+})
 const avatarVersion = useState('rankup-avatar-version', () => 0)
 const toast = useToast()
 const name = ref(account.value?.displayName ?? '')
@@ -144,6 +150,12 @@ async function changePassword() {
             class="mb-4 break-all text-sm text-muted"
           >
             Correo de la cuenta: {{ account.email }}
+          </p>
+          <p
+            class="mb-4 text-sm text-muted"
+            aria-live="polite"
+          >
+            {{ (profileRoles?.roles.length ?? 0) > 1 ? 'Roles' : 'Rol' }}: <span class="font-medium text-highlighted">{{ profileRoleText }}</span>
           </p>
           <form
             class="space-y-3"

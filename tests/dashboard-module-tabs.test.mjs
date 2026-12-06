@@ -3,15 +3,19 @@ import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { dashboardTabPanels, activeDashboardTabPanel } from '../shared/utils/dashboard-modules.ts'
 
-test('exposes one tab panel per multi-page administration module', () => {
+test('exposes one tab panel per administration module, even with one view', () => {
   const panels = dashboardTabPanels('admin')
   assert.deepEqual(panels.map(panel => [panel.id, panel.tabs.map(tab => tab.value)]), [
+    ['home', ['/dashboard']],
     ['management', ['/catalog', '/classrooms']],
+    ['school-network', ['/territorial-catalog']],
     ['rankings', ['/school-rankings', '/municipal-ranking']]
   ])
   assert.equal(activeDashboardTabPanel(panels, '/classrooms/')?.value, '/classrooms')
   assert.equal(activeDashboardTabPanel(panels, '/municipal-ranking')?.id, 'rankings')
-  for (const path of ['/dashboard', '/territorial-catalog', '/ranking', '/grades', '/catalog-other']) {
+  assert.equal(activeDashboardTabPanel(panels, '/dashboard')?.id, 'home')
+  assert.equal(activeDashboardTabPanel(panels, '/territorial-catalog')?.id, 'school-network')
+  for (const path of ['/ranking', '/grades', '/catalog-other']) {
     assert.equal(activeDashboardTabPanel(panels, path), undefined)
   }
 })
@@ -23,6 +27,8 @@ test('keeps the learner tabs and does not add tabs to other roles', () => {
   ])
   assert.equal(activeDashboardTabPanel(panels, '/grades/')?.value, '/grades')
   assert.equal(activeDashboardTabPanel(panels, '/catalog'), undefined)
+  assert.equal(activeDashboardTabPanel(panels, '/dashboard'), undefined)
+  assert.equal(activeDashboardTabPanel(panels, '/territorial-catalog'), undefined)
   for (const role of ['reviewer', 'unassigned', undefined]) {
     assert.deepEqual(dashboardTabPanels(role), [])
   }

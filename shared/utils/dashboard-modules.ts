@@ -87,13 +87,13 @@ export type DashboardTab = { label: string, icon: string, value: string }
 
 const tabbedModules: Partial<Record<HomeRole, string[]>> = {
   student: ['learning'],
-  admin: ['management', 'rankings']
+  admin: ['home', 'management', 'school-network', 'rankings']
 }
 
 export function dashboardTabPanels(role?: HomeRole) {
   const ids = role ? tabbedModules[role] ?? [] : []
   return dashboardModules(role)
-    .filter(module => ids.includes(module.id) && module.links.length > 1)
+    .filter(module => ids.includes(module.id))
     .map(({ id, label, icon, links }) => ({
       id,
       label,

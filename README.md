@@ -78,6 +78,26 @@ The protected route verifies the session with Supabase Auth. The app uses
 HTTP-only cookies and same-origin checks for authentication actions. This step
 does not introduce application tables or require a Supabase secret key.
 
+### Account invitations
+
+Enable custom SMTP in Supabase if using the Free plan, then open
+**Authentication → Email Templates → Invite user** and set the subject
+to 'Te invitamos a RankUp' and paste the contents of
+[supabase/templates/invite.html](supabase/templates/invite.html). Set the Auth
+Site URL to the app origin without a trailing slash (local: http://localhost:3305;
+deployed: the public HTTPS origin). Don't change the Google /auth/confirm callback.
+
+New email links open /auth/invite, then an explicit password submission verifies
+the one-time invite with Supabase on the server. The URL fragment isn't sent in
+page requests, and an email scanner loading the page does not spend the invite.
+No session credentials are returned in the URL. Old links cannot be reused with
+this flow. If an old link already confirmed an account, use the admin password
+recovery process; don't delete the account or its academic records to re-invite.
+
+Verify with a fresh test invitation: open it in a different browser, set a
+password, confirm the private dashboard, then sign out and sign back in.
+Opening the email again should not create another session.
+
 ### Google sign-in (development)
 
 1. Set the Supabase Auth Site URL to http://localhost:3305 and allow http://localhost:3305/auth/confirm.

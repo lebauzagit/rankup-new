@@ -42,6 +42,7 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    '/auth/invite': { prerender: false, headers: { 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' } },
     '/dashboard': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
     '/enrollment': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
     '/grades': { prerender: false, headers: { 'cache-control': 'private, no-store' } },

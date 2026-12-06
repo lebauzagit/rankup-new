@@ -116,7 +116,7 @@ open the navigation from the dashboard toolbar.
 
 The private home is /dashboard. Email/password login and successful Auth
 callbacks land here; /account still handles the current session. The sidebar
-and its search only link to available pages. Academic cards describe future
+only links to available pages. Academic cards describe future
 capabilities without demo numbers or student data. When implementing those
 modules, start with enrollment approval and scope access by role. Never
 publish real names or email addresses in rankings; include a student only

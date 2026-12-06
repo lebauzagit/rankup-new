@@ -4,7 +4,6 @@ import type { RankUpAccount } from '../../shared/types/account'
 
 const route = useRoute()
 const open = ref(false)
-const searchOpen = ref(false)
 const signingOut = ref(false)
 const toast = useToast()
 const account = useState<RankUpAccount | null>('rankup-account', () => null)
@@ -42,7 +41,6 @@ const links = computed<NavigationMenuItem[]>(() => sections.value.map(section =>
   exact: true,
   onSelect: () => { open.value = false }
 })))
-const groups = computed(() => [{ id: 'rankup', label: 'Navegación', items: sections.value }])
 
 async function signOut() {
   if (signingOut.value) return
@@ -127,14 +125,7 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
         </NuxtLink>
       </template>
       <template #default="{ collapsed }">
-        <UDashboardSearchButton
-          :collapsed="collapsed"
-          label="Buscar…"
-          aria-label="Buscar en RankUp"
-          variant="outline"
-          class="mb-2"
-          :block="!collapsed"
-        />
+        <USeparator class="mb-1" />
         <UNavigationMenu
           aria-label="Navegación privada"
           orientation="vertical"
@@ -164,16 +155,6 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
         </UDropdownMenu>
       </template>
     </UDashboardSidebar>
-
-    <ClientOnly>
-      <LazyUDashboardSearch
-        v-model:open="searchOpen"
-        title="Buscar en RankUp"
-        placeholder="Buscar una página…"
-        :groups="groups"
-        :color-mode="false"
-      />
-    </ClientOnly>
 
     <UDashboardPanel
       id="rankup-private-panel"

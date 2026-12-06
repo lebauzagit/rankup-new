@@ -1,23 +1,11 @@
-import * as z from 'zod'
 import { requireRankUpOrigin } from '../../utils/rankup-auth'
 import { enrollmentUnavailable, requireEnrollmentSession } from '../../utils/rankup-enrollment'
-
-import { studentNameInput as studentName } from '../../utils/rankup-student-name'
-
-const payload = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.literal('request'), classroomId: z.uuid(), studentName }),
-  z.strictObject({ action: z.literal('add-name'), enrollmentId: z.uuid(), studentName }),
-  z.strictObject({
-    action: z.literal('decide'),
-    enrollmentId: z.uuid(),
-    decision: z.enum(['approved', 'rejected'])
-  })
-])
+import { enrollmentInput } from '../../utils/rankup-enrollment-input'
 
 export default defineEventHandler(async (event) => {
   requireRankUpOrigin(event)
   const { client } = await requireEnrollmentSession(event)
-  const input = payload.safeParse(await readBody(event))
+  const input = enrollmentInput.safeParse(await readBody(event))
   if (!input.success) throw createError({ statusCode: 400, statusMessage: 'Invalid enrollment input' })
 
   if (input.data.action === 'request') {

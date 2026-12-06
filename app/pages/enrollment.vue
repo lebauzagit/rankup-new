@@ -12,10 +12,11 @@ const studentName = computed({
 const legacyNames = reactive<Record<string, string>>({})
 const legacyName = (id: string) => legacyNames[id] ?? data.value?.suggestedStudentName ?? ''
 const busy = ref(false)
-const notice = ref('')
-const failure = ref('')
+const toast = useToast()
 const choice = ref<{ action: 'decide', enrollmentId: string, decision: 'approved' | 'rejected' }>()
 const modalOpen = ref(false)
+const resolvedIds = ref(new Set<string>())
+const reviewQueue = computed(() => (data.value?.queue ?? []).filter(row => !resolvedIds.value.has(row.id)))
 const selectedReview = computed(() => data.value?.queue.find(row => row.id === choice.value?.enrollmentId))
 
 const labels = { pending: 'Pendiente', approved: 'Aprobada', rejected: 'Rechazada' }
@@ -44,8 +45,6 @@ function review(enrollmentId: string, decision: 'approved' | 'rejected') {
 async function submit(body: Action) {
   if (busy.value) return
   busy.value = true
-  notice.value = ''
-  failure.value = ''
   try {
     await $fetch('/api/enrollment', { method: 'POST', body })
     modalOpen.value = false
@@ -54,16 +53,23 @@ async function submit(body: Action) {
       studentNameEdit.value = undefined
     }
     if (body.action === 'add-name') legacyNames[body.enrollmentId] = ''
-    notice.value = body.action === 'request' ? 'Solicitud enviada.' : body.action === 'add-name' ? 'Nombre guardado.' : 'Decisión guardada.'
+    if (body.action === 'decide') resolvedIds.value.add(body.enrollmentId)
+    const title = body.action === 'request'
+      ? 'Solicitud enviada.'
+      : body.action === 'add-name'
+        ? 'Nombre guardado.'
+        : body.decision === 'rejected' ? 'Matrícula rechazada.' : 'Matrícula aprobada.'
+    toast.add({ color: 'success', title })
     await refresh()
   } catch (cause) {
     modalOpen.value = false
     const code = (cause as { statusCode?: number }).statusCode
-    failure.value = code === 409
+    const title = code === 409
       ? body.action === 'add-name' ? 'Esta matrícula ya no admite agregar el nombre.' : 'Ya tienes una solicitud para esta aula o una matrícula pendiente o aprobada en el período.'
       : code === 403 || code === 404
         ? 'El aula o la solicitud ya no está disponible para esta acción.'
         : 'No se pudo guardar el cambio. Intenta de nuevo.'
+    toast.add({ color: 'error', title })
     if (code === 404 || code === 409) await refresh()
   } finally {
     busy.value = false
@@ -85,18 +91,6 @@ async function submit(body: Action) {
       </p>
     </header>
 
-    <UAlert
-      v-if="notice"
-      color="success"
-      :title="notice"
-      role="status"
-    />
-    <UAlert
-      v-if="failure"
-      color="error"
-      :title="failure"
-      role="alert"
-    />
     <div
       v-if="error"
       class="space-y-2"
@@ -256,7 +250,7 @@ async function submit(body: Action) {
           </h2>
         </template>
         <p
-          v-if="!data.queue.length"
+          v-if="!reviewQueue.length"
           class="text-muted"
         >
           No tienes solicitudes pendientes en tus aulas.
@@ -266,7 +260,7 @@ async function submit(body: Action) {
           class="divide-y divide-default"
         >
           <li
-            v-for="item in data.queue"
+            v-for="item in reviewQueue"
             :key="item.id"
             class="space-y-2 py-3"
           >

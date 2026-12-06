@@ -49,3 +49,8 @@ la recepción de solicitudes del aula demo y se conservó el resultado.
 ## Identificación privada en revisión
 
 Si la cuenta tiene nombre, se sugiere en la solicitud nueva y en las matrículas anteriores sin nombre. El alumno puede corregirlo para que coincida con el registro del aula. Si no hay sugerencia, el campo queda vacío. Nada se guarda hasta que el alumno confirma. El revisor acreditado ve ese nombre junto al aula tanto en la tarjeta como en el diálogo de decisión; debe contrastarlo con su registro. No es una identidad verificada por RankUp. En matrículas antiguas sin nombre, el alumno puede añadirlo una vez desde Mis solicitudes. Hasta que lo haga, el revisor ve «Nombre no registrado» y puede usar la referencia como respaldo. No se muestran correos ni nombres en el ranking público.
+
+En el panel de revisión, **Aprobar** o **Rechazar** solo afecta solicitudes
+pendientes del aula asignada. El resultado se muestra en un toast y la solicitud
+sale de la bandeja al confirmarse. Una matrícula ya decidida no se revoca
+desde esta vista. La API admite identificadores de prueba almacenados por PostgreSQL.

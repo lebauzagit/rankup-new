@@ -14,9 +14,8 @@ const label = ref('')
 const selected = computed(() => options.value.find(item => item.value === planKey.value)?.plan)
 const editing = ref('')
 const reviewer = ref('')
+const toast = useToast()
 const busy = ref(false)
-const notice = ref('')
-const failure = ref('')
 
 type Change
   = | { action: 'create', grade: string, period: string, school: string, label: string }
@@ -26,33 +25,35 @@ type Change
 async function submit(body: Change) {
   if (busy.value) return
   busy.value = true
-  notice.value = ''
-  failure.value = ''
+  toast.add({ title: '', color: 'success' })
   try {
     await $fetch('/api/catalog/classrooms', { method: 'POST', body })
     if (body.action === 'create') {
       label.value = ''
-      notice.value = 'Aula creada. La matrícula queda cerrada hasta que la abras.'
+      toast.add({ title: 'Aula creada. La matrícula queda cerrada hasta que la abras.', color: 'success' })
     } else if (body.action === 'assign') {
       reviewer.value = ''
       editing.value = ''
-      notice.value = 'Revisor asignado a esta aula.'
+      toast.add({ title: 'Revisor asignado a esta aula.', color: 'success' })
     } else {
-      notice.value = body.open ? 'Matrícula abierta.' : 'Matrícula cerrada a solicitudes nuevas.'
+      toast.add({ title: body.open ? 'Matrícula abierta.' : 'Matrícula cerrada a solicitudes nuevas.', color: 'success' })
     }
     await refresh()
-    if (error.value) failure.value = 'El cambio se guardó, pero no pude actualizar la lista. Recarga la página.'
+    if (error.value) toast.add({ title: 'El cambio se guardó, pero no pude actualizar la lista. Recarga la página.', color: 'warning' })
   } catch (e) {
     const status = (e as { statusCode?: number }).statusCode
-    if (status === 409) failure.value = 'Ya existe un aula con ese nombre en esa escuela, grado y período.'
-    else if (status === 422) failure.value = body.action === 'create'
+    const reason = (e as { data?: { data?: { reason?: string } } }).data?.data?.reason
+    if (status === 409 && reason === 'academic-role') {
+      toast.add({ title: 'Esta cuenta ya es de alumno. Usa otra cuenta para asignar un supervisor.', color: 'error' })
+    } else if (status === 409) toast.add({ title: 'Ya existe un aula con ese nombre en esa escuela, grado y período.', color: 'error' })
+    else if (status === 422) toast.add({ title: body.action === 'create'
       ? 'Elige un plan activado.'
-      : 'Asigna primero un revisor activo.'
+      : 'Asigna primero un revisor activo.', color: 'error' })
     else if (status === 404 && body.action === 'assign') {
-      failure.value = 'No pude asignarlo. Verifica el correo de una cuenta activa y confirmada, distinta de la tuya.'
-    } else if (status === 403) failure.value = 'Tu cuenta no tiene permiso para hacer ese cambio.'
-    else if (status === 400) failure.value = 'Revisa los datos antes de guardar.'
-    else failure.value = 'No se pudo completar la operación. Intenta de nuevo.'
+      toast.add({ title: 'No pude asignarlo. Verifica el correo de una cuenta activa y confirmada, distinta de la tuya.', color: 'error' })
+    } else if (status === 403) toast.add({ title: 'Tu cuenta no tiene permiso para hacer ese cambio.', color: 'error' })
+    else if (status === 400) toast.add({ title: 'Revisa los datos antes de guardar.', color: 'error' })
+    else toast.add({ title: 'No se pudo completar la operación. Intenta de nuevo.', color: 'error' })
   } finally {
     busy.value = false
   }
@@ -72,8 +73,7 @@ function create() {
 function edit(id: string) {
   editing.value = id
   reviewer.value = ''
-  notice.value = ''
-  failure.value = ''
+  toast.add({ title: '', color: 'success' })
 }
 </script>
 
@@ -105,18 +105,6 @@ function edit(id: string) {
       Cargando aulas…
     </p>
     <template v-else-if="data">
-      <UAlert
-        v-if="failure"
-        color="error"
-        :title="failure"
-        role="alert"
-      />
-      <UAlert
-        v-if="notice"
-        color="success"
-        :title="notice"
-        role="status"
-      />
       <UCard>
         <template #header>
           <h2 class="font-semibold">

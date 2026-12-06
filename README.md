@@ -78,6 +78,58 @@ The protected route verifies the session with Supabase Auth. The app uses
 HTTP-only cookies and same-origin checks for authentication actions. This step
 does not introduce application tables or require a Supabase secret key.
 
+### Forgot password
+
+In Supabase Auth → URL Configuration, add
+http://localhost:3305/api/auth/recovery/callback to Redirect URLs (or the
+corresponding HTTPS app URL for deployment). Keep the default Reset Password
+template that uses ConfirmationURL; the callback is separate from Google,
+signup and invitations. The provider must be able to deliver to your test
+inbox. The built-in mail sender only delivers to project team addresses.
+
+To test: open Olvidé mi contraseña on the login page, request an email for a
+dedicated test account, then open the email link in the same browser and set a
+new password. Confirm that the account can sign in with the new password, that
+the previous password fails, and that the old link doesn't work again.
+A regular RankUp session cannot authorize recovery, and the request does not
+disclose whether the submitted address has an account. Recovery authorization
+lasts ten minutes after the link is verified. Set the server-only environment
+variable NUXT_RANKUP_RECOVERY_SIGNING_KEY to a securely generated random value
+(at least 32 characters) on all deployed instances. Local dev uses a temporary
+key if none is set; restarting invalidates open reset forms.
+
+### Account invitations
+
+**From RankUp (manual delivery, no SMTP needed):** set the Supabase secret key
+in the server-only environment variable NUXT_RANKUP_INVITATION_SECRET (use a
+dedicated sb_secret_ key; never use NUXT_PUBLIC or commit the key). Restart Nuxt.
+As a RankUp administrator, open Mi cuenta → Perfil → Invitar a RankUp. Enter the
+recipient's email, generate the link, and share it privately with that recipient.
+Generating the link does not send email, set a password, or grant a role. The
+link is a one-time credential; do not share it in public, logs, or screenshots.
+Use the HTTPS app origin to invite people on other devices. A localhost link
+works only on the machine running RankUp. An already confirmed account cannot
+be invited again with this flow.
+
+**From the Supabase dashboard (automatic delivery):**
+Enable custom SMTP in Supabase if using the Free plan, then open
+**Authentication → Email Templates → Invite user** and set the subject
+to 'Te invitamos a RankUp' and paste the contents of
+[supabase/templates/invite.html](supabase/templates/invite.html). Set the Auth
+Site URL to the app origin without a trailing slash (local: http://localhost:3305;
+deployed: the public HTTPS origin). Don't change the Google /auth/confirm callback.
+
+New email links open /auth/invite, then an explicit password submission verifies
+the one-time invite with Supabase on the server. The URL fragment isn't sent in
+page requests, and an email scanner loading the page does not spend the invite.
+No session credentials are returned in the URL. Old links cannot be reused with
+this flow. If an old link already confirmed an account, use the admin password
+recovery process; don't delete the account or its academic records to re-invite.
+
+Verify with a fresh test invitation: open it in a different browser, set a
+password, confirm the private dashboard, then sign out and sign back in.
+Opening the email again should not create another session.
+
 ### Google sign-in (development)
 
 1. Set the Supabase Auth Site URL to http://localhost:3305 and allow http://localhost:3305/auth/confirm.
@@ -94,9 +146,9 @@ Auth middleware. The public site, login, and signup keep their existing layouts.
 Add navigation items only when their protected routes are available. In mobile,
 open the navigation from the dashboard toolbar.
 
-The private home is /dashboard. Email/password login and successful Auth
+The private home is /dashboard. See [the role-specific dashboard](docs/dashboard-home.md). Email/password login and successful Auth
 callbacks land here; /account still handles the current session. The sidebar
-and its search only link to available pages. Academic cards describe future
+only links to available pages. Academic cards describe future
 capabilities without demo numbers or student data. When implementing those
 modules, start with enrollment approval and scope access by role. Never
 publish real names or email addresses in rankings; include a student only
@@ -117,3 +169,17 @@ Ver el [flujo de certificación](docs/certification.md).
 ### Ranking por escuela
 
 Ver la [fórmula, requisitos y configuración](docs/ranking.md).
+
+### Test-driven changes
+
+For every operation we change in RankUp, add a regression test first and run
+it against the old behavior. Confirm it fails for the expected reason, make
+the smallest change that passes it, then rerun the relevant regression suite,
+lint, and typecheck. For enrollment, grades, or permission changes, include
+a PostgreSQL test with disposable accounts (and roll back any hosted
+development fixtures). UI tests complement, but do not replace, database
+permission checks.
+
+### Operation feedback
+
+Use Nuxt UI toasts for operation success, failure, and saved-but-not-refreshed warnings. Keep field validation, access states, retry controls, and next-step instructions next to the form or content.

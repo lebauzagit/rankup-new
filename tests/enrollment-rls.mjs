@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 // Requires an isolated PGlite install; no network or hosted database is used.
 const pgModule = process.env.RANKUP_TEST_PGLITE
-const migration = process.argv[2]
+const [migration, namesMigration] = process.argv.slice(2)
 if (!pgModule || !migration) throw new Error('Set RANKUP_TEST_PGLITE and pass the migration path.')
 const { PGlite } = await import(pathToFileURL(pgModule).href)
 const db = new PGlite()
@@ -28,9 +28,13 @@ try {
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
     $$;
+    create function auth.jwt() returns jsonb language sql stable as $$
+      select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb)
+    $$;
     grant usage on schema auth to public;
   `)
   await db.exec(await readFile(migration, 'utf8'))
+  if (namesMigration) await db.exec(await readFile(namesMigration, 'utf8'))
   for (const id of [student, other, reviewer]) await db.query('insert into auth.users values ($1)', [id])
   for (const [id, label, open] of [[a, 'A', true], [b, 'B', true], [closed, 'C', false]]) {
     await db.query('insert into public.rankup_classrooms values ($1, \'Demo\', \'9\', $2, \'pilot\', $3)', [id, label, open])
@@ -82,6 +86,35 @@ try {
   await asUser(student)
   assert.equal(await count(), 1)
   await denied(() => request(b), '23505')
+
+  if (namesMigration) {
+    const getName = async () => (await db.query(
+      'select student_name from public.rankup_enrollments where id = $1', [id]
+    )).rows[0]?.student_name
+    const addName = async name => (await db.query(
+      'select public.rankup_add_enrollment_student_name($1, $2) as saved', [id, name]
+    )).rows[0].saved
+
+    await asUser(other)
+    assert.equal(await addName('Persona ajena'), false)
+    assert.equal(await getName(), undefined)
+    await asUser(reviewer)
+    assert.equal(await addName('Nombre del revisor'), false)
+    assert.equal(await getName(), null)
+    await asUser(student)
+    await denied(() => addName('X'), '23514')
+    assert.equal(await addName('  Ana de Prueba  '), true)
+    assert.equal(await addName('Otro nombre'), false)
+    assert.equal(await getName(), 'Ana de Prueba')
+    await asUser(reviewer)
+    assert.equal(await getName(), 'Ana de Prueba')
+    await denied(() => db.query('update public.rankup_enrollments set student_name = $1 where id = $2', ['Otro nombre', id]))
+    await asUser(other)
+    assert.equal(await getName(), undefined)
+    await db.exec('reset role; set role anon')
+    await denied(() => getName())
+    await denied(() => addName('Nombre anónimo'))
+  }
 
   console.log('Matrícula: aislamiento, acreditación, aprobación, rechazo y duplicados verificados en PostgreSQL.')
 } finally {

@@ -35,6 +35,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     supabaseUrl: process.env.SUPABASE_URL || '',
     supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || '',
+    rankupInvitationSecret: '',
+    rankupRecoverySigningKey: '',
     rankupAppOrigin: process.env.NODE_ENV === 'development' ? 'http://localhost:3305' : '',
     public: {
       rankupGoogleEnabled: false
@@ -42,6 +44,9 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    '/forgot-password': { prerender: false },
+    '/reset-password': { prerender: false, headers: { 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' } },
+    '/auth/invite': { prerender: false, headers: { 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' } },
     '/dashboard': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
     '/enrollment': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
     '/grades': { prerender: false, headers: { 'cache-control': 'private, no-store' } },

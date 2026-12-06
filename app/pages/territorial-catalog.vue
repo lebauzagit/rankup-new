@@ -8,9 +8,8 @@ const school = reactive({ municipalityId: '', schoolCode: '', name: '', source: 
 const classroomId = ref('')
 const schoolId = ref('')
 const confirmed = ref(false)
+const toast = useToast()
 const busy = ref(false)
-const failure = ref('')
-const notice = ref('')
 const selected = computed(() => data.value?.classrooms.find(c => c.id === classroomId.value))
 const linked = computed(() => data.value?.classrooms.filter(c => c.school_id) ?? [])
 const matchingSchools = computed(() => {
@@ -42,8 +41,6 @@ function describeSchool(s?: School) {
 async function submit(body: Action) {
   if (busy.value) return
   busy.value = true
-  failure.value = ''
-  notice.value = ''
   try {
     const result = await $fetch('/api/catalog/territory', { method: 'POST', body })
     if (body.action === 'municipality') {
@@ -57,16 +54,16 @@ async function submit(body: Action) {
       classroomId.value = ''
       confirmed.value = false
     }
-    notice.value = body.action === 'link' ? 'Aula vinculada. No se modificó ningún ranking.' : 'Registro guardado.'
+    toast.add({ title: body.action === 'link' ? 'Aula vinculada. No se modificó ningún ranking.' : 'Registro guardado.', color: 'success' })
     await refresh()
-    if (error.value) failure.value = 'El cambio se guardó, pero la lista no se actualizó. Recarga la página.'
+    if (error.value) toast.add({ title: 'El cambio se guardó, pero la lista no se actualizó. Recarga la página.', color: 'warning' })
   } catch (cause) {
     const status = (cause as { statusCode?: number }).statusCode
-    if (status === 409) failure.value = 'El código ya existe en ese ámbito o el aula ya tiene otra escuela vinculada.'
-    else if (status === 422 && body.action === 'link') failure.value = 'El nombre de la escuela no coincide con el registrado en el aula.'
-    else if (status === 404) failure.value = 'No encontré el registro seleccionado. Recarga la página.'
-    else if (status === 403) failure.value = 'Tu cuenta no tiene permiso para administrar el catálogo.'
-    else failure.value = 'No pude guardar el cambio. Revisa los campos e inténtalo de nuevo.'
+    if (status === 409) toast.add({ title: 'El código ya existe en ese ámbito o el aula ya tiene otra escuela vinculada.', color: 'error' })
+    else if (status === 422 && body.action === 'link') toast.add({ title: 'El nombre de la escuela no coincide con el registrado en el aula.', color: 'error' })
+    else if (status === 404) toast.add({ title: 'No encontré el registro seleccionado. Recarga la página.', color: 'error' })
+    else if (status === 403) toast.add({ title: 'Tu cuenta no tiene permiso para administrar el catálogo.', color: 'error' })
+    else toast.add({ title: 'No pude guardar el cambio. Revisa los campos e inténtalo de nuevo.', color: 'error' })
   } finally {
     busy.value = false
   }
@@ -103,16 +100,6 @@ function link() {
       title="No pude cargar el catálogo."
     />
     <template v-if="data">
-      <UAlert
-        v-if="notice"
-        color="success"
-        :title="notice"
-      />
-      <UAlert
-        v-if="failure"
-        color="error"
-        :title="failure"
-      />
       <div class="grid gap-4 md:grid-cols-2">
         <UCard>
           <template #header>

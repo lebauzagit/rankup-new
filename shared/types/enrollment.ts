@@ -9,9 +9,11 @@ export interface EnrollmentClassroom extends ClassroomLabels {
   period_key: string
 }
 
-export type EnrollmentStatus = 'pending' | 'approved' | 'rejected'
+export type EnrollmentStatus = 'pending' | 'approved' | 'rejected' | 'transferred'
 
 export interface EnrollmentRow {
+  student_name: string | null
+  is_transfer: boolean
   id: string
   period_key: string
   status: EnrollmentStatus

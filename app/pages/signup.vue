@@ -6,8 +6,8 @@ definePageMeta({ layout: 'auth' })
 useSeoMeta({ title: 'Registrarse', robots: 'noindex' })
 
 const sent = ref(false)
+const toast = useToast()
 const pending = ref(false)
-const error = ref('')
 const fields = [{
   name: 'email',
   type: 'email' as const,
@@ -29,20 +29,21 @@ const schema = z.object({
 async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
   if (pending.value || sent.value) return
   pending.value = true
-  error.value = ''
   try {
     const result = await $fetch('/api/auth/signup', { method: 'POST', body: event.data })
     if (result.confirmationRequired) {
+      toast.add({ title: 'Revisa tu correo para confirmar la cuenta.', color: 'success' })
       sent.value = true
       return
     }
+    toast.add({ title: 'Cuenta creada.', color: 'success' })
     await navigateTo('/dashboard')
   } catch (cause) {
     const status = (cause as { statusCode?: number }).statusCode
     if (status === 429) {
-      error.value = 'Demasiados intentos. Espera un momento y vuelve a probar.'
+      toast.add({ title: 'Demasiados intentos. Espera un momento y vuelve a probar.', color: 'error' })
     } else {
-      error.value = 'No se pudo completar el registro. Revisa tus datos o vuelve a intentarlo.'
+      toast.add({ title: 'No se pudo completar el registro. Revisa tus datos o vuelve a intentarlo.', color: 'error' })
     }
   } finally {
     pending.value = false
@@ -51,7 +52,10 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
 </script>
 
 <template>
-  <UCard v-if="sent" class="w-full max-w-md">
+  <UCard
+    v-if="sent"
+    class="w-full max-w-md"
+  >
     <template #header>
       <h1 class="text-xl font-semibold">
         Revisa tu correo
@@ -60,7 +64,10 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
     <p class="mb-4">
       Si el registro puede continuar, recibirás un enlace. Ábrelo en este mismo navegador para confirmar tu cuenta.
     </p>
-    <UButton to="/login" variant="ghost">
+    <UButton
+      to="/login"
+      variant="ghost"
+    >
       Volver al inicio de sesión
     </UButton>
   </UCard>
@@ -75,13 +82,13 @@ async function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
     @submit="onSubmit"
   >
     <template #description>
-      ¿Ya tienes cuenta? <ULink to="/login" class="text-primary font-medium">Inicia sesión</ULink>.
+      ¿Ya tienes cuenta? <ULink
+        to="/login"
+        class="text-primary font-medium"
+      >Inicia sesión</ULink>.
     </template>
     <template #footer>
       <AuthGoogleButton />
-    </template>
-    <template #validation>
-      <UAlert v-if="error" color="error" :title="error" />
     </template>
   </UAuthForm>
 </template>

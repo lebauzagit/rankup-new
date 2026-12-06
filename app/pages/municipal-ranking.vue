@@ -5,7 +5,7 @@ const { data: catalog, status, error, refresh } = useLazyFetch('/api/catalog/ter
 const municipality = ref('')
 const planIndex = ref('')
 const result = shallowRef<{ eligible: number, schools: number, standings: Array<{ position: number, alias: string, score: number }> } | null>(null)
-const previewError = ref(false)
+const toast = useToast()
 const loading = ref(false)
 let request = 0
 const scoreFormat = new Intl.NumberFormat('es', { maximumFractionDigits: 2 })
@@ -28,7 +28,6 @@ watch(municipality, () => {
 watch([municipality, plan], () => {
   request++
   result.value = null
-  previewError.value = false
   loading.value = false
 }, { flush: 'sync' })
 
@@ -36,7 +35,6 @@ async function preview() {
   if (!plan.value || !municipality.value || loading.value) return
   const current = ++request
   result.value = null
-  previewError.value = false
   loading.value = true
   try {
     const response = await $fetch('/api/catalog/municipal-preview', {
@@ -44,7 +42,7 @@ async function preview() {
     })
     if (current === request) result.value = response
   } catch {
-    if (current === request) previewError.value = true
+    if (current === request) toast.add({ title: 'No se pudo consultar la vista previa.', color: 'error' })
   } finally {
     if (current === request) loading.value = false
   }
@@ -142,11 +140,6 @@ async function preview() {
       </form>
     </UCard>
 
-    <UAlert
-      v-if="previewError"
-      color="error"
-      title="No se pudo consultar la vista previa."
-    />
     <UCard v-if="result">
       <template #header>
         <h2 class="font-semibold">

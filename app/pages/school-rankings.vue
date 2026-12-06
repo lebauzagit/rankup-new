@@ -19,9 +19,8 @@ const chosen = ref<string[]>([])
 const current = ref<Preview | null>(null)
 const confirmed = ref(false)
 const previewBoard = computed(() => data.value?.boards.find(board => board.id === current.value?.id))
+const toast = useToast()
 const busy = ref(false)
-const failure = ref('')
-const notice = ref('')
 const selected = computed(() => data.value?.classrooms.find(c => c.id === chosen.value[0]))
 const choices = computed(() => {
   const first = selected.value
@@ -42,8 +41,6 @@ function toggle(id: string) {
 async function change(body: Change) {
   if (busy.value) return
   busy.value = true
-  failure.value = ''
-  notice.value = ''
   confirmed.value = false
   current.value = null
   try {
@@ -51,22 +48,22 @@ async function change(body: Change) {
     if (result.kind === 'preview') current.value = result
     if (body.action !== 'preview') {
       if (body.action === 'create') chosen.value = []
-      notice.value = body.action === 'create'
+      toast.add({ title: body.action === 'create'
         ? 'Borrador guardado. Abre su vista previa para revisar si ya puede publicarse.'
-        : 'Ranking publicado. Ya puede consultarse en Ranking oficial.'
+        : 'Ranking publicado. Ya puede consultarse en Ranking oficial.', color: 'success' })
       await refresh()
-      if (error.value) failure.value = 'El cambio se guardó, pero no pude actualizar la lista. Recarga la página.'
+      if (error.value) toast.add({ title: 'El cambio se guardó, pero no pude actualizar la lista. Recarga la página.', color: 'warning' })
     }
   } catch (cause) {
     const { statusCode } = cause as { statusCode?: number }
-    if (statusCode === 403) failure.value = 'Tu cuenta no tiene permiso para administrar rankings.'
-    else if (statusCode === 409) failure.value = body.action === 'publish'
+    if (statusCode === 403) toast.add({ title: 'Tu cuenta no tiene permiso para administrar rankings.', color: 'error' })
+    else if (statusCode === 409) toast.add({ title: body.action === 'publish'
       ? 'Cambió la cantidad de participantes. Abre la vista previa antes de confirmar de nuevo.'
-      : 'Ya existe un ranking para esta escuela, grado y período, o un aula ya está vinculada.'
-    else if (statusCode === 422) failure.value = body.action === 'publish'
+      : 'Ya existe un ranking para esta escuela, grado y período, o un aula ya está vinculada.', color: 'error' })
+    else if (statusCode === 422) toast.add({ title: body.action === 'publish'
       ? 'Ya no se alcanza el mínimo de participantes. Abre la vista previa para comprobarlo.'
-      : 'Selecciona aulas de la misma escuela, grado y período, con un plan activado.'
-    else failure.value = 'No pude completar la operación. Recarga la lista e inténtalo de nuevo.'
+      : 'Selecciona aulas de la misma escuela, grado y período, con un plan activado.', color: 'error' })
+    else toast.add({ title: 'No pude completar la operación. Recarga la lista e inténtalo de nuevo.', color: 'error' })
   } finally {
     busy.value = false
   }
@@ -105,16 +102,6 @@ function publish() {
       title="No pude cargar la administración de rankings."
     />
     <template v-if="data">
-      <UAlert
-        v-if="notice"
-        color="success"
-        :title="notice"
-      />
-      <UAlert
-        v-if="failure"
-        color="error"
-        :title="failure"
-      />
       <UCard>
         <template #header>
           <h2 class="font-semibold">

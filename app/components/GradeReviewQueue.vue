@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { GradeReviewItem } from '../../shared/types/certification'
+import { resolveGradeReview } from '../../shared/utils/grade-review-feedback'
+import { groupGradeReviews } from '../../shared/utils/grade-review-groups'
 
 const { data, status, error, refresh } = useFetch('/api/grades/review', { server: false })
 const selected = ref<GradeReviewItem>()
@@ -7,9 +9,51 @@ const decision = ref<'certified' | 'returned'>('certified')
 const reason = ref('')
 const busy = ref(false)
 const open = ref(false)
-const notice = ref('')
-const failure = ref('')
+const toast = useToast()
+
+watch(error, (cause) => {
+  if (cause) toast.add({ title: 'No se pudo comprobar la bandeja de revisión.', color: 'error' })
+})
 const number = new Intl.NumberFormat('es', { maximumFractionDigits: 2 })
+
+const pages = ref<GradeReviewItem[]>([])
+const nextPage = ref<{ afterDate: string, afterId: string } | null>()
+const removed = ref(new Set<string>())
+const loadingMore = ref(false)
+const nextCursor = computed(() => nextPage.value === undefined ? data.value?.nextCursor : nextPage.value)
+const groups = computed(() => groupGradeReviews(
+  [...(data.value?.items ?? []), ...pages.value].filter(item => !removed.value.has(item.id))
+))
+
+async function refreshQueue() {
+  if (loadingMore.value || busy.value) return
+  await refresh()
+  if (error.value) return
+  pages.value = []
+  nextPage.value = undefined
+  removed.value = new Set()
+}
+
+async function loadMore() {
+  const cursor = nextCursor.value
+  if (!cursor || loadingMore.value || busy.value || status.value === 'pending') return
+  loadingMore.value = true
+  try {
+    const page = await $fetch('/api/grades/review', { query: cursor })
+    if (!page.canReview) {
+      pages.value = []
+      nextPage.value = null
+      await refresh()
+      return
+    }
+    pages.value.push(...page.items)
+    nextPage.value = page.nextCursor
+  } catch {
+    toast.add({ title: 'No se pudieron cargar más notas. Intenta nuevamente.', color: 'error' })
+  } finally {
+    loadingMore.value = false
+  }
+}
 
 function select(item: GradeReviewItem, next: 'certified' | 'returned') {
   selected.value = item
@@ -19,28 +63,23 @@ function select(item: GradeReviewItem, next: 'certified' | 'returned') {
 }
 
 async function decide() {
-  if (!selected.value || busy.value || (decision.value === 'returned' && !reason.value.trim())) return
+  const item = selected.value
+  const choice = decision.value
+  const returnReason = reason.value.trim()
+  if (!item || loadingMore.value || busy.value || status.value === 'pending' || (choice === 'returned' && !returnReason)) return
   busy.value = true
-  notice.value = ''
-  failure.value = ''
   try {
-    await $fetch('/api/grades/review', {
+    const result = await resolveGradeReview(choice, () => $fetch('/api/grades/review', {
       method: 'POST',
-      body: decision.value === 'returned'
-        ? { id: selected.value.id, status: 'returned', reason: reason.value.trim() }
-        : { id: selected.value.id, status: 'certified' }
-    })
-    open.value = false
-    notice.value = decision.value === 'returned' ? 'Nota devuelta para corregir.' : 'Nota certificada.'
-    await refresh()
-  } catch (cause) {
-    if ((cause as { statusCode?: number }).statusCode === 404) {
+      body: choice === 'returned'
+        ? { id: item.id, status: choice, reason: returnReason }
+        : { id: item.id, status: choice }
+    }))
+    if (result.remove) {
+      removed.value.add(item.id)
       open.value = false
-      failure.value = 'La solicitud ya no está disponible para revisión.'
-      await refresh()
-    } else {
-      failure.value = 'No se pudo guardar la decisión. Intenta nuevamente.'
     }
+    toast.add(result.toast)
   } finally {
     busy.value = false
   }
@@ -48,11 +87,14 @@ async function decide() {
 </script>
 
 <template>
-  <UAlert
-    v-if="error"
-    color="warning"
-    title="No se pudo comprobar la bandeja de revisión."
-  />
+  <UButton
+    v-if="error && !data?.canReview"
+    variant="outline"
+    :loading="status === 'pending'"
+    @click="refreshQueue"
+  >
+    Reintentar carga de la bandeja
+  </UButton>
   <UCard v-if="data?.canReview">
     <template #header>
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -63,78 +105,113 @@ async function decide() {
           color="neutral"
           variant="outline"
           :loading="status === 'pending'"
-          @click="refresh()"
+          :disabled="loadingMore || busy"
+          @click="refreshQueue"
         >
           Actualizar bandeja
         </UButton>
       </div>
     </template>
-    <UAlert
-      v-if="notice"
-      class="mb-3"
-      color="success"
-      :title="notice"
-      role="status"
-    />
-    <UAlert
-      v-if="failure && !open"
-      class="mb-3"
-      color="error"
-      :title="failure"
-      role="alert"
-    />
-    <p v-if="!data.items.length">
-      No hay notas pendientes de tus aulas.
+    <p v-if="!groups.length">
+      {{ nextCursor ? 'Carga más notas para continuar la revisión.' : 'No hay notas pendientes de tus aulas.' }}
     </p>
     <ul
       v-else
-      class="divide-y divide-default"
+      class="space-y-4"
     >
       <li
-        v-for="item in data.items"
-        :key="item.id"
-        class="space-y-2 py-4"
+        v-for="student in groups"
+        :key="student.key"
+        class="rounded-lg border border-default"
       >
-        <p class="font-medium">
-          {{ item.exam?.subject_label }} · {{ item.exam?.exam_label }}: {{ number.format(item.score) }} / {{ number.format(item.max_score) }}
-        </p>
-        <p class="text-sm text-muted">
-          {{ item.enrollment.classroom.school_name }} · {{ item.enrollment.classroom.grade_label }} · {{ item.enrollment.classroom.classroom_label }} · {{ item.enrollment.period_key }}
-        </p>
-        <p class="break-all text-sm text-muted">
-          Referencia de matrícula: {{ item.enrollment_id }}
-        </p>
-        <div class="flex flex-wrap gap-2">
-          <UButton @click="select(item, 'certified')">
-            Certificar
-          </UButton>
-          <UButton
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-elevated/50 px-4 py-3">
+          <h3 class="font-semibold text-highlighted">
+            {{ student.name ?? 'Nombre no registrado' }}
+          </h3>
+          <UBadge
             color="neutral"
-            variant="outline"
-            @click="select(item, 'returned')"
+            variant="subtle"
           >
-            Devolver
-          </UButton>
+            {{ student.count }} {{ student.count === 1 ? 'nota pendiente' : 'notas pendientes' }}
+          </UBadge>
+        </div>
+        <div
+          v-for="group in student.enrollments"
+          :key="group.id"
+          class="space-y-2 border-t border-default px-4 py-3"
+        >
+          <div>
+            <p class="text-sm font-medium">
+              {{ group.enrollment.classroom.school_name }} · {{ group.enrollment.classroom.grade_label }} · {{ group.enrollment.classroom.classroom_label }} · {{ group.enrollment.period_key }}
+            </p>
+            <p class="break-all text-xs text-muted">
+              Referencia de matrícula: {{ group.id }}
+            </p>
+          </div>
+          <ul class="divide-y divide-default">
+            <li
+              v-for="item in group.items"
+              :key="item.id"
+              class="flex flex-wrap items-center justify-between gap-2 py-2"
+            >
+              <p class="text-sm font-medium">
+                {{ item.exam?.subject_label }} · {{ item.exam?.exam_label }}: {{ number.format(item.score) }} / {{ number.format(item.max_score) }}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <UButton
+                  size="sm"
+                  @click="select(item, 'certified')"
+                >
+                  Certificar
+                </UButton>
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  size="sm"
+                  @click="select(item, 'returned')"
+                >
+                  Devolver
+                </UButton>
+              </div>
+            </li>
+          </ul>
         </div>
       </li>
     </ul>
-    <p
-      v-if="data.hasMore"
-      class="mt-3 text-sm text-muted"
+    <UButton
+      v-if="nextCursor"
+      class="mt-3"
+      color="neutral"
+      variant="outline"
+      :loading="loadingMore"
+      :disabled="busy || status === 'pending'"
+      @click="loadMore"
     >
-      Las demás notas aparecerán al resolver estas solicitudes.
-    </p>
+      Cargar más notas
+    </UButton>
 
     <UModal
       v-model:open="open"
       :title="decision === 'returned' ? 'Devolver nota' : 'Confirmar certificación'"
-      description="Comprueba la referencia de matrícula y contrasta la nota con el registro del aula."
+      :description="selected?.enrollment.student_name ? 'Contrasta el nombre y la nota con el registro del aula.' : 'No hay nombre registrado; verifica la referencia antes de decidir.'"
     >
       <template #body>
         <div class="space-y-3">
-          <p v-if="selected">
-            {{ selected.exam?.exam_label }}: {{ number.format(selected.score) }} / {{ number.format(selected.max_score) }}
-          </p>
+          <div
+            v-if="selected"
+            class="space-y-1"
+          >
+            <p class="font-semibold">
+              {{ selected.enrollment.student_name ?? 'Nombre no registrado' }}
+            </p>
+            <p class="text-sm text-muted">
+              {{ selected.enrollment.classroom.school_name }} · {{ selected.enrollment.classroom.grade_label }} · {{ selected.enrollment.classroom.classroom_label }}
+            </p>
+            <p>{{ selected.exam?.subject_label }} · {{ selected.exam?.exam_label }}: {{ number.format(selected.score) }} / {{ number.format(selected.max_score) }}</p>
+            <p class="break-all text-xs text-muted">
+              Referencia: {{ selected.enrollment_id }}
+            </p>
+          </div>
           <UFormField
             v-if="decision === 'returned'"
             label="Motivo de devolución"
@@ -147,12 +224,6 @@ async function decide() {
               class="w-full"
             />
           </UFormField>
-          <UAlert
-            v-if="failure && open"
-            color="error"
-            :title="failure"
-            role="alert"
-          />
         </div>
       </template>
       <template #footer>

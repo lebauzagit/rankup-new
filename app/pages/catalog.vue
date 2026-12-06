@@ -15,9 +15,8 @@ const activated = ref(false)
 const form = ref<CatalogPlan>({ months: [], subjects: [] })
 const month = ref('')
 const subject = ref('')
+const toast = useToast()
 const pending = ref(false)
-const feedback = ref('')
-const success = ref('')
 const confirming = ref(false)
 const lastSaved = ref('')
 const fingerprint = computed(() => JSON.stringify(form.value))
@@ -52,19 +51,16 @@ function selectPlan(record?: CatalogRecord) {
   lastSaved.value = record ? JSON.stringify(form.value) : ''
   month.value = ''
   subject.value = ''
-  feedback.value = ''
-  success.value = ''
   confirming.value = false
 }
 
 function addMonth() {
-  feedback.value = ''
   if (!catalogMonthPattern.test(month.value)) {
-    feedback.value = 'Escribe el mes como AAAA-MM (por ejemplo, 2027-02).'
+    toast.add({ title: 'Escribe el mes como AAAA-MM (por ejemplo, 2027-02).', color: 'error' })
     return
   }
   if (form.value.months.includes(month.value)) {
-    feedback.value = 'Ese mes ya está en el plan.'
+    toast.add({ title: 'Ese mes ya está en el plan.', color: 'error' })
     return
   }
   form.value.months.push(month.value)
@@ -73,11 +69,10 @@ function addMonth() {
 }
 
 function addSubject() {
-  feedback.value = ''
   const name = subject.value.trim()
   if (!name) return
   if (form.value.subjects.some(row => row.label.toLowerCase() === name.toLowerCase())) {
-    feedback.value = 'Esa asignatura ya está en el plan.'
+    toast.add({ title: 'Esa asignatura ya está en el plan.', color: 'error' })
     return
   }
   form.value.subjects.push({ label: name, systematics: form.value.months.map(() => 0), partials: 0, final: false })
@@ -93,16 +88,14 @@ async function submit(action: 'save' | 'activate') {
   if (pending.value || activated.value) return
   if (action === 'activate' && (!revision.value || dirty.value || incomplete.value.length)) return
   confirming.value = false
-  success.value = ''
-  feedback.value = ''
   const key = catalogKeySchema.safeParse({ grade: grade.value, period: period.value, revision: revision.value })
   const plan = catalogPlanSchema.safeParse(form.value)
   if (!key.success) {
-    feedback.value = 'Indica el grado y un código de hasta 40 caracteres en minúscula, sin espacios.'
+    toast.add({ title: 'Indica el grado y un código de hasta 40 caracteres en minúscula, sin espacios.', color: 'error' })
     return
   }
   if (!plan.success) {
-    feedback.value = 'Revisa los meses, las asignaturas y las cantidades antes de guardar.'
+    toast.add({ title: 'Revisa los meses, las asignaturas y las cantidades antes de guardar.', color: 'error' })
     return
   }
   pending.value = true
@@ -112,11 +105,11 @@ async function submit(action: 'save' | 'activate') {
       body: action === 'save' ? { ...key.data, action, plan: plan.data } : { ...key.data, action }
     })
     selectPlan(record)
-    success.value = action === 'save' ? 'Borrador guardado.' : 'Plan activado. No se publicó ningún ranking.'
+    toast.add({ title: action === 'save' ? 'Borrador guardado.' : 'Plan activado. No se publicó ningún ranking.', color: 'success' })
     await refresh()
   } catch (e) {
     const failure = e as { statusCode?: number, data?: { data?: { reason?: string } } }
-    feedback.value = failure.statusCode === 409
+    toast.add({ title: failure.statusCode === 409
       ? failure.data?.data?.reason === 'revision'
         ? 'Otra sesión cambió el borrador. Recarga la lista y vuelve a abrirlo antes de editar.'
         : 'Ese grado y período ya tienen un catálogo o aulas. Usa un período nuevo.'
@@ -124,7 +117,7 @@ async function submit(action: 'save' | 'activate') {
         ? 'Aún faltan evaluaciones para activar este plan.'
         : failure.statusCode === 403
           ? 'Tu cuenta ya no tiene permiso para administrar planes.'
-          : 'No se pudo completar la operación. Intenta de nuevo.'
+          : 'No se pudo completar la operación. Intenta de nuevo.', color: 'error' })
   } finally {
     pending.value = false
   }
@@ -398,18 +391,6 @@ async function submit(action: 'save' | 'activate') {
             >
               {{ dirty ? 'Guarda antes de activar.' : 'El borrador cumple los mínimos.' }}
             </p>
-            <UAlert
-              v-if="feedback"
-              color="error"
-              :title="feedback"
-              role="alert"
-            />
-            <UAlert
-              v-if="success"
-              color="success"
-              :title="success"
-              role="status"
-            />
             <div
               v-if="!activated"
               class="flex flex-wrap gap-2"

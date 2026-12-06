@@ -146,7 +146,7 @@ Auth middleware. The public site, login, and signup keep their existing layouts.
 Add navigation items only when their protected routes are available. In mobile,
 open the navigation from the dashboard toolbar.
 
-The private home is /dashboard. Email/password login and successful Auth
+The private home is /dashboard. See [the role-specific dashboard](docs/dashboard-home.md). Email/password login and successful Auth
 callbacks land here; /account still handles the current session. The sidebar
 only links to available pages. Academic cards describe future
 capabilities without demo numbers or student data. When implementing those

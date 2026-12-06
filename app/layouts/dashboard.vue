@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
 import type { RankUpAccount } from '../../shared/types/account'
+import { homeAccessPaths } from '../../shared/utils/dashboard-home'
 
 const route = useRoute()
 const open = ref(false)
@@ -17,22 +18,25 @@ const themeOptions = [
   { label: 'Oscuro', value: 'dark', icon: 'i-lucide-moon' }
 ] as const
 
-const { data: catalogAccess } = useLazyFetch('/api/catalog/access')
-const sections = computed(() => [
-  { label: 'Inicio', icon: 'i-lucide-house', to: '/dashboard' },
-  { label: 'Matrícula', icon: 'i-lucide-school', to: '/enrollment' },
-  { label: 'Notas', icon: 'i-lucide-clipboard-check', to: '/grades' },
-  { label: 'Ranking oficial', icon: 'i-lucide-trophy', to: '/ranking' },
-  ...(catalogAccess.value?.allowed
-    ? [
-        { label: 'Planes académicos', icon: 'i-lucide-calendar-range', to: '/catalog' },
-        { label: 'Aulas y revisores', icon: 'i-lucide-users-round', to: '/classrooms' },
-        { label: 'Publicar ranking escolar', icon: 'i-lucide-megaphone', to: '/school-rankings' },
-        { label: 'Escuelas y municipios', icon: 'i-lucide-map-pin', to: '/territorial-catalog' },
-        { label: 'Vista previa municipal', icon: 'i-lucide-map', to: '/municipal-ranking' }
-      ]
-    : [])
-])
+const { data: profileRoles, refresh: refreshRoles } = useFetch('/api/account/roles', { server: false })
+watch(() => route.path, () => {
+  void refreshRoles()
+})
+const sections = computed(() => {
+  const role = profileRoles.value?.homeRole
+  const access = homeAccessPaths(role)
+  return [
+    { label: 'Inicio', icon: 'i-lucide-house', to: '/dashboard' },
+    { label: role === 'reviewer' ? 'Solicitudes de matrícula' : 'Matrícula', icon: 'i-lucide-school', to: '/enrollment' },
+    { label: role === 'reviewer' ? 'Certificar notas' : 'Notas', icon: 'i-lucide-clipboard-check', to: '/grades' },
+    { label: 'Ranking oficial', icon: 'i-lucide-trophy', to: '/ranking' },
+    { label: 'Planes académicos', icon: 'i-lucide-calendar-range', to: '/catalog' },
+    { label: 'Aulas y revisores', icon: 'i-lucide-users-round', to: '/classrooms' },
+    { label: 'Publicar ranking escolar', icon: 'i-lucide-megaphone', to: '/school-rankings' },
+    { label: 'Escuelas y municipios', icon: 'i-lucide-map-pin', to: '/territorial-catalog' },
+    { label: 'Vista previa municipal', icon: 'i-lucide-map', to: '/municipal-ranking' }
+  ].filter(section => access.includes(section.to))
+})
 const title = computed(() => route.path === '/account'
   ? 'Mi cuenta'
   : sections.value.find(section => section.to === route.path)?.label ?? 'RankUp')

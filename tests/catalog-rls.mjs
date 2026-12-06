@@ -40,6 +40,9 @@ try {
   const territories = await readFile(new URL('territorial-catalog-rls.sql', import.meta.url), 'utf8')
   await db.exec('begin;\n' + territories + '\nrollback;')
   console.log('Territorial catalog: authorized explicit links and homonymous schools passed.')
+  const municipal = await readFile(new URL('municipal-preview-rls.sql', import.meta.url), 'utf8')
+  await db.exec('begin;\n' + municipal + '\nrollback;')
+  console.log('Municipal preview: territorial scope, role checks, ties and privacy floor passed.')
 } finally {
   await db.close()
 }

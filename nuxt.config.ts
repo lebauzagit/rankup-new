@@ -35,6 +35,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     supabaseUrl: process.env.SUPABASE_URL || '',
     supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || '',
+    rankupInvitationSecret: '',
     rankupAppOrigin: process.env.NODE_ENV === 'development' ? 'http://localhost:3305' : '',
     public: {
       rankupGoogleEnabled: false

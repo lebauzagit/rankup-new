@@ -182,6 +182,7 @@ async function changePassword() {
             </UButton>
           </form>
         </UCard>
+        <AccountAdminInvitation v-if="profileRoles?.canInvite && activeTab === 'perfil'" />
       </template>
 
       <template #avatar>

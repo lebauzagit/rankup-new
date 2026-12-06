@@ -9,5 +9,5 @@ export default defineEventHandler(async (event) => {
     client.rpc('rankup_catalog_allowed')
   ])
   if (academic.error || admin.error) throw createError({ statusCode: 503, statusMessage: 'Account roles unavailable' })
-  return { roles: profileRoleLabels(academic.data?.role, admin.data === true) }
+  return { roles: profileRoleLabels(academic.data?.role, admin.data === true), canInvite: admin.data === true }
 })

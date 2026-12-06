@@ -43,6 +43,10 @@ es escolar; municipio, provincia y nacional todavía no están habilitados.
 
 ## Configuración del piloto
 
+Para planes nuevos, un administrador puede usar el [editor de planes académicos](academic-catalog.md).
+Activar allí crea el plan y las evaluaciones, pero no publica la tabla. Los pasos
+siguientes documentan la configuración manual y la publicación escolar.
+
 1. Desde una sesión administrativa de base de datos, crear un plan en
    `rankup_ranking_internal.plans`, identificado por grado y período. Registrar
    las asignaturas exactas y una fecha con día 01 por cada mes académico

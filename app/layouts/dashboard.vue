@@ -8,20 +8,22 @@ const signingOut = ref(false)
 const toast = useToast()
 const account = useState<{ email: string } | null>('rankup-account', () => null)
 
-const sections = [
+const { data: catalogAccess } = useLazyFetch('/api/catalog/access')
+const sections = computed(() => [
   { label: 'Inicio', icon: 'i-lucide-house', to: '/dashboard' },
   { label: 'Matrícula', icon: 'i-lucide-school', to: '/enrollment' },
   { label: 'Notas', icon: 'i-lucide-clipboard-check', to: '/grades' },
   { label: 'Ranking oficial', icon: 'i-lucide-trophy', to: '/ranking' },
+  ...(catalogAccess.value?.allowed ? [{ label: 'Planes académicos', icon: 'i-lucide-calendar-range', to: '/catalog' }] : []),
   { label: 'Mi cuenta', icon: 'i-lucide-circle-user-round', to: '/account' }
-]
-const title = computed(() => sections.find(section => section.to === route.path)?.label ?? 'RankUp')
-const links: NavigationMenuItem[] = sections.map(section => ({
+])
+const title = computed(() => sections.value.find(section => section.to === route.path)?.label ?? 'RankUp')
+const links = computed<NavigationMenuItem[]>(() => sections.value.map(section => ({
   ...section,
   exact: true,
   onSelect: () => { open.value = false }
-}))
-const groups = [{ id: 'rankup', label: 'Navegación', items: sections }]
+})))
+const groups = computed(() => [{ id: 'rankup', label: 'Navegación', items: sections.value }])
 
 async function signOut() {
   if (signingOut.value) return

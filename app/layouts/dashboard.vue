@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
 import type { RankUpAccount } from '../../shared/types/account'
-import { homeAccessPaths } from '../../shared/utils/dashboard-home'
+import { activeDashboardModule, dashboardModules } from '../../shared/utils/dashboard-modules'
 
 const route = useRoute()
 const open = ref(false)
@@ -22,25 +22,12 @@ const { data: profileRoles, refresh: refreshRoles } = useFetch('/api/account/rol
 watch(() => route.path, () => {
   void refreshRoles()
 })
-const sections = computed(() => {
-  const role = profileRoles.value?.homeRole
-  const access = homeAccessPaths(role)
-  return [
-    { label: 'Inicio', icon: 'i-lucide-house', to: '/dashboard' },
-    { label: role === 'reviewer' ? 'Solicitudes de matrícula' : 'Matrícula', icon: 'i-lucide-school', to: '/enrollment' },
-    { label: role === 'reviewer' ? 'Certificar notas' : 'Notas', icon: 'i-lucide-clipboard-check', to: '/grades' },
-    { label: 'Ranking oficial', icon: 'i-lucide-trophy', to: '/ranking' },
-    { label: 'Planes académicos', icon: 'i-lucide-calendar-range', to: '/catalog' },
-    { label: 'Aulas y revisores', icon: 'i-lucide-users-round', to: '/classrooms' },
-    { label: 'Publicar ranking escolar', icon: 'i-lucide-megaphone', to: '/school-rankings' },
-    { label: 'Escuelas y municipios', icon: 'i-lucide-map-pin', to: '/territorial-catalog' },
-    { label: 'Vista previa municipal', icon: 'i-lucide-map', to: '/municipal-ranking' }
-  ].filter(section => access.includes(section.to))
-})
+const modules = computed(() => dashboardModules(profileRoles.value?.homeRole))
+const activeModule = computed(() => activeDashboardModule(modules.value, route.path))
 const title = computed(() => route.path === '/account'
   ? 'Mi cuenta'
-  : sections.value.find(section => section.to === route.path)?.label ?? 'RankUp')
-const links = computed<NavigationMenuItem[]>(() => sections.value.map(section => ({
+  : activeModule.value?.links.find(link => link.to === route.path.replace(/\/+$/, ''))?.label ?? 'RankUp')
+const links = computed<NavigationMenuItem[]>(() => (activeModule.value?.links ?? []).map(section => ({
   ...section,
   exact: true,
   onSelect: () => { open.value = false }
@@ -113,7 +100,7 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
       v-model:open="open"
       collapsible
       :default-size="16"
-      :ui="{ header: 'h-(--ui-header-height) border-b border-default' }"
+      :ui="{ header: 'h-(--ui-header-height) border-b border-default', body: 'min-h-0 gap-0 overflow-hidden p-0 sm:px-0' }"
     >
       <template #header="{ collapsed }">
         <NuxtLink
@@ -130,12 +117,21 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
         </NuxtLink>
       </template>
       <template #default="{ collapsed }">
-        <UNavigationMenu
-          aria-label="Navegación privada"
-          orientation="vertical"
+        <DashboardModuleSelector
+          v-if="activeModule"
+          :modules="modules"
+          :active="activeModule"
           :collapsed="collapsed"
-          :items="links"
+          @navigate="open = false"
         />
+        <div class="min-h-0 flex-1 overflow-y-auto px-4 py-2 sm:px-6 lg:px-4">
+          <UNavigationMenu
+            aria-label="Navegación privada"
+            orientation="vertical"
+            :collapsed="collapsed"
+            :items="links"
+          />
+        </div>
       </template>
       <template #footer="{ collapsed }">
         <UDropdownMenu

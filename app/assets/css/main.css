@@ -19,6 +19,10 @@
   --color-green-950: #052E16;
 }
 
+:root {
+  --rankup-module-row-height: 3rem;
+}
+
 .dark {
   --ui-bg: var(--ui-color-neutral-950);
   --ui-bg-muted: var(--ui-color-neutral-900);

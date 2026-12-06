@@ -11,6 +11,7 @@ const { data, status, error, refresh } = useFetch('/api/grades', {
 })
 const values = reactive<Record<string, string | undefined>>({})
 const saving = ref(false)
+const sending = ref(false)
 const notice = ref('')
 const failure = ref('')
 const numberFormat = new Intl.NumberFormat('es', { maximumFractionDigits: 2 })
@@ -27,6 +28,7 @@ const enrollmentChoice = computed({
     enrollment.value = value
   }
 })
+const submissions = computed(() => new Map((data.value?.submissions ?? []).map(item => [item.exam_id, item])))
 const savedScores = computed(() => new Map((data.value?.drafts ?? []).map(item => [item.exam_id, item.score])))
 const examGroups = computed(() => Object.entries(Object.groupBy(data.value?.exams ?? [], exam => exam.subject_label)))
 function fieldKey(examId: string) {
@@ -58,13 +60,35 @@ async function save(exam: GradeExam) {
     saving.value = false
   }
 }
+
+async function submitGrade(exam: GradeExam) {
+  if (sending.value || saving.value || !data.value?.activeId || !savedScores.value.has(exam.id)) return
+  const current = submissions.value.get(exam.id)
+  if (current && current.status !== 'returned') return
+  sending.value = true
+  notice.value = ''
+  failure.value = ''
+  try {
+    await $fetch('/api/grades/submissions', { method: 'POST', body: { enrollmentId: data.value.activeId, examId: exam.id } })
+    notice.value = 'Nota enviada a revisión.'
+    await refresh()
+  } catch (cause) {
+    const conflict = (cause as { statusCode?: number }).statusCode === 409
+    failure.value = conflict ? 'Esa nota ya se envió o se certificó.' : 'No se pudo enviar la nota. Comprueba el borrador.'
+    if (conflict) await refresh()
+  } finally {
+    sending.value = false
+  }
+}
 </script>
 
 <template>
   <div class="mx-auto max-w-4xl space-y-6">
     <p class="text-muted">
-      Registra tus resultados a medida que los recibas. Estas notas son un borrador privado: todavía no están certificadas y no cuentan para el ranking.
+      Guarda tus notas en privado y envía a revisión solo las que quieras certificar. El responsable acreditado ve únicamente las enviadas.
     </p>
+
+    <GradeReviewQueue />
     <UAlert
       v-if="notice"
       color="success"
@@ -120,7 +144,7 @@ async function save(exam: GradeExam) {
           v-model="enrollmentChoice"
           :items="enrollmentOptions"
           value-key="value"
-          :disabled="saving"
+          :disabled="saving || sending"
           class="w-full"
         />
       </UFormField>
@@ -137,32 +161,64 @@ async function save(exam: GradeExam) {
           </h2>
         </template>
         <div class="divide-y divide-default">
-          <form
+          <div
             v-for="exam in exams"
             :key="exam.id"
-            class="flex flex-wrap items-end gap-3 py-4"
-            @submit.prevent="save(exam)"
+            class="space-y-2 py-4"
           >
-            <UFormField
-              :label="exam.exam_label"
-              :name="'score-' + exam.id"
-              :help="savedLabel(exam.id) + ' · Máximo: ' + numberFormat.format(exam.max_score)"
-              class="min-w-40 flex-1"
-            >
-              <UInput
-                :model-value="values[fieldKey(exam.id)] ?? (savedScores.get(exam.id)?.toString() ?? '')"
-                inputmode="decimal"
-                :disabled="saving"
-                @update:model-value="values[fieldKey(exam.id)] = String($event)"
+            <template v-if="submissions.get(exam.id)?.status === 'pending' || submissions.get(exam.id)?.status === 'certified'">
+              <p class="font-medium">
+                {{ exam.exam_label }}
+              </p>
+              <UBadge :color="submissions.get(exam.id)?.status === 'certified' ? 'success' : 'warning'">
+                {{ submissions.get(exam.id)?.status === 'certified' ? 'Certificada' : 'En revisión' }}
+              </UBadge>
+              <p class="text-sm text-muted">
+                Nota enviada: {{ numberFormat.format(submissions.get(exam.id)!.score) }} / {{ numberFormat.format(submissions.get(exam.id)!.max_score) }}
+              </p>
+            </template>
+            <template v-else>
+              <UAlert
+                v-if="submissions.get(exam.id)?.status === 'returned'"
+                color="warning"
+                title="Devuelta para corregir"
+                :description="submissions.get(exam.id)?.return_reason ?? undefined"
               />
-            </UFormField>
-            <UButton
-              type="submit"
-              :disabled="saving || !values[fieldKey(exam.id)]?.trim()"
-            >
-              Guardar borrador
-            </UButton>
-          </form>
+              <form
+                class="flex flex-wrap items-end gap-3"
+                @submit.prevent="save(exam)"
+              >
+                <UFormField
+                  :label="exam.exam_label"
+                  :name="'score-' + exam.id"
+                  :help="savedLabel(exam.id) + ' · Máximo: ' + numberFormat.format(exam.max_score)"
+                  class="min-w-40 flex-1"
+                >
+                  <UInput
+                    :model-value="values[fieldKey(exam.id)] ?? (savedScores.get(exam.id)?.toString() ?? '')"
+                    inputmode="decimal"
+                    :disabled="saving || sending"
+                    @update:model-value="values[fieldKey(exam.id)] = String($event)"
+                  />
+                </UFormField>
+                <UButton
+                  type="submit"
+                  :disabled="saving || sending || !values[fieldKey(exam.id)]?.trim()"
+                >
+                  Guardar borrador
+                </UButton>
+                <UButton
+                  v-if="savedScores.has(exam.id)"
+                  type="button"
+                  variant="outline"
+                  :disabled="saving || sending || values[fieldKey(exam.id)] !== undefined"
+                  @click="submitGrade(exam)"
+                >
+                  {{ submissions.get(exam.id)?.status === 'returned' ? 'Reenviar a revisión' : 'Enviar a revisión' }}
+                </UButton>
+              </form>
+            </template>
+          </div>
         </div>
       </UCard>
       <p

@@ -1,0 +1,42 @@
+import { readFile, readdir } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
+
+const modulePath = process.env.RANKUP_TEST_PGLITE
+if (!modulePath) throw new Error('Set RANKUP_TEST_PGLITE to the PGlite JavaScript entry point.')
+const { PGlite } = await import(pathToFileURL(modulePath).href)
+const db = new PGlite()
+const migrations = new URL('../supabase/migrations/', import.meta.url)
+
+try {
+  await db.exec(`
+    create role anon;
+    create role authenticated;
+    create schema auth;
+    create table auth.users (
+      id uuid primary key,
+      email text,
+      email_confirmed_at timestamptz,
+      is_anonymous boolean not null default false,
+      deleted_at timestamptz,
+      banned_until timestamptz
+    );
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+    $$;
+    grant usage on schema auth to public;
+  `)
+  for (const name of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort()) {
+    await db.exec(await readFile(new URL(name, migrations), 'utf8'))
+  }
+  const checks = await readFile(new URL('catalog-rls.sql', import.meta.url), 'utf8')
+  await db.exec('begin;\n' + checks + '\nrollback;')
+  console.log('Academic catalog: authorization, drafts, validation, activation and ranking isolation passed.')
+  const classrooms = await readFile(new URL('classrooms-rls.sql', import.meta.url), 'utf8')
+  await db.exec('begin;\n' + classrooms + '\nrollback;')
+  console.log('Classrooms: scoped accreditation and enrollment workflow passed.')
+  const publication = await readFile(new URL('school-ranking-publication-rls.sql', import.meta.url), 'utf8')
+  await db.exec('begin;\n' + publication + '\nrollback;')
+  console.log('School ranking: private draft, checked preview, publication and privacy floor passed.')
+} finally {
+  await db.close()
+}

@@ -1,0 +1,17 @@
+export interface GradeSubmission {
+  id: string
+  enrollment_id: string
+  exam_id: string
+  score: number
+  max_score: number
+  status: 'pending' | 'certified' | 'returned'
+  return_reason: string | null
+}
+
+export interface GradeReviewItem extends GradeSubmission {
+  exam: { subject_label: string, exam_label: string }
+  enrollment: {
+    period_key: string
+    classroom: { school_name: string, grade_label: string, classroom_label: string }
+  }
+}

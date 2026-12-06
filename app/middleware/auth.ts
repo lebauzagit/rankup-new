@@ -1,5 +1,7 @@
+import type { RankUpAccount } from '../../shared/types/account'
+
 export default defineNuxtRouteMiddleware(async () => {
-  const response = await useRequestFetch().raw<{ email: string }>('/api/auth/session', { ignoreResponseError: true })
+  const response = await useRequestFetch().raw<RankUpAccount>('/api/auth/session', { ignoreResponseError: true })
   if (import.meta.server) {
     const cookies = response.headers.getSetCookie()
     if (cookies.length) {
@@ -8,7 +10,7 @@ export default defineNuxtRouteMiddleware(async () => {
       header.value = [...(Array.isArray(previous) ? previous : previous ? [String(previous)] : []), ...cookies]
     }
   }
-  const account = useState<{ email: string } | null>('rankup-account', () => null)
+  const account = useState<RankUpAccount | null>('rankup-account', () => null)
   if (response.status === 401) {
     account.value = null
     return navigateTo('/login')

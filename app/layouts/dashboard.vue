@@ -1,12 +1,22 @@
 <script setup lang="ts">
 import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
+import type { RankUpAccount } from '../../shared/types/account'
 
 const route = useRoute()
 const open = ref(false)
 const searchOpen = ref(false)
 const signingOut = ref(false)
 const toast = useToast()
-const account = useState<{ email: string } | null>('rankup-account', () => null)
+const account = useState<RankUpAccount | null>('rankup-account', () => null)
+
+const accountName = computed(() => account.value?.displayName ?? 'Usuario')
+const avatarVersion = useState('rankup-avatar-version', () => 0)
+const colorMode = useColorMode()
+const themeOptions = [
+  { label: 'Sistema', value: 'system', icon: 'i-lucide-monitor' },
+  { label: 'Claro', value: 'light', icon: 'i-lucide-sun' },
+  { label: 'Oscuro', value: 'dark', icon: 'i-lucide-moon' }
+] as const
 
 const { data: catalogAccess } = useLazyFetch('/api/catalog/access')
 const sections = computed(() => [
@@ -22,10 +32,11 @@ const sections = computed(() => [
         { label: 'Escuelas y municipios', icon: 'i-lucide-map-pin', to: '/territorial-catalog' },
         { label: 'Vista previa municipal', icon: 'i-lucide-map', to: '/municipal-ranking' }
       ]
-    : []),
-  { label: 'Mi cuenta', icon: 'i-lucide-circle-user-round', to: '/account' }
+    : [])
 ])
-const title = computed(() => sections.value.find(section => section.to === route.path)?.label ?? 'RankUp')
+const title = computed(() => route.path === '/account'
+  ? 'Mi cuenta'
+  : sections.value.find(section => section.to === route.path)?.label ?? 'RankUp')
 const links = computed<NavigationMenuItem[]>(() => sections.value.map(section => ({
   ...section,
   exact: true,
@@ -47,19 +58,50 @@ async function signOut() {
   }
 }
 
-const accountItems: DropdownMenuItem[] = [
-  {
-    label: 'Mi cuenta',
-    icon: 'i-lucide-circle-user-round',
-    to: '/account',
-    onSelect: () => { open.value = false }
-  },
-  {
+const accountItems = computed<DropdownMenuItem[][]>(() => [
+  [
+    {
+      label: 'Mi cuenta',
+      icon: 'i-lucide-circle-user-round',
+      to: '/account',
+      onSelect: () => { open.value = false }
+    },
+    {
+      label: 'Editar perfil',
+      icon: 'i-lucide-user-pen',
+      to: '/account#perfil',
+      onSelect: () => { open.value = false }
+    },
+    {
+      label: 'Avatar',
+      icon: 'i-lucide-image',
+      to: '/account#avatar',
+      onSelect: () => { open.value = false }
+    },
+    {
+      label: 'Seguridad',
+      icon: 'i-lucide-lock-keyhole',
+      to: '/account#seguridad',
+      onSelect: () => { open.value = false }
+    },
+    {
+      label: 'Tema',
+      icon: 'i-lucide-palette',
+      children: themeOptions.map(option => ({
+        label: option.label,
+        icon: option.icon,
+        type: 'checkbox',
+        checked: colorMode.preference === option.value,
+        onUpdateChecked: () => { colorMode.preference = option.value }
+      }))
+    }
+  ],
+  [{
     label: 'Cerrar sesión',
     icon: 'i-lucide-log-out',
     onSelect: signOut
-  }
-]
+  }]
+])
 </script>
 
 <template>
@@ -106,10 +148,13 @@ const accountItems: DropdownMenuItem[] = [
           :content="{ align: 'start', side: 'top' }"
         >
           <UButton
-            icon="i-lucide-circle-user-round"
+            :key="avatarVersion"
+            :avatar="{ src: '/api/account/avatar?v=' + avatarVersion, alt: accountName }"
             :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
-            :label="collapsed ? undefined : 'Mi cuenta'"
-            aria-label="Menú de cuenta"
+            :label="collapsed ? undefined : accountName"
+            :aria-label="'Menú de usuario: ' + accountName"
+            :title="accountName"
+            :ui="{ label: 'min-w-0 flex-1 truncate text-left', trailingIcon: 'ml-auto shrink-0' }"
             color="neutral"
             variant="ghost"
             :block="!collapsed"
@@ -135,9 +180,6 @@ const accountItems: DropdownMenuItem[] = [
         <UDashboardNavbar :title="title">
           <template #leading>
             <UDashboardSidebarCollapse aria-label="Expandir o contraer el menú lateral" />
-          </template>
-          <template #right>
-            <UColorModeButton />
           </template>
         </UDashboardNavbar>
       </template>

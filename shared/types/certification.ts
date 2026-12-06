@@ -6,6 +6,7 @@ export interface GradeSubmission {
   max_score: number
   status: 'pending' | 'certified' | 'returned'
   return_reason: string | null
+  recognized_from_transfer?: boolean
 }
 
 export interface GradeReviewItem extends GradeSubmission {

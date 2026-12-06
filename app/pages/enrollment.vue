@@ -346,7 +346,7 @@ async function submit(body: Action) {
             v-if="selectedReview.is_transfer && choice?.decision === 'approved'"
             color="warning"
             title="Confirmar traslado"
-            description="El aula actual dejará de estar activa. Las notas certificadas se conservan en el historial del aula anterior; no se copian a esta."
+            description="El aula actual dejará de estar activa. Las notas certificadas del mismo examen oficial contarán en el aula nueva; el historial anterior se conserva."
           />
         </div>
       </template>

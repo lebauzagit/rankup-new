@@ -178,7 +178,7 @@ async function submitGrade(exam: GradeExam) {
         v-if="data.historical"
         color="info"
         title="Historial del aula anterior"
-        description="Estas notas conservan su certificación original. Solo se pueden consultar y no cuentan automáticamente en el aula nueva."
+        description="Estas notas conservan su certificación original. Solo se pueden consultar aquí. Si el examen es el mismo, también cuenta en tu matrícula nueva."
       />
       <UCard v-if="!examGroups.length">
         {{ data.historical ? 'Esta matrícula no tiene notas certificadas para mostrar.' : 'No hay exámenes definidos para este grado y período.' }}
@@ -323,7 +323,7 @@ async function submitGrade(exam: GradeExam) {
                         :color="examState(exam.id) === 'certified' ? 'success' : 'warning'"
                         variant="subtle"
                       >
-                        {{ examState(exam.id) === 'certified' ? 'Certificada' : 'En revisión' }}
+                        {{ examState(exam.id) === 'certified' ? (submissions.get(exam.id)?.recognized_from_transfer ? 'Reconocida por traslado' : 'Certificada') : 'En revisión' }}
                       </UBadge>
                     </div>
                   </div>

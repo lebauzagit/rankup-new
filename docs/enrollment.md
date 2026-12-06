@@ -29,10 +29,17 @@ En **Notas → Matrícula**, el alumno puede elegir un aula con la etiqueta
 **Historial**. Ahí ve las notas certificadas en su aula anterior, en solo
 lectura. Los borradores y envíos sin certificar no pasan al aula nueva ni
 regresan a la bandeja del revisor anterior. Las notas certificadas conservan
-su vínculo con el aula y con la decisión original. No se copian ni suman
-automáticamente: reconocer una nota en el nuevo expediente requiere comprobar
-que el examen es el mismo y no forma parte de este flujo. El ranking usa el
-expediente activo y sigue exigiendo todas las certificaciones del período.
+su vínculo con el aula y con la decisión original. Al aprobar un traslado,
+RankUp reconoce las certificaciones de la cadena de matrículas del mismo
+alumno y período cuando coinciden el ID del examen oficial, el grado y la
+escala. No compara por nombre ni exige la misma escuela. La matrícula nueva
+muestra **Reconocida por traslado** sin pedir que el alumno cargue la nota
+de nuevo. La certificación original conserva su fecha y su revisor y no se
+modifica. No se trasladan borradores, pendientes ni notas devueltas. El
+ranking usa la matrícula activa y solo calcula la nota cuando están todas
+las certificaciones exigidas. La participación sigue siendo voluntaria.
+El reconocimiento se aplica a traslados nuevos desde la migración, no reescribe
+expedientes de traslados previos.
 
 El servidor usa la sesión del usuario sin una clave privilegiada. La función
 de decisión verifica en la base la asignación del revisor; la Data API no
@@ -44,6 +51,10 @@ Prueba de regresión: ejecutar `tests/enrollment-transfers.sql` en una base de
 desarrollo con las migraciones aplicadas. Crea cuentas ficticias, comprueba el
 rechazo, la aprobación, los permisos y la conservación de un 87/100 en el
 expediente de origen, y revierte los datos de prueba.
+
+`tests/enrollment-grade-recognition.sql` comprueba el reconocimiento entre
+escuelas, la exclusión de otros exámenes y notas sin certificar, el historial,
+los permisos y que la nota se cuente una sola vez en el ranking.
 
 ## Validación
 

@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
 
   if (active.status === 'transferred') {
     const history = await client.from('rankup_grade_submissions')
-      .select('id, enrollment_id, exam_id, score, max_score, status, return_reason, exam:rankup_exams!inner(id, subject_label, exam_label, max_score)')
+      .select('id, enrollment_id, exam_id, score, max_score, status, return_reason, recognized_from_transfer, exam:rankup_exams!inner(id, subject_label, exam_label, max_score)')
       .eq('enrollment_id', active.id).eq('status', 'certified')
       .order('id').limit(101)
       .overrideTypes<(GradeSubmission & { exam: GradeExam })[], { merge: false }>()
@@ -52,7 +52,7 @@ export default defineEventHandler(async (event) => {
       .overrideTypes<GradeExam[], { merge: false }>(),
     client.from('rankup_grade_drafts').select('exam_id, score').eq('enrollment_id', active.id)
       .overrideTypes<GradeDraft[], { merge: false }>(),
-    client.from('rankup_current_grade_submissions').select('id, enrollment_id, exam_id, score, max_score, status, return_reason')
+    client.from('rankup_current_grade_submissions').select('id, enrollment_id, exam_id, score, max_score, status, return_reason, recognized_from_transfer')
       .eq('enrollment_id', active.id).overrideTypes<GradeSubmission[], { merge: false }>()
   ])
   if (catalog.error || drafts.error || submissions.error) throw createError({ statusCode: 503, statusMessage: 'Grades are unavailable' })

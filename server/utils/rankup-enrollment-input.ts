@@ -10,6 +10,7 @@ export const enrollmentInput = z.discriminatedUnion('action', [
   z.strictObject({
     action: z.literal('decide'),
     enrollmentId: storedId,
-    decision: z.enum(['approved', 'rejected'])
+    decision: z.enum(['approved', 'rejected']),
+    confirmTransfer: z.boolean().optional()
   })
 ])

@@ -13,15 +13,15 @@ const legacyNames = reactive<Record<string, string>>({})
 const legacyName = (id: string) => legacyNames[id] ?? data.value?.suggestedStudentName ?? ''
 const busy = ref(false)
 const toast = useToast()
-const choice = ref<{ action: 'decide', enrollmentId: string, decision: 'approved' | 'rejected' }>()
+const choice = ref<{ action: 'decide', enrollmentId: string, decision: 'approved' | 'rejected', confirmTransfer?: boolean }>()
 const modalOpen = ref(false)
 const resolvedIds = ref(new Set<string>())
 const reviewQueue = computed(() => (data.value?.queue ?? []).filter(row => !resolvedIds.value.has(row.id)))
 const selectedReview = computed(() => data.value?.queue.find(row => row.id === choice.value?.enrollmentId))
 
-const labels = { pending: 'Pendiente', approved: 'Aprobada', rejected: 'Rechazada' }
-const colors = { pending: 'warning', approved: 'success', rejected: 'error' } as const
-const states = ['pending', 'approved', 'rejected'] as const
+const labels = { pending: 'Pendiente', approved: 'Aprobada', rejected: 'Rechazada', transferred: 'Trasladada' }
+const colors = { pending: 'warning', approved: 'success', rejected: 'error', transferred: 'neutral' } as const
+const states = ['pending', 'approved', 'rejected', 'transferred'] as const
 type State = typeof states[number]
 
 function statusKey(value: string): State {
@@ -38,7 +38,8 @@ type Action = NonNullable<typeof choice.value>
   | { action: 'add-name', enrollmentId: string, studentName: string }
 
 function review(enrollmentId: string, decision: 'approved' | 'rejected') {
-  choice.value = { action: 'decide', enrollmentId, decision }
+  const transfer = reviewQueue.value.find(row => row.id === enrollmentId)?.is_transfer
+  choice.value = { action: 'decide', enrollmentId, decision, confirmTransfer: transfer && decision === 'approved' }
   modalOpen.value = true
 }
 
@@ -58,14 +59,18 @@ async function submit(body: Action) {
       ? 'Solicitud enviada.'
       : body.action === 'add-name'
         ? 'Nombre guardado.'
-        : body.decision === 'rejected' ? 'Matrícula rechazada.' : 'Matrícula aprobada.'
+        : body.decision === 'rejected' ? 'Matrícula rechazada.' : body.confirmTransfer ? 'Traslado aprobado.' : 'Matrícula aprobada.'
     toast.add({ color: 'success', title })
     await refresh()
   } catch (cause) {
     modalOpen.value = false
     const code = (cause as { statusCode?: number }).statusCode
     const title = code === 409
-      ? body.action === 'add-name' ? 'Esta matrícula ya no admite agregar el nombre.' : 'Ya tienes una solicitud para esta aula o una matrícula pendiente o aprobada en el período.'
+      ? body.action === 'add-name'
+        ? 'Esta matrícula ya no admite agregar el nombre.'
+        : body.action === 'decide'
+          ? 'La matrícula o el traslado cambió. Revisa la solicitud antes de decidir.'
+          : 'Ya tienes una solicitud para esta aula o una pendiente en este período.'
       : code === 403 || code === 404
         ? 'El aula o la solicitud ya no está disponible para esta acción.'
         : 'No se pudo guardar el cambio. Intenta de nuevo.'
@@ -143,6 +148,9 @@ async function submit(body: Action) {
               class="w-full"
             />
           </UFormField>
+          <p class="text-sm text-muted">
+            Si ya tienes una matrícula aprobada en ese período, la solicitud será un traslado. Tu aula actual no cambia mientras se revisa.
+          </p>
           <UFormField
             label="Nombre y apellidos"
             name="student-name"
@@ -198,6 +206,13 @@ async function submit(body: Action) {
                 {{ item.classroom?.school_name }} · {{ item.classroom?.grade_label }} · {{ item.classroom?.classroom_label }}
               </p>
               <UBadge
+                v-if="item.is_transfer && item.status === 'pending'"
+                color="info"
+                variant="subtle"
+              >
+                Traslado solicitado
+              </UBadge>
+              <UBadge
                 :color="colors[statusKey(item.status)]"
                 variant="subtle"
               >
@@ -214,7 +229,7 @@ async function submit(body: Action) {
               Nombre en el aula: {{ item.student_name }}
             </p>
             <form
-              v-else-if="item.status !== 'rejected'"
+              v-else-if="item.status === 'pending' || item.status === 'approved'"
               class="flex flex-wrap items-end gap-2"
               @submit.prevent="submit({ action: 'add-name', enrollmentId: item.id, studentName: legacyName(item.id) })"
             >
@@ -267,6 +282,13 @@ async function submit(body: Action) {
             <h3 class="font-semibold text-highlighted">
               {{ item.student_name ?? 'Nombre no registrado' }}
             </h3>
+            <UBadge
+              v-if="item.is_transfer"
+              color="info"
+              variant="subtle"
+            >
+              Solicitud de traslado
+            </UBadge>
             <p class="text-sm text-muted">
               {{ item.classroom?.school_name }} · {{ item.classroom?.grade_label }} · {{ item.classroom?.classroom_label }}
             </p>
@@ -320,6 +342,12 @@ async function submit(body: Action) {
           <p class="break-all text-xs text-muted">
             Referencia: {{ selectedReview.id }}
           </p>
+          <UAlert
+            v-if="selectedReview.is_transfer && choice?.decision === 'approved'"
+            color="warning"
+            title="Confirmar traslado"
+            description="El aula actual dejará de estar activa. Las notas certificadas se conservan en el historial del aula anterior; no se copian a esta."
+          />
         </div>
       </template>
       <template #footer>
@@ -337,7 +365,7 @@ async function submit(body: Action) {
           :loading="busy"
           @click="submit(choice)"
         >
-          {{ choice.decision === 'rejected' ? 'Confirmar rechazo' : 'Confirmar aprobación' }}
+          {{ choice.decision === 'rejected' ? 'Confirmar rechazo' : choice.confirmTransfer ? 'Confirmar traslado' : 'Confirmar aprobación' }}
         </UButton>
       </template>
     </UModal>

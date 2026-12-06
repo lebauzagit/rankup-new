@@ -5,20 +5,20 @@ import { requireEnrollmentSession } from '../../utils/rankup-enrollment'
 
 export default defineEventHandler(async (event) => {
   const { client, userId } = await requireEnrollmentSession(event)
-  const input = z.object({ enrollment: z.uuid().optional() }).safeParse(getQuery(event))
+  const input = z.object({ enrollment: z.guid().optional() }).safeParse(getQuery(event))
   if (!input.success) throw createError({ statusCode: 400, statusMessage: 'Invalid enrollment' })
 
   const role = await client.from('rankup_academic_roles').select('role').maybeSingle()
   if (role.error) throw createError({ statusCode: 503, statusMessage: 'Grades are unavailable' })
   if (role.data?.role === 'reviewer') {
-    return { isReviewer: true, enrollments: [], activeId: null, exams: [], drafts: [], submissions: [], moreExams: false }
+    return { isReviewer: true, enrollments: [], activeId: null, historical: false, exams: [], drafts: [], submissions: [], moreExams: false }
   }
 
   const { data: enrollments, error } = await client.from('rankup_enrollments')
-    .select('id, period_key, classroom:rankup_classrooms(school_name, grade_label, classroom_label)')
-    .eq('student_id', userId).eq('status', 'approved')
+    .select('id, period_key, status, classroom:rankup_classrooms(school_name, grade_label, classroom_label)')
+    .eq('student_id', userId).in('status', ['approved', 'transferred']).order('status')
     .order('requested_at', { ascending: false }).limit(20)
-    .overrideTypes<GradeEnrollment[], { merge: false }>()
+    .overrideTypes<(GradeEnrollment & { status: 'approved' | 'transferred' })[], { merge: false }>()
   if (error) throw createError({ statusCode: 503, statusMessage: 'Grades are unavailable' })
 
   const active = input.data.enrollment
@@ -27,7 +27,23 @@ export default defineEventHandler(async (event) => {
   if (input.data.enrollment && !active) {
     throw createError({ statusCode: 404, statusMessage: 'Enrollment unavailable' })
   }
-  if (!active) return { isReviewer: false, enrollments, activeId: null, exams: [], drafts: [], submissions: [], moreExams: false }
+  if (!active) return { isReviewer: false, enrollments, activeId: null, historical: false, exams: [], drafts: [], submissions: [], moreExams: false }
+
+  if (active.status === 'transferred') {
+    const history = await client.from('rankup_grade_submissions')
+      .select('id, enrollment_id, exam_id, score, max_score, status, return_reason, exam:rankup_exams!inner(id, subject_label, exam_label, max_score)')
+      .eq('enrollment_id', active.id).eq('status', 'certified')
+      .order('id').limit(101)
+      .overrideTypes<(GradeSubmission & { exam: GradeExam })[], { merge: false }>()
+    if (history.error) throw createError({ statusCode: 503, statusMessage: 'Grades are unavailable' })
+    const page = history.data.slice(0, 100)
+    const exams = page.map(note => note.exam)
+      .sort((a, b) => a.subject_label.localeCompare(b.subject_label, 'es') || a.exam_label.localeCompare(b.exam_label, 'es'))
+    return {
+      isReviewer: false, enrollments, activeId: active.id, historical: true,
+      exams, drafts: [], submissions: page.map(({ exam: _exam, ...note }) => note), moreExams: history.data.length > 100
+    }
+  }
 
   const [catalog, drafts, submissions] = await Promise.all([
     client.from('rankup_exams').select('id, subject_label, exam_label, max_score')
@@ -44,6 +60,7 @@ export default defineEventHandler(async (event) => {
     isReviewer: false,
     enrollments,
     activeId: active.id,
+    historical: false,
     exams: catalog.data.slice(0, 100),
     drafts: drafts.data,
     submissions: submissions.data,

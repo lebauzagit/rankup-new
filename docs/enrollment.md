@@ -12,18 +12,38 @@ de sus aulas, ordenadas de la más antigua a la más reciente.
 3. Con una cuenta de prueba, solicitar el aula e indicar el nombre que figura en el registro escolar.
 4. Como revisor asignado, contrastar el nombre con ese registro antes de aprobar. La referencia sirve de respaldo; no acredita por sí sola la identidad.
 
-No hay aprobaciones automáticas, ni solicitudes duplicadas para un aula. Un
-alumno puede tener una sola solicitud pendiente o aprobada por período. Si
-se rechaza, puede solicitar otra aula del período, no reenviar al mismo aula.
-La decisión es definitiva en esta pantalla. Quien no esté asignado al aula no
-puede ver ni decidir sus solicitudes; ni siquiera un responsable puede
-aprobar su propia matrícula. La base conserva fecha y autor de la decisión.
+No hay aprobaciones automáticas. Para cada alumno y período, PostgreSQL
+permite **una matrícula aprobada activa** y, por separado, **una solicitud
+pendiente**. Una segunda solicitud pendiente se rechaza. Si no tienes matrícula
+activa, la solicitud es normal; si ya tienes una, para otra aula se registra
+como traslado. La bandeja lo distingue y el revisor del aula de destino debe
+confirmarlo explícitamente. Rechazarlo deja intacta el aula anterior. Aprobarlo
+marca la matrícula anterior como **Trasladada** y activa la nueva en la misma
+transacción. Si falla la aprobación, no queda un cambio a medias. Quien no
+esté asignado al destino no puede decidir. La base guarda el autor y la fecha
+originales y registra cuándo se cerró el aula anterior. Una solicitud rechazada
+no puede reenviarse a la misma aula; un traslado completado sí permite volver
+a solicitar un aula que quedó en el historial.
 
-El servidor usa la sesión del usuario y no necesita una clave privilegiada.
-Los permisos de tabla, columna y fila se aplican incluso al usar directamente
-la Data API; los permisos no dependen de ocultar botones ni de los metadatos
-editables de la cuenta. Notas y ranking no cambian: los rankings usarán alias
-y exigirán certificar todos los exámenes del período.
+En **Notas → Matrícula**, el alumno puede elegir un aula con la etiqueta
+**Historial**. Ahí ve las notas certificadas en su aula anterior, en solo
+lectura. Los borradores y envíos sin certificar no pasan al aula nueva ni
+regresan a la bandeja del revisor anterior. Las notas certificadas conservan
+su vínculo con el aula y con la decisión original. No se copian ni suman
+automáticamente: reconocer una nota en el nuevo expediente requiere comprobar
+que el examen es el mismo y no forma parte de este flujo. El ranking usa el
+expediente activo y sigue exigiendo todas las certificaciones del período.
+
+El servidor usa la sesión del usuario sin una clave privilegiada. La función
+de decisión verifica en la base la asignación del revisor; la Data API no
+permite cambiar el estado directamente. El índice de matrícula activa se
+crea antes de retirar la restricción anterior y no cierra expedientes por su
+cuenta. Si se detectan duplicados, debe resolverse el caso antes de migrar.
+
+Prueba de regresión: ejecutar `tests/enrollment-transfers.sql` en una base de
+desarrollo con las migraciones aplicadas. Crea cuentas ficticias, comprueba el
+rechazo, la aprobación, los permisos y la conservación de un 87/100 en el
+expediente de origen, y revierte los datos de prueba.
 
 ## Validación
 

@@ -37,12 +37,20 @@ export default defineEventHandler(async (event) => {
     return { ok: true }
   }
 
-  const { data, error } = await client.from('rankup_enrollments')
-    .update({ status: input.data.decision })
-    .eq('id', input.data.enrollmentId).eq('status', 'pending')
-    .select('id').maybeSingle()
-  if (error?.code === '42501') throw createError({ statusCode: 404, statusMessage: 'Request not available for review' })
-  if (error) throw enrollmentUnavailable()
-  if (!data) throw createError({ statusCode: 404, statusMessage: 'Request not available for review' })
+  const { data, error } = await client.rpc('rankup_decide_enrollment', {
+    p_id: input.data.enrollmentId,
+    p_decision: input.data.decision,
+    p_confirm_transfer: input.data.confirmTransfer ?? false
+  })
+  if (data === 'confirmation_required') {
+    throw createError({ statusCode: 409, statusMessage: 'Transfer confirmation required' })
+  }
+  if (data === 'stale' || error?.code === '23505') {
+    throw createError({ statusCode: 409, statusMessage: 'Active enrollment changed' })
+  }
+  if (error?.code === '42501' || data === 'unavailable') {
+    throw createError({ statusCode: 404, statusMessage: 'Request not available for review' })
+  }
+  if (error || data !== 'decided') throw enrollmentUnavailable()
   return { ok: true }
 })

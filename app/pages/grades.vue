@@ -21,7 +21,7 @@ const numberFormat = new Intl.NumberFormat('es', { maximumFractionDigits: 2 })
 
 const enrollmentOptions = computed(() => (data.value?.enrollments ?? []).map(item => ({
   value: item.id,
-  label: [item.classroom.school_name, item.classroom.grade_label, item.classroom.classroom_label, item.period_key].join(' · ')
+  label: [item.classroom.school_name, item.classroom.grade_label, item.classroom.classroom_label, item.period_key, ...(item.status === 'transferred' ? ['Historial'] : [])].join(' · ')
 })))
 const enrollmentChoice = computed({
   get: () => enrollment.value ?? data.value?.activeId ?? undefined,
@@ -82,7 +82,7 @@ function savedLabel(examId: string) {
   return score === undefined ? 'Sin registrar' : 'Borrador: ' + numberFormat.format(score)
 }
 async function save(exam: GradeExam) {
-  if (saving.value || !data.value?.activeId) return
+  if (saving.value || !data.value?.activeId || data.value.historical) return
   const key = fieldKey(exam.id)
   const score = (values[key] ?? '').trim().replace(',', '.')
   if (!/^[0-9]{1,6}(?:[.][0-9]{1,2})?$/.test(score) || Number(score) > exam.max_score) {
@@ -103,7 +103,7 @@ async function save(exam: GradeExam) {
 }
 
 async function submitGrade(exam: GradeExam) {
-  if (sending.value || saving.value || !data.value?.activeId || !savedScores.value.has(exam.id)) return
+  if (sending.value || saving.value || !data.value?.activeId || data.value.historical || !savedScores.value.has(exam.id)) return
   const current = submissions.value.get(exam.id)
   if (current && current.status !== 'returned') return
   sending.value = true
@@ -174,15 +174,24 @@ async function submitGrade(exam: GradeExam) {
           class="w-full"
         />
       </UFormField>
+      <UAlert
+        v-if="data.historical"
+        color="info"
+        title="Historial del aula anterior"
+        description="Estas notas conservan su certificación original. Solo se pueden consultar y no cuentan automáticamente en el aula nueva."
+      />
       <UCard v-if="!examGroups.length">
-        No hay exámenes definidos para este grado y período.
+        {{ data.historical ? 'Esta matrícula no tiene notas certificadas para mostrar.' : 'No hay exámenes definidos para este grado y período.' }}
       </UCard>
       <section
         v-else
         aria-label="Evaluaciones de la matrícula"
         class="space-y-5"
       >
-        <dl class="grid grid-cols-3 divide-x divide-default rounded-lg border border-default bg-elevated/40">
+        <dl
+          v-if="!data.historical"
+          class="grid grid-cols-3 divide-x divide-default rounded-lg border border-default bg-elevated/40"
+        >
           <div class="px-3 py-3 sm:px-5">
             <dt class="text-xs text-muted sm:text-sm">
               Certificadas
@@ -272,6 +281,7 @@ async function submitGrade(exam: GradeExam) {
                     </p>
                   </div>
                   <UFormField
+                    v-if="!data.historical"
                     label="Mostrar"
                     name="grades-filter"
                   >
@@ -318,7 +328,7 @@ async function submitGrade(exam: GradeExam) {
                     </div>
                   </div>
                   <div
-                    v-else
+                    v-else-if="!data.historical"
                     class="space-y-2"
                   >
                     <UAlert

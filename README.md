@@ -117,3 +117,13 @@ Ver el [flujo de certificación](docs/certification.md).
 ### Ranking por escuela
 
 Ver la [fórmula, requisitos y configuración](docs/ranking.md).
+
+### Test-driven changes
+
+For every operation we change in RankUp, add a regression test first and run
+it against the old behavior. Confirm it fails for the expected reason, make
+the smallest change that passes it, then rerun the relevant regression suite,
+lint, and typecheck. For enrollment, grades, or permission changes, include
+a PostgreSQL test with disposable accounts (and roll back any hosted
+development fixtures). UI tests complement, but do not replace, database
+permission checks.

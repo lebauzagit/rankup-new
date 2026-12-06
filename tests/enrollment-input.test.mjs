@@ -27,3 +27,9 @@ test('rejects malformed IDs and does not accept invalid transitions or extra fie
     assert.equal(enrollmentInput.safeParse(input).success, false)
   }
 })
+
+test('only accepts a boolean transfer confirmation in review decisions', () => {
+  const transfer = { action: 'decide', enrollmentId: legacy, decision: 'approved', confirmTransfer: true }
+  assert.equal(enrollmentInput.parse(transfer).confirmTransfer, true)
+  assert.equal(enrollmentInput.safeParse({ ...transfer, confirmTransfer: 'true' }).success, false)
+})

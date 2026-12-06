@@ -1,13 +1,11 @@
-import * as z from 'zod'
 import { requireRankUpOrigin } from '../../utils/rankup-auth'
+import { gradeSubmissionInput } from '../../utils/rankup-grade-input'
 import { requireEnrollmentSession } from '../../utils/rankup-enrollment'
-
-const inputSchema = z.strictObject({ enrollmentId: z.uuid(), examId: z.uuid() })
 
 export default defineEventHandler(async (event) => {
   requireRankUpOrigin(event)
   const { client } = await requireEnrollmentSession(event)
-  const input = inputSchema.safeParse(await readBody(event))
+  const input = gradeSubmissionInput.safeParse(await readBody(event))
   if (!input.success) throw createError({ statusCode: 400, statusMessage: 'Invalid grade submission' })
 
   const { error } = await client.from('rankup_grade_submissions')

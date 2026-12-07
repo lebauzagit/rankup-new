@@ -40,11 +40,11 @@ test('keeps classroom summary, reviewer assignment and admissions in separate ta
   assert.doesNotMatch(admissions, /Guardar asignación/)
 })
 
-test('the classrooms index offers creation from the top bar without a create tab', () => {
+test('the classrooms index puts the create modal at the right of the same tab bar', () => {
   const page = read('../app/pages/classrooms/index.vue')
   const layout = read('../app/layouts/dashboard.vue')
-  assert.match(layout, /<template #right>\s*<div[^>]+id="rankup-classrooms-actions"/)
-  assert.match(page, /<Teleport[^>]+to="#rankup-classrooms-actions"/)
+  assert.match(page, /<template #list-trailing>\s*<div class="ms-auto[^"]*">\s*<UModal/)
+  assert.doesNotMatch(layout, /rankup-classrooms-actions/)
   assert.match(page, /<UModal[^>]+v-model:open="createOpen"/)
   assert.match(page, /icon="i-lucide-plus"/)
   assert.match(page, /@submit.prevent="create"/)
@@ -102,11 +102,11 @@ test('RankUp uses Nuxt UI data tables in application views and help examples', (
   }
 })
 
-test('keeps the create action target mounted when navigating between classrooms and detail', () => {
-  const layout = read('../app/layouts/dashboard.vue')
-  const action = layout.match(/<div[^>]+id="rankup-classrooms-actions"[^>]*>/)?.[0] ?? ''
-  assert.match(action, /v-show="isClassroomsIndex"/)
-  assert.doesNotMatch(action, /v-(?:if|else-if)\b/)
+test('the create action belongs to the classrooms list and has no cross-route target', () => {
+  const index = read('../app/pages/classrooms/index.vue')
+  const detail = read('../app/pages/classrooms/[id].vue')
+  assert.doesNotMatch(index, /<Teleport|rankup-classrooms-actions/)
+  assert.doesNotMatch(detail, /label="Crear aula"/)
 })
 
 test('the reviewer column renders the Nuxt UI avatar group and a clear empty state', () => {
@@ -125,4 +125,12 @@ test('open and closed admissions use contrasting semantic badges in list and det
     const page = read('../app/pages/classrooms/' + path)
     assert.match(page, /<UBadge\s+:color="[^"]+accepting_requests \? 'success' : 'error'"\s+:class="[^"]+accepting_requests \? 'text-success' : 'text-error'"\s+variant="soft"/)
   }
+})
+
+test('the classrooms table shares one header row with its title and actions', () => {
+  const page = read('../app/pages/classrooms/index.vue')
+  const table = read('../app/components/CustomTable.vue')
+  assert.match(page, /<CustomTable\s+title="Aulas gestionadas"/)
+  assert.doesNotMatch(page, /<template #header>\s*<h2[^>]*>\s*Aulas gestionadas/)
+  assert.match(table, /v-if="title \|\| hasTableActions"[\s\S]*?\{\{ title \}\}[\s\S]*?v-if="hasTableActions"[\s\S]*?i-lucide-list-filter[\s\S]*?i-lucide-download[\s\S]*?<UTable/)
 })

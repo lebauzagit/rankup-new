@@ -147,16 +147,106 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
       variant="link"
       activation-mode="manual"
       :unmount-on-hide="false"
-      :ui="{ root: 'gap-[40px]', list: 'sticky top-0 z-10 mb-0 min-h-12 bg-default overflow-x-auto overflow-y-hidden px-4 pb-px sm:px-6', trigger: 'shrink-0 whitespace-nowrap ps-0 pe-1.5', indicator: 'bottom-0', content: 'w-full min-w-0 px-4 pb-5 sm:px-6' }"
+      :ui="{ root: 'gap-[40px]', list: 'sticky top-0 z-10 mb-0 min-h-12 items-center bg-default overflow-x-auto overflow-y-hidden px-4 pb-px sm:px-6', trigger: 'shrink-0 whitespace-nowrap ps-0 pe-1.5', indicator: 'bottom-0', content: 'w-full min-w-0 px-4 pb-5 sm:px-6' }"
     >
+      <template #list-trailing>
+        <div class="ms-auto flex shrink-0 items-center ps-2">
+          <UModal
+            v-model:open="createOpen"
+            title="Crear aula"
+            description="Elige un plan activado e indica la escuela y el nombre del aula."
+            :dismissible="!busy"
+            :close="!busy"
+          >
+            <UButton
+              icon="i-lucide-plus"
+              label="Crear aula"
+              size="sm"
+            />
+            <template #body>
+              <p
+                v-if="!options.length"
+                class="text-muted"
+              >
+                Primero activa un plan en <NuxtLink
+                  to="/catalog"
+                  class="text-primary underline"
+                >Planes académicos</NuxtLink>.
+              </p>
+              <form
+                v-else
+                id="rankup-create-classroom-form"
+                class="grid gap-4"
+                @submit.prevent="create"
+              >
+                <UFormField
+                  label="Plan activado"
+                  required
+                >
+                  <USelect
+                    v-model="planKey"
+                    :items="options"
+                    placeholder="Selecciona grado y período"
+                    :disabled="busy"
+                    class="w-full"
+                  />
+                </UFormField>
+                <UFormField
+                  label="Escuela"
+                  required
+                >
+                  <UInput
+                    v-model="school"
+                    maxlength="160"
+                    :disabled="busy"
+                    required
+                    class="w-full"
+                  />
+                </UFormField>
+                <UFormField
+                  label="Nombre del aula"
+                  required
+                >
+                  <UInput
+                    v-model="label"
+                    placeholder="Por ejemplo, A"
+                    maxlength="60"
+                    :disabled="busy"
+                    required
+                    class="w-full"
+                  />
+                </UFormField>
+              </form>
+            </template>
+            <template #footer>
+              <div class="flex w-full justify-end gap-2">
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  type="button"
+                  :disabled="busy"
+                  @click="createOpen = false"
+                >
+                  Cancelar
+                </UButton>
+                <UButton
+                  v-if="options.length"
+                  type="submit"
+                  form="rankup-create-classroom-form"
+                  :loading="busy"
+                  :disabled="busy || !selected || !school.trim() || !label.trim()"
+                >
+                  Crear aula
+                </UButton>
+              </div>
+            </template>
+          </UModal>
+        </div>
+      </template>
       <template #gestionadas>
         <UCard :ui="{ root: 'ring-inset', body: 'p-0 sm:p-0' }">
-          <template #header>
-            <h2 class="font-semibold">
-              Aulas gestionadas
-            </h2>
-          </template>
           <CustomTable
+            title="Aulas gestionadas"
             :data="data.classrooms"
             :columns="columns"
             :row-key="room => room.id"
@@ -218,102 +308,5 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
         </UCard>
       </template>
     </UTabs>
-    <ClientOnly>
-      <Teleport
-        v-if="data && error?.statusCode !== 403"
-        to="#rankup-classrooms-actions"
-        defer
-      >
-        <UModal
-          v-model:open="createOpen"
-          title="Crear aula"
-          description="Elige un plan activado e indica la escuela y el nombre del aula."
-          :dismissible="!busy"
-          :close="!busy"
-        >
-          <UButton
-            icon="i-lucide-plus"
-            label="Crear aula"
-          />
-          <template #body>
-            <p
-              v-if="!options.length"
-              class="text-muted"
-            >
-              Primero activa un plan en <NuxtLink
-                to="/catalog"
-                class="text-primary underline"
-              >Planes académicos</NuxtLink>.
-            </p>
-            <form
-              v-else
-              id="rankup-create-classroom-form"
-              class="grid gap-4"
-              @submit.prevent="create"
-            >
-              <UFormField
-                label="Plan activado"
-                required
-              >
-                <USelect
-                  v-model="planKey"
-                  :items="options"
-                  placeholder="Selecciona grado y período"
-                  :disabled="busy"
-                  class="w-full"
-                />
-              </UFormField>
-              <UFormField
-                label="Escuela"
-                required
-              >
-                <UInput
-                  v-model="school"
-                  maxlength="160"
-                  :disabled="busy"
-                  required
-                  class="w-full"
-                />
-              </UFormField>
-              <UFormField
-                label="Nombre del aula"
-                required
-              >
-                <UInput
-                  v-model="label"
-                  placeholder="Por ejemplo, A"
-                  maxlength="60"
-                  :disabled="busy"
-                  required
-                  class="w-full"
-                />
-              </UFormField>
-            </form>
-          </template>
-          <template #footer>
-            <div class="flex w-full justify-end gap-2">
-              <UButton
-                color="neutral"
-                variant="outline"
-                type="button"
-                :disabled="busy"
-                @click="createOpen = false"
-              >
-                Cancelar
-              </UButton>
-              <UButton
-                v-if="options.length"
-                type="submit"
-                form="rankup-create-classroom-form"
-                :loading="busy"
-                :disabled="busy || !selected || !school.trim() || !label.trim()"
-              >
-                Crear aula
-              </UButton>
-            </div>
-          </template>
-        </UModal>
-      </Teleport>
-    </ClientOnly>
   </div>
 </template>

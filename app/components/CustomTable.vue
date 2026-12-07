@@ -8,6 +8,7 @@ const props = defineProps<{
   data: T[]
   columns: TableColumn<T>[]
   caption: string
+  title?: string
   empty?: string
   rowKey?: (row: T, index: number) => string
   rowLabel?: (row: T) => string
@@ -39,6 +40,7 @@ const cellSlots = computed(() => Object.keys(slots).filter(name => name.endsWith
 const ids = computed(() => new Map(props.data.map((row, index) => [toRaw(row), props.rowKey?.(row, index) ?? String(index)])))
 const key = (row: T) => ids.value.get(toRaw(row)) ?? ''
 const selectedCount = computed(() => visible.value.filter(row => selected.value.has(key(row))).length)
+const hasTableActions = computed(() => !props.readonly && !!(selectedCount.value || filters.value.length || props.exportColumns?.length))
 const pageSelectedCount = computed(() => paginated.value.rows.filter(row => selected.value.has(key(row))).length)
 const exportableRows = computed(() => getExportRows(visible.value, selected.value, key))
 
@@ -137,48 +139,59 @@ async function exportData() {
 <template>
   <div class="w-full min-w-0">
     <div
-      v-if="!readonly"
-      class="flex justify-end gap-1 border-b border-default px-3 py-2"
+      v-if="title || hasTableActions"
+      class="flex min-w-0 items-center justify-between gap-2 border-b border-default px-3 py-2"
     >
-      <UTooltip
-        v-if="selectedCount"
-        text="Quitar selección"
+      <h2
+        v-if="title"
+        class="min-w-0 wrap-break-word font-semibold"
       >
-        <UButton
-          icon="i-lucide-list-x"
-          aria-label="Quitar selección"
-          color="neutral"
-          variant="ghost"
-          @click="selected = new Set()"
-        />
-      </UTooltip>
-      <UTooltip
-        v-if="filters.length"
-        :text="activeFilters ? 'Filtros (' + activeFilters + ' activos)' : 'Filtros'"
+        {{ title }}
+      </h2>
+      <div
+        v-if="hasTableActions"
+        class="ms-auto flex shrink-0 items-center gap-1"
       >
-        <UButton
-          icon="i-lucide-list-filter"
-          :aria-label="activeFilters ? 'Filtros, ' + activeFilters + ' activos' : 'Filtros'"
-          :color="activeFilters ? 'primary' : 'neutral'"
-          :variant="activeFilters ? 'soft' : 'ghost'"
-          aria-haspopup="dialog"
-          @click="editFilters"
-        />
-      </UTooltip>
-      <UTooltip
-        v-if="exportColumns?.length"
-        text="Exportar tabla"
-      >
-        <UButton
-          icon="i-lucide-download"
-          aria-label="Exportar tabla"
-          color="neutral"
-          variant="ghost"
-          :disabled="!exportableRows.length"
-          aria-haspopup="dialog"
-          @click="rememberTrigger($event); exportOpen = true"
-        />
-      </UTooltip>
+        <UTooltip
+          v-if="selectedCount"
+          text="Quitar selección"
+        >
+          <UButton
+            icon="i-lucide-list-x"
+            aria-label="Quitar selección"
+            color="neutral"
+            variant="ghost"
+            @click="selected = new Set()"
+          />
+        </UTooltip>
+        <UTooltip
+          v-if="filters.length"
+          :text="activeFilters ? 'Filtros (' + activeFilters + ' activos)' : 'Filtros'"
+        >
+          <UButton
+            icon="i-lucide-list-filter"
+            :aria-label="activeFilters ? 'Filtros, ' + activeFilters + ' activos' : 'Filtros'"
+            :color="activeFilters ? 'primary' : 'neutral'"
+            :variant="activeFilters ? 'soft' : 'ghost'"
+            aria-haspopup="dialog"
+            @click="editFilters"
+          />
+        </UTooltip>
+        <UTooltip
+          v-if="exportColumns?.length"
+          text="Exportar tabla"
+        >
+          <UButton
+            icon="i-lucide-download"
+            aria-label="Exportar tabla"
+            color="neutral"
+            variant="ghost"
+            :disabled="!exportableRows.length"
+            aria-haspopup="dialog"
+            @click="rememberTrigger($event); exportOpen = true"
+          />
+        </UTooltip>
+      </div>
     </div>
 
     <UTable

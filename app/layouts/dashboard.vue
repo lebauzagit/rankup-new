@@ -176,12 +176,6 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
               aria-label="Expandir o contraer el menú lateral"
             />
           </template>
-          <template #right>
-            <div
-              v-show="isClassroomsIndex"
-              id="rankup-classrooms-actions"
-            />
-          </template>
         </UDashboardNavbar>
       </template>
       <template #body>

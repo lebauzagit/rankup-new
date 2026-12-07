@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TableColumn, TableRow } from '@nuxt/ui'
+import type { TableExportColumn, TableFilter } from '../../../shared/utils/table-tools'
 
 import { putClassroomFirst } from '../../../shared/utils/classroom-list'
 
@@ -10,35 +11,28 @@ const tabs = [
   { label: 'Aulas gestionadas', icon: 'i-lucide-list', value: 'gestionadas', slot: 'gestionadas' }
 ]
 const createOpen = ref(false)
+const lastCreatedId = ref<string>()
 
 const { data, error, pending: loading } = await useFetch('/api/catalog/classrooms')
 
 type ClassroomRow = NonNullable<typeof data.value>['classrooms'][number]
-const admissionFilter = ref<'all' | 'open' | 'closed'>('all')
-const admissionOptions = [
-  { label: 'Toda matrícula', value: 'all' },
-  { label: 'Matrícula abierta', value: 'open' },
-  { label: 'Matrícula cerrada', value: 'closed' }
+const filters: TableFilter<ClassroomRow>[] = [
+  { id: 'school', label: 'Escuela', kind: 'choice', value: room => room.school_name },
+  { id: 'grade', label: 'Grado', kind: 'choice', value: room => room.grade_label },
+  { id: 'reviewers', label: 'Revisores', kind: 'choice', value: room => String(room.reviewer_count) },
+  { id: 'admissions', label: 'Matrícula', kind: 'choice', value: room => room.accepting_requests ? 'open' : 'closed',
+    options: [{ label: 'Abierta', value: 'open' }, { label: 'Cerrada', value: 'closed' }] }
 ]
-const { query, visibleRows, selectedCount, selectionColumn, clearSelection, downloadCsv } = useRankUpTable({
-  rows: () => data.value?.classrooms ?? [],
-  rowKey: room => room.id,
-  rowLabel: room => room.classroom_label + ', ' + room.school_name + ', ' + room.grade_label + ', ' + room.period_key,
-  searchCells: room => [room.classroom_label, room.school_name, room.grade_label, room.period_key],
-  matches: room => admissionFilter.value === 'all' || room.accepting_requests === (admissionFilter.value === 'open'),
-  exportColumns: [
-    { header: 'Aula', value: room => room.classroom_label },
-    { header: 'Escuela', value: room => room.school_name },
-    { header: 'Grado', value: room => room.grade_label },
-    { header: 'Período', value: room => room.period_key },
-    { header: 'Revisores', value: room => room.reviewer_count },
-    { header: 'Matrícula', value: room => room.accepting_requests ? 'Abierta' : 'Cerrada' }
-  ],
-  fileName: 'rankup-aulas'
-})
+const exportColumns: TableExportColumn<ClassroomRow>[] = [
+  { header: 'Aula', value: room => room.classroom_label },
+  { header: 'Escuela', value: room => room.school_name },
+  { header: 'Grado', value: room => room.grade_label },
+  { header: 'Período', value: room => room.period_key },
+  { header: 'Revisores', value: room => room.reviewer_count },
+  { header: 'Matrícula', value: room => room.accepting_requests ? 'Abierta' : 'Cerrada' }
+]
 
 const columns: TableColumn<ClassroomRow>[] = [
-  selectionColumn,
   { accessorKey: 'classroom_label', header: 'Aula' },
   { accessorKey: 'school_name', header: 'Escuela' },
   { id: 'plan', accessorFn: room => room.grade_label + ' · ' + room.period_key, header: 'Grado y período' },
@@ -88,6 +82,7 @@ async function create() {
     planKey.value = ''
     school.value = ''
     label.value = ''
+    lastCreatedId.value = result.id
     createOpen.value = false
     toast.add({ title: 'Aula creada. La matrícula queda cerrada hasta que la abras.', color: 'success' })
 
@@ -161,39 +156,19 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
               Aulas gestionadas
             </h2>
           </template>
-          <RankUpTableToolbar
-            v-model="query"
-            search-label="Buscar por aula, escuela o grado"
-            :selected-count="selectedCount"
-            :visible-count="visibleRows.length"
-            class="px-4 py-3 sm:px-6"
-            @clear-selection="clearSelection"
-            @export-csv="downloadCsv"
-          >
-            <template #filters>
-              <USelect
-                v-model="admissionFilter"
-                :items="admissionOptions"
-                aria-label="Filtrar por estado de matrícula"
-              />
-            </template>
-          </RankUpTableToolbar>
-          <p
-            v-if="!data.classrooms.length"
-            class="p-4 text-muted sm:px-6"
-          >
-            Aún no hay aulas creadas. Usa «Crear aula» en la barra superior para empezar.
-          </p>
-          <UTable
-            v-else
-            :data="visibleRows"
-            empty="No hay aulas que coincidan con los filtros."
+          <CustomTable
+            :data="data.classrooms"
             :columns="columns"
-            :get-row-id="room => room.id"
+            :row-key="room => room.id"
+            :row-label="room => room.classroom_label + ', ' + room.school_name"
+            :on-row-select="openRoom"
+            :selection-scope="lastCreatedId"
+            :filters="filters"
+            :export-columns="exportColumns"
+            :empty="data.classrooms.length ? 'No hay aulas que coincidan con los filtros.' : 'Aún no hay aulas creadas. Usa Crear aula para empezar.'"
             caption="Aulas gestionadas. Abre un aula para ver sus detalles."
-            class="w-full min-w-0"
+            file-name="rankup-aulas"
             :ui="{ base: 'w-full', th: 'p-3', td: 'p-3 text-default', tr: 'data-[selectable=true]:cursor-pointer focus-within:bg-elevated/60' }"
-            @select="openRoom"
           >
             <template #classroom_label-cell="{ row }">
               <NuxtLink
@@ -210,7 +185,7 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
                 {{ row.original.accepting_requests ? 'Abierta' : 'Cerrada' }}
               </UBadge>
             </template>
-          </UTable>
+          </CustomTable>
         </UCard>
       </template>
     </UTabs>

@@ -20,7 +20,8 @@ const columns = computed<TableColumn<HelpRow>[]>(() => [
 </script>
 
 <template>
-  <UTable
+  <CustomTable
+    readonly
     :data="rows"
     :columns="columns"
     :caption="caption"
@@ -35,5 +36,5 @@ const columns = computed<TableColumn<HelpRow>[]>(() => [
       <strong v-if="row.original.emphasis">{{ row.original.value }}</strong>
       <span v-else>{{ row.original.value }}</span>
     </template>
-  </UTable>
+  </CustomTable>
 </template>

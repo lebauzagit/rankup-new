@@ -57,7 +57,15 @@ test('the table rule distinguishes rendered tables from documented code examples
 
 test('all RankUp UI and help tables use the Nuxt UI table primitive', () => {
   const violations = ['app', 'content', 'public'].flatMap(dir => filesUnder(join(root, dir))).flatMap((file) => {
-    return tableViolations(readFileSync(file, 'utf8'), extname(file)).map(line => relative(root, file) + ':' + line)
+    const source = readFileSync(file, 'utf8')
+    const extension = extname(file)
+    const path = relative(root, file).replaceAll('\\', '/')
+    const directUiTable = extension === '.vue' && path !== 'app/components/CustomTable.vue'
+      && /<\s*(?:UTable|u-table)(?=[\s/>])/i.test(source.replace(/<!--[\s\S]*?-->/g, ''))
+    return [
+      ...tableViolations(source, extension).map(line => path + ':' + line),
+      ...(directUiTable ? [path + ': use CustomTable instead of UTable directly'] : [])
+    ]
   })
-  assert.deepEqual(violations, [], 'Usa UTable en la aplicación y HelpDataTable en la guía:\n' + violations.join('\n'))
+  assert.deepEqual(violations, [], 'Usa CustomTable en la aplicación y HelpDataTable en la guía:\n' + violations.join('\n'))
 })

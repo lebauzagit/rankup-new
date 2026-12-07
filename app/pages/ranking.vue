@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
+import type { TableExportColumn, TableFilter } from '../../shared/utils/table-tools'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'Ranking oficial | RankUp', titleTemplate: '%s', robots: 'noindex' })
@@ -13,23 +14,18 @@ const { data, status, error, refresh } = useFetch('/api/ranking', {
   query: computed(() => selected.value ? { board: selected.value } : {})
 })
 type RankingRow = NonNullable<typeof data.value>['rows'][number]
-const { query, visibleRows, selectedCount, selectionColumn, clearSelection, downloadCsv } = useRankUpTable<RankingRow>({
-  rows: () => data.value?.rows ?? [],
-  rowKey: row => row.alias,
-  rowLabel: row => row.alias + ', posición ' + row.position,
-  searchCells: row => [row.position, row.alias, row.score, number.format(row.score)],
-  exportColumns: [
-    { header: 'Posición', value: row => row.position },
-    { header: 'Alias', value: row => row.alias },
-    { header: 'Puntaje / 100', value: row => row.score }
-  ],
-  fileName: 'rankup-ranking-escolar'
-})
-
-watch([selected, () => data.value?.board?.id], clearSelection)
+const filters: TableFilter<RankingRow>[] = [
+  { id: 'alias', label: 'Alias', kind: 'text', values: row => [row.alias] },
+  { id: 'position', label: 'Posición', kind: 'choice', value: row => String(row.position) },
+  { id: 'score', label: 'Puntaje', kind: 'text', values: row => [row.score, number.format(row.score)] }
+]
+const exportColumns: TableExportColumn<RankingRow>[] = [
+  { header: 'Posición', value: row => row.position },
+  { header: 'Alias', value: row => row.alias },
+  { header: 'Puntaje / 100', value: row => row.score }
+]
 
 const columns: TableColumn<RankingRow>[] = [
-  selectionColumn,
   { accessorKey: 'position', header: 'Posición' },
   { accessorKey: 'alias', header: 'Alias' },
   { accessorKey: 'score', header: 'Puntaje / 100', meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } }
@@ -130,28 +126,23 @@ async function setParticipation(enrollmentId: string, optedIn: boolean) {
           >
             Todavía no hay resultados que se puedan mostrar.
           </p>
-          <template v-else>
-            <RankUpTableToolbar
-              v-model="query"
-              search-label="Buscar por alias, posición o puntaje"
-              :selected-count="selectedCount"
-              :visible-count="visibleRows.length"
-              @clear-selection="clearSelection"
-              @export-csv="downloadCsv"
-            />
-            <UTable
-              :data="visibleRows"
-              empty="No hay resultados que coincidan con la búsqueda."
-              :columns="columns"
-              :get-row-id="row => row.alias"
-              caption="Posiciones por alias"
-              :ui="{ th: 'p-2', td: 'p-2 text-default' }"
-            >
-              <template #score-cell="{ row }">
-                {{ number.format(row.original.score) }}
-              </template>
-            </UTable>
-          </template>
+          <CustomTable
+            v-else
+            :data="data.rows"
+            :columns="columns"
+            :row-key="row => row.alias"
+            :row-label="row => row.alias"
+            :filters="filters"
+            :export-columns="exportColumns"
+            :selection-scope="data.board?.id"
+            caption="Posiciones por alias"
+            file-name="rankup-ranking-escolar"
+            :ui="{ th: 'p-2', td: 'p-2 text-default' }"
+          >
+            <template #score-cell="{ row }">
+              {{ number.format(row.original.score) }}
+            </template>
+          </CustomTable>
           <p
             v-if="data.rows.length === 100"
             class="text-sm text-muted"

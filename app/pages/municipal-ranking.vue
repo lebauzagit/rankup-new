@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
+
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 
 const { data: catalog, status, error, refresh } = useLazyFetch('/api/catalog/territory', { server: false })
@@ -9,6 +11,13 @@ const toast = useToast()
 const loading = ref(false)
 let request = 0
 const scoreFormat = new Intl.NumberFormat('es', { maximumFractionDigits: 2 })
+
+type StandingRow = NonNullable<typeof result.value>['standings'][number]
+const columns: TableColumn<StandingRow>[] = [
+  { accessorKey: 'position', header: 'Puesto' },
+  { accessorKey: 'alias', header: 'Alias' },
+  { accessorKey: 'score', header: 'Puntuación', meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } }
+]
 
 const plans = computed(() => {
   const schoolIds = new Set(catalog.value?.schools.filter(school => school.municipality_id === municipality.value).map(school => school.id))
@@ -157,49 +166,17 @@ async function preview() {
       </p>
       <div
         v-else
-        class="overflow-x-auto"
       >
-        <table class="w-full text-left text-sm">
-          <thead>
-            <tr class="border-b border-default">
-              <th
-                scope="col"
-                class="py-2 pr-4"
-              >
-                Puesto
-              </th>
-              <th
-                scope="col"
-                class="py-2 pr-4"
-              >
-                Alias
-              </th>
-              <th
-                scope="col"
-                class="py-2 text-right"
-              >
-                Puntuación
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="(row, index) in result.standings"
-              :key="index"
-              class="border-b border-default last:border-0"
-            >
-              <td class="py-2 pr-4">
-                {{ row.position }}
-              </td>
-              <td class="py-2 pr-4">
-                {{ row.alias }}
-              </td>
-              <td class="py-2 text-right">
-                {{ scoreFormat.format(row.score) }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <UTable
+          :data="result.standings"
+          :columns="columns"
+          caption="Posiciones de la vista previa municipal"
+          :ui="{ th: 'p-2', td: 'p-2 text-default' }"
+        >
+          <template #score-cell="{ row }">
+            {{ scoreFormat.format(row.original.score) }}
+          </template>
+        </UTable>
         <p
           v-if="result.eligible > result.standings.length"
           class="mt-3 text-sm text-muted"

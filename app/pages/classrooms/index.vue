@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { TableColumn, TableRow } from '@nuxt/ui'
+
 import { putClassroomFirst } from '../../../shared/utils/classroom-list'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
@@ -10,6 +12,16 @@ const tabs = [
 const createOpen = ref(false)
 
 const { data, error, pending: loading } = await useFetch('/api/catalog/classrooms')
+
+type ClassroomRow = NonNullable<typeof data.value>['classrooms'][number]
+const columns: TableColumn<ClassroomRow>[] = [
+  { accessorKey: 'classroom_label', header: 'Aula' },
+  { accessorKey: 'school_name', header: 'Escuela' },
+  { id: 'plan', accessorFn: room => room.grade_label + ' · ' + room.period_key, header: 'Grado y período' },
+  { accessorKey: 'reviewer_count', header: 'Revisores' },
+  { accessorKey: 'accepting_requests', header: 'Matrícula' }
+]
+
 const options = computed(() => (data.value?.plans ?? []).map(plan => ({
   label: plan.grade_label + ' · ' + plan.period_key,
   value: JSON.stringify([plan.grade_label, plan.period_key]),
@@ -79,10 +91,10 @@ async function create() {
 
 const classroomPath = (id: string) => '/classrooms/' + encodeURIComponent(id)
 
-function openRoom(event: MouseEvent, id: string) {
-  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey
-    || (event.target instanceof Element && event.target.closest('a, button'))) return
-  void navigateTo(classroomPath(id))
+function openRoom(event: Event, row: TableRow<ClassroomRow>) {
+  if ((event instanceof MouseEvent || event instanceof KeyboardEvent)
+    && (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)) return
+  void navigateTo(classroomPath(row.original.id))
 }
 </script>
 
@@ -131,86 +143,32 @@ function openRoom(event: MouseEvent, id: string) {
           >
             Aún no hay aulas creadas. Usa «Crear aula» en la barra superior para empezar.
           </p>
-          <div
+          <UTable
             v-else
-            class="overflow-x-auto"
+            :data="data.classrooms"
+            :columns="columns"
+            :get-row-id="room => room.id"
+            caption="Aulas gestionadas. Abre un aula para ver sus detalles."
+            class="w-full min-w-0"
+            :ui="{ base: 'w-full', th: 'p-3', td: 'p-3 text-default', tr: 'data-[selectable=true]:cursor-pointer focus-within:bg-elevated/60' }"
+            @select="openRoom"
           >
-            <table class="w-full text-left text-sm">
-              <caption class="sr-only">
-                Aulas gestionadas. Abre un aula para ver sus detalles.
-              </caption>
-              <thead class="border-b border-default text-muted">
-                <tr>
-                  <th
-                    scope="col"
-                    class="p-3"
-                  >
-                    Aula
-                  </th>
-                  <th
-                    scope="col"
-                    class="p-3"
-                  >
-                    Escuela
-                  </th>
-                  <th
-                    scope="col"
-                    class="p-3"
-                  >
-                    Grado y período
-                  </th>
-                  <th
-                    scope="col"
-                    class="p-3"
-                  >
-                    Revisores
-                  </th>
-                  <th
-                    scope="col"
-                    class="p-3"
-                  >
-                    Matrícula
-                  </th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-default">
-                <tr
-                  v-for="room in data.classrooms"
-                  :key="room.id"
-                  class="cursor-pointer hover:bg-elevated/60 focus-within:bg-elevated/60"
-                  @click="openRoom($event, room.id)"
-                >
-                  <th
-                    scope="row"
-                    class="p-3 font-medium"
-                  >
-                    <NuxtLink
-                      :to="classroomPath(room.id)"
-                      :aria-label="'Abrir aula ' + room.classroom_label + ', ' + room.school_name + ', ' + room.grade_label + ', ' + room.period_key"
-                      class="text-primary underline-offset-4 hover:underline"
-                    >{{ room.classroom_label }}</NuxtLink>
-                  </th>
-                  <td class="p-3">
-                    {{ room.school_name }}
-                  </td>
-                  <td class="p-3">
-                    {{ room.grade_label }} · {{ room.period_key }}
-                  </td>
-                  <td class="p-3">
-                    {{ room.reviewer_count }}
-                  </td>
-                  <td class="p-3">
-                    <UBadge
-                      :color="room.accepting_requests ? 'success' : 'neutral'"
-                      variant="soft"
-                    >
-                      {{ room.accepting_requests ? 'Abierta' : 'Cerrada' }}
-                    </UBadge>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+            <template #classroom_label-cell="{ row }">
+              <NuxtLink
+                :to="classroomPath(row.original.id)"
+                :aria-label="'Abrir aula ' + row.original.classroom_label + ', ' + row.original.school_name + ', ' + row.original.grade_label + ', ' + row.original.period_key"
+                class="font-medium text-primary underline-offset-4 hover:underline"
+              >{{ row.original.classroom_label }}</NuxtLink>
+            </template>
+            <template #accepting_requests-cell="{ row }">
+              <UBadge
+                :color="row.original.accepting_requests ? 'success' : 'neutral'"
+                variant="soft"
+              >
+                {{ row.original.accepting_requests ? 'Abierta' : 'Cerrada' }}
+              </UBadge>
+            </template>
+          </UTable>
         </UCard>
       </template>
     </UTabs>

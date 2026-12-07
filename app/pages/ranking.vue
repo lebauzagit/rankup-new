@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
+
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'Ranking oficial | RankUp', titleTemplate: '%s', robots: 'noindex' })
 
@@ -10,6 +12,13 @@ const { data, status, error, refresh } = useFetch('/api/ranking', {
   server: false,
   query: computed(() => selected.value ? { board: selected.value } : {})
 })
+type RankingRow = NonNullable<typeof data.value>['rows'][number]
+const columns: TableColumn<RankingRow>[] = [
+  { accessorKey: 'position', header: 'Posición' },
+  { accessorKey: 'alias', header: 'Alias' },
+  { accessorKey: 'score', header: 'Puntaje / 100', meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } }
+]
+
 const choice = computed({
   get: () => selected.value ?? data.value?.board?.id,
   set: (id: string | undefined) => { selected.value = id }
@@ -105,54 +114,18 @@ async function setParticipation(enrollmentId: string, optedIn: boolean) {
           >
             Todavía no hay resultados que se puedan mostrar.
           </p>
-          <div
+          <UTable
             v-else
-            class="overflow-x-auto"
+            :data="data.rows"
+            :columns="columns"
+            :get-row-id="row => row.alias"
+            caption="Posiciones por alias"
+            :ui="{ th: 'p-2', td: 'p-2 text-default' }"
           >
-            <table class="w-full text-sm">
-              <caption class="sr-only">
-                Posiciones por alias
-              </caption>
-              <thead>
-                <tr class="border-b border-default text-left">
-                  <th
-                    scope="col"
-                    class="p-2"
-                  >
-                    Posición
-                  </th>
-                  <th
-                    scope="col"
-                    class="p-2"
-                  >
-                    Alias
-                  </th>
-                  <th
-                    scope="col"
-                    class="p-2 text-right"
-                  >
-                    Puntaje / 100
-                  </th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-default">
-                <tr
-                  v-for="row in data.rows"
-                  :key="row.alias"
-                >
-                  <td class="p-2">
-                    {{ row.position }}
-                  </td>
-                  <td class="p-2">
-                    {{ row.alias }}
-                  </td>
-                  <td class="p-2 text-right tabular-nums">
-                    {{ number.format(row.score) }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+            <template #score-cell="{ row }">
+              {{ number.format(row.original.score) }}
+            </template>
+          </UTable>
           <p
             v-if="data.rows.length === 100"
             class="text-sm text-muted"

@@ -6,9 +6,9 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 test('classrooms list is a table with a keyboard-reachable link for each record', () => {
   const page = read('../app/pages/classrooms/index.vue')
-  assert.match(page, /<table/)
-  assert.match(page, /@click="openRoom\(\$event, room.id\)"/)
-  assert.match(page, /<NuxtLink\s+:to="classroomPath\(room.id\)"/)
+  assert.match(page, /<UTable/)
+  assert.match(page, /@select="openRoom"/)
+  assert.match(page, /<NuxtLink\s+:to="classroomPath\(row.original.id\)"/)
   assert.doesNotMatch(page, /Guardar asignación|Cerrar matrícula/)
 })
 
@@ -79,7 +79,25 @@ test('classrooms card and table use the navbar gutters without an extra inset', 
   assert.match(page, /content: 'w-full min-w-0 px-4 pb-5 sm:px-6'/)
   assert.match(page, /trigger: '[^']*ps-0/)
   assert.match(page, /<UCard :ui="\{ root: 'ring-inset', body: 'p-0 sm:p-0' \}"/)
-  assert.match(page, /class="overflow-x-auto"\s*>\s*<table class="w-full/)
+  assert.match(page, /<UTable[\s\S]*?class="w-full min-w-0"/)
   assert.match(layout, /root: 'overflow-hidden \[scrollbar-gutter:stable\]'/)
   assert.match(layout, /body: 'p-0 sm:p-0 \[scrollbar-gutter:stable\]'/)
+})
+
+test('RankUp uses Nuxt UI data tables in application views and help examples', () => {
+  for (const path of ['classrooms/index.vue', 'ranking.vue', 'municipal-ranking.vue']) {
+    const page = read('../app/pages/' + path)
+    assert.match(page, /<UTable[\s\S]*?:data="[\w.]+"/, path)
+    assert.doesNotMatch(page, /<(?:table|thead|tbody)\b/i, path)
+  }
+  const classes = read('../app/pages/classrooms/index.vue')
+  assert.match(classes, /navigateTo\(classroomPath\(row.original.id\)\)/)
+  assert.doesNotMatch(classes, /event.defaultPrevented/)
+  assert.match(read('../app/pages/ranking.vue'), /number.format\(row.original.score\)/)
+  assert.match(read('../app/pages/municipal-ranking.vue'), /scoreFormat.format\(row.original.score\)/)
+  for (const name of ['5.administrador.md', '6.ranking.md']) {
+    const doc = read('../content/1.docs/1.getting-started/' + name)
+    assert.match(doc, /^::help-data-table$/m, name)
+    assert.doesNotMatch(doc, /^\|.+\|$/m, name)
+  }
 })

@@ -28,3 +28,12 @@ aprobada sigue visible; no se aceptan solicitudes nuevas.
 `tests/classrooms-rls.sql` en una transacción de prueba. Valida permisos,
 duplicados, cuentas verificadas, alcance del revisor y el ciclo de
 matrícula, sin conservar datos ficticios.
+
+## Columna de revisores
+
+La tabla agrupa los avatares de los profesores guía activos de cada aula.
+Pasa el cursor sobre un avatar para ver el nombre completo. Si no hay foto,
+aparecen las iniciales cuando hay nombre, o un ícono genérico. Se muestran
+hasta cuatro avatares y el grupo indica los restantes. El catálogo puede
+leer esas fotos sin publicar el bucket ni abrir el acceso a fotos de
+alumnos. El filtro y las exportaciones conservan el conteo.

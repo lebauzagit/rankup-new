@@ -29,6 +29,8 @@ try {
     create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     create table storage.objects (bucket_id text, name text);
     alter table storage.objects enable row level security;
+    grant usage on schema storage to authenticated;
+    grant select on storage.objects to authenticated;
   `)
   for (const name of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort()) {
     const migration = await readFile(new URL(name, migrations), 'utf8')

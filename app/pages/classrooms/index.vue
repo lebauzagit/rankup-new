@@ -76,7 +76,7 @@ async function create() {
       grade_label: plan.grade_label,
       period_key: plan.period_key,
       accepting_requests: false,
-      reviewer_count: 0
+      reviewer_count: 0, reviewers: []
     }
     data.value = { ...data.value, classrooms: putClassroomFirst(data.value.classrooms, saved) }
     planKey.value = ''
@@ -176,6 +176,33 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
                 :aria-label="'Abrir aula ' + row.original.classroom_label + ', ' + row.original.school_name + ', ' + row.original.grade_label + ', ' + row.original.period_key"
                 class="font-medium text-primary underline-offset-4 hover:underline"
               >{{ row.original.classroom_label }}</NuxtLink>
+            </template>
+            <template #reviewer_count-cell="{ row }">
+              <UAvatarGroup
+                v-if="row.original.reviewers?.length"
+                as="span"
+                role="group"
+                :aria-label="row.original.reviewers.map(reviewer => reviewer.name || 'Revisor').join(', ')"
+                :max="4"
+                size="sm"
+              >
+                <UAvatar
+                  v-for="reviewer in row.original.reviewers"
+                  :key="reviewer.id"
+                  :src="reviewer.has_avatar ? '/api/catalog/reviewer-avatar/' + reviewer.id : undefined"
+                  :alt="reviewer.name || 'Revisor'"
+                  :title="reviewer.name || 'Revisor'"
+                  :icon="reviewer.name ? undefined : 'i-lucide-user'"
+                />
+              </UAvatarGroup>
+              <span
+                v-else-if="row.original.reviewer_count"
+                class="text-muted"
+              >Avatares no disponibles</span>
+              <span
+                v-else
+                class="text-muted"
+              >Sin revisores</span>
             </template>
             <template #accepting_requests-cell="{ row }">
               <UBadge

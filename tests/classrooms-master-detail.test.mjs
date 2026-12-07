@@ -108,3 +108,14 @@ test('keeps the create action target mounted when navigating between classrooms 
   assert.match(action, /v-show="isClassroomsIndex"/)
   assert.doesNotMatch(action, /v-(?:if|else-if)\b/)
 })
+
+test('the reviewer column renders the Nuxt UI avatar group and a clear empty state', () => {
+  const page = read('../app/pages/classrooms/index.vue')
+  const cell = page.match(/<template #reviewer_count-cell[^>]*>([\s\S]*?)<\/template>/)?.[1] ?? ''
+  assert.match(cell, /<UAvatarGroup/)
+  assert.match(cell, /:max="4"/)
+  assert.match(cell, /v-for="reviewer in row.original.reviewers"/)
+  assert.match(cell, /reviewer.has_avatar \? '\/api\/catalog\/reviewer-avatar\//)
+  assert.match(cell, /:alt="reviewer.name/)
+  assert.match(cell, /Sin revisores/)
+})

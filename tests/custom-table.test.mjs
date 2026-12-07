@@ -42,7 +42,7 @@ test('CustomTable composes Nuxt UI controls and replaces per-view toolbars', () 
   }
   assert.match(custom, /:items-per-page="TABLE_PAGE_SIZE"/)
   assert.match(custom, /seleccionadas/)
-  for (const path of ['../app/pages/classrooms/index.vue', '../app/pages/ranking.vue', '../app/pages/municipal-ranking.vue', '../app/components/content/HelpDataTable.vue']) {
+  for (const path of ['../app/features/classrooms/views/ClassroomsList.vue', '../app/pages/ranking.vue', '../app/pages/municipal-ranking.vue', '../app/components/content/HelpDataTable.vue']) {
     assert.match(read(path), /<CustomTable/, path)
     assert.doesNotMatch(read(path), /<UTable|<RankUpTableToolbar/, path)
   }
@@ -50,7 +50,7 @@ test('CustomTable composes Nuxt UI controls and replaces per-view toolbars', () 
 
 test('column visibility stays in the table and protects the classroom link', () => {
   const custom = readFileSync(new URL('../app/components/CustomTable.vue', import.meta.url), 'utf8')
-  const classrooms = readFileSync(new URL('../app/pages/classrooms/index.vue', import.meta.url), 'utf8')
+  const classrooms = readFileSync(new URL('../app/features/classrooms/views/ClassroomsList.vue', import.meta.url), 'utf8')
   assert.match(custom, /<UPopover\s+v-if="showColumnChooser"/)
   assert.match(custom, /v-model:column-visibility="columnVisibility"/)
   assert.match(custom, /visibleColumnCount\.value <= 1/)

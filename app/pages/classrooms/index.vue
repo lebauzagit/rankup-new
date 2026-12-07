@@ -189,6 +189,7 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
                 <UAvatar
                   v-for="reviewer in row.original.reviewers"
                   :key="reviewer.id"
+                  :as="{ img: 'img' }"
                   :src="reviewer.has_avatar ? '/api/catalog/reviewer-avatar/' + reviewer.id : undefined"
                   :alt="reviewer.name || 'Revisor'"
                   :title="reviewer.name || 'Revisor'"
@@ -206,7 +207,8 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
             </template>
             <template #accepting_requests-cell="{ row }">
               <UBadge
-                :color="row.original.accepting_requests ? 'success' : 'neutral'"
+                :color="row.original.accepting_requests ? 'success' : 'error'"
+                :class="row.original.accepting_requests ? 'text-success' : 'text-error'"
                 variant="soft"
               >
                 {{ row.original.accepting_requests ? 'Abierta' : 'Cerrada' }}

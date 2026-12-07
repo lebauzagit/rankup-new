@@ -119,3 +119,10 @@ test('the reviewer column renders the Nuxt UI avatar group and a clear empty sta
   assert.match(cell, /:alt="reviewer.name/)
   assert.match(cell, /Sin revisores/)
 })
+
+test('open and closed admissions use contrasting semantic badges in list and detail', () => {
+  for (const path of ['index.vue', '[id].vue']) {
+    const page = read('../app/pages/classrooms/' + path)
+    assert.match(page, /<UBadge\s+:color="[^"]+accepting_requests \? 'success' : 'error'"\s+:class="[^"]+accepting_requests \? 'text-success' : 'text-error'"\s+variant="soft"/)
+  }
+})

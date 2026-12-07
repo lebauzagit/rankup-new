@@ -137,7 +137,8 @@ function edit(id: string) {
                 </dt>
                 <dd>
                   <UBadge
-                    :color="room.accepting_requests ? 'success' : 'neutral'"
+                    :color="room.accepting_requests ? 'success' : 'error'"
+                    :class="room.accepting_requests ? 'text-success' : 'text-error'"
                     variant="soft"
                   >
                     {{ room.accepting_requests ? 'Abierta' : 'Cerrada' }}
@@ -211,7 +212,8 @@ function edit(id: string) {
             </template>
             <div class="space-y-4">
               <UBadge
-                :color="room.accepting_requests ? 'success' : 'neutral'"
+                :color="room.accepting_requests ? 'success' : 'error'"
+                :class="room.accepting_requests ? 'text-success' : 'text-error'"
                 variant="soft"
               >
                 {{ room.accepting_requests ? 'Matrícula abierta' : 'Matrícula cerrada' }}

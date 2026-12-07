@@ -2,6 +2,12 @@
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'Aulas y revisores' })
 
+const tabs = [
+  { label: 'Aulas gestionadas', icon: 'i-lucide-list', value: 'gestionadas', slot: 'gestionadas' },
+  { label: 'Crear aula', icon: 'i-lucide-plus', value: 'crear', slot: 'crear' }
+]
+const activeTab = ref('gestionadas')
+
 const { data, error, pending: loading } = await useFetch('/api/catalog/classrooms')
 const options = computed(() => (data.value?.plans ?? []).map(plan => ({
   label: plan.grade_label + ' · ' + plan.period_key,
@@ -59,16 +65,10 @@ function openRoom(event: MouseEvent, id: string) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
-    <header>
-      <h1 class="text-2xl font-semibold">
-        Aulas y revisores
-      </h1>
-      <p class="mt-2 text-muted">
-        Crea un aula a partir de un plan activado, asigna un revisor existente y decide cuándo abrir la matrícula.
-        Abre una fila para gestionar esa aula.
-      </p>
-    </header>
+  <div class="relative w-full min-w-0">
+    <h1 class="sr-only">
+      Aulas y revisores
+    </h1>
     <UAlert
       v-if="error?.statusCode === 403"
       color="warning"
@@ -78,172 +78,195 @@ function openRoom(event: MouseEvent, id: string) {
       v-else-if="error && !data"
       color="error"
       title="No se pudieron cargar las aulas."
+      class="m-4"
     />
     <p
       v-else-if="loading && !data"
+      class="m-4"
       role="status"
     >
       Cargando aulas…
     </p>
-    <template v-else-if="data">
-      <UCard>
-        <template #header>
-          <h2 class="font-semibold">
-            Crear aula
-          </h2>
-        </template>
-        <p
-          v-if="!options.length"
-          class="text-muted"
-        >
-          Primero activa un plan en <NuxtLink
-            to="/catalog"
-            class="text-primary underline"
-          >Planes académicos</NuxtLink>.
-        </p>
-        <form
-          v-else
-          class="grid items-end gap-3 sm:grid-cols-2"
-          @submit.prevent="create"
-        >
-          <UFormField
-            label="Plan activado"
-            required
+    <UTabs
+      v-else-if="data"
+      v-model="activeTab"
+      :items="tabs"
+      variant="link"
+      activation-mode="manual"
+      :unmount-on-hide="false"
+      :ui="{ root: 'gap-[40px]', list: 'sticky top-0 z-10 mb-0 min-h-12 bg-default overflow-x-auto overflow-y-hidden p-0 pb-px', trigger: 'shrink-0 whitespace-nowrap', leadingIcon: 'hidden sm:block', indicator: 'bottom-0', content: 'mx-auto w-full min-w-0 max-w-5xl px-4 pb-5 sm:px-6' }"
+    >
+      <template #gestionadas>
+        <UCard>
+          <template #header>
+            <h2 class="font-semibold">
+              Aulas gestionadas
+            </h2>
+          </template>
+          <div
+            v-if="!data.classrooms.length"
+            class="space-y-3"
           >
-            <USelect
-              v-model="planKey"
-              :items="options"
-              placeholder="Selecciona grado y período"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            label="Escuela"
-            required
-          >
-            <UInput
-              v-model="school"
-              maxlength="160"
-              required
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            label="Nombre del aula"
-            required
-          >
-            <UInput
-              v-model="label"
-              placeholder="Por ejemplo, A"
-              maxlength="60"
-              required
-              class="w-full"
-            />
-          </UFormField>
-          <div>
+            <p class="text-muted">
+              Aún no hay aulas creadas.
+            </p>
             <UButton
-              type="submit"
-              :loading="busy"
-              :disabled="busy || !selected || !school.trim() || !label.trim()"
+              icon="i-lucide-plus"
+              variant="soft"
+              @click="activeTab = 'crear'"
             >
-              Crear aula
+              Crear la primera aula
             </UButton>
           </div>
-        </form>
-      </UCard>
-      <UCard>
-        <template #header>
-          <h2 class="font-semibold">
-            Aulas gestionadas
-          </h2>
-        </template>
-        <p
-          v-if="!data.classrooms.length"
-          class="text-muted"
-        >
-          Aún no hay aulas creadas.
-        </p>
-        <div
-          v-else
-          class="overflow-x-auto"
-        >
-          <table class="min-w-full text-left text-sm">
-            <caption class="sr-only">
-              Aulas gestionadas. Abre un aula para ver sus detalles.
-            </caption>
-            <thead class="border-b border-default text-muted">
-              <tr>
-                <th
-                  scope="col"
-                  class="p-3"
-                >
-                  Aula
-                </th>
-                <th
-                  scope="col"
-                  class="p-3"
-                >
-                  Escuela
-                </th>
-                <th
-                  scope="col"
-                  class="p-3"
-                >
-                  Grado y período
-                </th>
-                <th
-                  scope="col"
-                  class="p-3"
-                >
-                  Revisores
-                </th>
-                <th
-                  scope="col"
-                  class="p-3"
-                >
-                  Matrícula
-                </th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-default">
-              <tr
-                v-for="room in data.classrooms"
-                :key="room.id"
-                class="cursor-pointer hover:bg-elevated/60 focus-within:bg-elevated/60"
-                @click="openRoom($event, room.id)"
-              >
-                <th
-                  scope="row"
-                  class="p-3 font-medium"
-                >
-                  <NuxtLink
-                    :to="classroomPath(room.id)"
-                    :aria-label="'Abrir aula ' + room.classroom_label + ', ' + room.school_name + ', ' + room.grade_label + ', ' + room.period_key"
-                    class="text-primary underline-offset-4 hover:underline"
-                  >{{ room.classroom_label }}</NuxtLink>
-                </th>
-                <td class="p-3">
-                  {{ room.school_name }}
-                </td>
-                <td class="p-3">
-                  {{ room.grade_label }} · {{ room.period_key }}
-                </td>
-                <td class="p-3">
-                  {{ room.reviewer_count }}
-                </td>
-                <td class="p-3">
-                  <UBadge
-                    :color="room.accepting_requests ? 'success' : 'neutral'"
-                    variant="soft"
+          <div
+            v-else
+            class="overflow-x-auto"
+          >
+            <table class="min-w-full text-left text-sm">
+              <caption class="sr-only">
+                Aulas gestionadas. Abre un aula para ver sus detalles.
+              </caption>
+              <thead class="border-b border-default text-muted">
+                <tr>
+                  <th
+                    scope="col"
+                    class="p-3"
                   >
-                    {{ room.accepting_requests ? 'Abierta' : 'Cerrada' }}
-                  </UBadge>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </UCard>
-    </template>
+                    Aula
+                  </th>
+                  <th
+                    scope="col"
+                    class="p-3"
+                  >
+                    Escuela
+                  </th>
+                  <th
+                    scope="col"
+                    class="p-3"
+                  >
+                    Grado y período
+                  </th>
+                  <th
+                    scope="col"
+                    class="p-3"
+                  >
+                    Revisores
+                  </th>
+                  <th
+                    scope="col"
+                    class="p-3"
+                  >
+                    Matrícula
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-default">
+                <tr
+                  v-for="room in data.classrooms"
+                  :key="room.id"
+                  class="cursor-pointer hover:bg-elevated/60 focus-within:bg-elevated/60"
+                  @click="openRoom($event, room.id)"
+                >
+                  <th
+                    scope="row"
+                    class="p-3 font-medium"
+                  >
+                    <NuxtLink
+                      :to="classroomPath(room.id)"
+                      :aria-label="'Abrir aula ' + room.classroom_label + ', ' + room.school_name + ', ' + room.grade_label + ', ' + room.period_key"
+                      class="text-primary underline-offset-4 hover:underline"
+                    >{{ room.classroom_label }}</NuxtLink>
+                  </th>
+                  <td class="p-3">
+                    {{ room.school_name }}
+                  </td>
+                  <td class="p-3">
+                    {{ room.grade_label }} · {{ room.period_key }}
+                  </td>
+                  <td class="p-3">
+                    {{ room.reviewer_count }}
+                  </td>
+                  <td class="p-3">
+                    <UBadge
+                      :color="room.accepting_requests ? 'success' : 'neutral'"
+                      variant="soft"
+                    >
+                      {{ room.accepting_requests ? 'Abierta' : 'Cerrada' }}
+                    </UBadge>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </UCard>
+      </template>
+      <template #crear>
+        <UCard>
+          <template #header>
+            <h2 class="font-semibold">
+              Crear aula
+            </h2>
+          </template>
+          <p
+            v-if="!options.length"
+            class="text-muted"
+          >
+            Primero activa un plan en <NuxtLink
+              to="/catalog"
+              class="text-primary underline"
+            >Planes académicos</NuxtLink>.
+          </p>
+          <form
+            v-else
+            class="grid items-end gap-3 sm:grid-cols-2"
+            @submit.prevent="create"
+          >
+            <UFormField
+              label="Plan activado"
+              required
+            >
+              <USelect
+                v-model="planKey"
+                :items="options"
+                placeholder="Selecciona grado y período"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              label="Escuela"
+              required
+            >
+              <UInput
+                v-model="school"
+                maxlength="160"
+                required
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              label="Nombre del aula"
+              required
+            >
+              <UInput
+                v-model="label"
+                placeholder="Por ejemplo, A"
+                maxlength="60"
+                required
+                class="w-full"
+              />
+            </UFormField>
+            <div>
+              <UButton
+                type="submit"
+                :loading="busy"
+                :disabled="busy || !selected || !school.trim() || !label.trim()"
+              >
+                Crear aula
+              </UButton>
+            </div>
+          </form>
+        </UCard>
+      </template>
+    </UTabs>
   </div>
 </template>

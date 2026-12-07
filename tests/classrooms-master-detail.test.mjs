@@ -39,3 +39,25 @@ test('keeps classroom summary, reviewer assignment and admissions in separate ta
   assert.match(admissions, /activeTab = 'revisores'/)
   assert.doesNotMatch(admissions, /Guardar asignación/)
 })
+
+test('classrooms index opens on managed classrooms and keeps the create form in a separate profile-style tab', () => {
+  const page = read('../app/pages/classrooms/index.vue')
+  const layout = read('../app/layouts/dashboard.vue')
+  assert.match(page, /ref\('gestionadas'\)/)
+  assert.match(page, /value: 'gestionadas', slot: 'gestionadas'/)
+  assert.match(page, /value: 'crear', slot: 'crear'/)
+  const tabs = page.match(/<UTabs\b([\s\S]*?)>/)?.[1] ?? ''
+  assert.match(tabs, /v-else-if="data"/)
+  assert.match(tabs, /variant="link"/)
+  assert.match(tabs, /activation-mode="manual"/)
+  assert.match(tabs, /:unmount-on-hide="false"/)
+  assert.match(tabs, /list: 'sticky top-0.*min-h-12/)
+  const managed = page.match(/<template #gestionadas>([\s\S]*?)<template #crear>/)?.[1] ?? ''
+  const create = page.match(/<template #crear>([\s\S]*?)<\/UTabs>/)?.[1] ?? ''
+  assert.match(managed, /<table/)
+  assert.doesNotMatch(managed, /@submit/)
+  assert.match(create, /@submit.prevent="create"/)
+  assert.doesNotMatch(create, /<table/)
+  assert.match(page, /await navigateTo\(classroomPath\(result.id\)\)/)
+  assert.match(layout, /\['\/account', '\/classrooms'\]\.includes\(route.path\)/)
+})

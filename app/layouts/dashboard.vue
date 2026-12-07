@@ -162,7 +162,7 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
 
     <UDashboardPanel
       id="rankup-private-panel"
-      :ui="route.path === '/account' ? { body: 'pt-0 sm:p-0' } : undefined"
+      :ui="['/account', '/classrooms'].includes(route.path) ? { body: 'pt-0 sm:p-0' } : undefined"
     >
       <template #header>
         <UDashboardNavbar :title="title">

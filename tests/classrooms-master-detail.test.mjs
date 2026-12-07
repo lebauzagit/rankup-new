@@ -101,3 +101,10 @@ test('RankUp uses Nuxt UI data tables in application views and help examples', (
     assert.doesNotMatch(doc, /^\|.+\|$/m, name)
   }
 })
+
+test('keeps the create action target mounted when navigating between classrooms and detail', () => {
+  const layout = read('../app/layouts/dashboard.vue')
+  const action = layout.match(/<div[^>]+id="rankup-classrooms-actions"[^>]*>/)?.[0] ?? ''
+  assert.match(action, /v-show="isClassroomsIndex"/)
+  assert.doesNotMatch(action, /v-(?:if|else-if)\b/)
+})

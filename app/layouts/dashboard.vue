@@ -178,7 +178,7 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
           </template>
           <template #right>
             <div
-              v-if="isClassroomsIndex"
+              v-show="isClassroomsIndex"
               id="rankup-classrooms-actions"
             />
           </template>

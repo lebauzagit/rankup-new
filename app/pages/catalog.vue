@@ -29,7 +29,7 @@ const incomplete = computed(() => {
   if (!form.value.subjects.length) items.push('Añade al menos una asignatura.')
   for (const row of form.value.subjects) {
     form.value.months.forEach((label, i) => {
-      if ((row.systematics[i] ?? 0) < 2) items.push(row.label + ', ' + label + ': mínimo dos sistemáticas.')
+      if ((row.systematics[i] ?? 0) !== 1) items.push(row.label + ', ' + label + ': debe haber exactamente una sistemática.')
     })
     if (!row.partials) items.push(row.label + ': hace falta al menos un control parcial.')
     if (!row.final) items.push(row.label + ': falta la prueba final.')
@@ -64,7 +64,7 @@ function addMonth() {
     return
   }
   form.value.months.push(month.value)
-  for (const row of form.value.subjects) row.systematics.push(0)
+  for (const row of form.value.subjects) row.systematics.push(1)
   month.value = ''
 }
 
@@ -75,7 +75,7 @@ function addSubject() {
     toast.add({ title: 'Esa asignatura ya está en el plan.', color: 'error' })
     return
   }
-  form.value.subjects.push({ label: name, systematics: form.value.months.map(() => 0), partials: 0, final: false })
+  form.value.subjects.push({ label: name, systematics: form.value.months.map(() => 1), partials: 0, final: false })
   subject.value = ''
 }
 
@@ -331,7 +331,7 @@ async function submit(action: 'save' | 'activate') {
                 >
                   <USelect
                     v-model="row.systematics[i]"
-                    :items="[0, 1, 2, 3, 4, 5, 6, 7, 8]"
+                    :items="activated ? [row.systematics[i] ?? 0] : [0, 1]"
                     :aria-label="row.label + ': sistemáticas ' + label"
                     class="min-w-28"
                   />

@@ -4,13 +4,12 @@
 
 | Componente | Evaluaciones previstas | Puntos finales |
 |---|---|---|
-| Sistemáticas | Dos como mínimo por cada mes académico de la asignatura; cada una sobre 20 | Promedio de todas las sistemáticas, hasta 20 |
+| Sistemáticas | Una por mes y asignatura en planes nuevos; cada una sobre 20 | Promedio de todas las sistemáticas, hasta 20 |
 | Trabajos de control parcial | Uno o dos por semestre; cada uno sobre 100 | Promedio de los previstos multiplicado por 0,3, hasta 30 |
 | Prueba final | Exactamente una por asignatura y semestre; sobre 100 | Nota multiplicada por 0,5, hasta 50 |
 
 Los meses académicos son los que declara el plan, no todos los meses del
-calendario ni una fecha inferida del código de período. Si se planifican tres
-sistemáticas en un mes, cuentan las tres. Se promedian las evaluaciones, no los
+calendario ni una fecha inferida del código de período. En un plan ya activado se mantienen sus requisitos y cuentan todas las sistemáticas registradas en su catálogo. Se promedian las evaluaciones, no los
 promedios mensuales. El administrador debe registrar todas las previstas.
 
 Ejemplo: sistemáticas 17 y 19; parciales 80 y 90; final 92.

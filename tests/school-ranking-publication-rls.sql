@@ -11,7 +11,7 @@ declare
  p text := 'publication-qa';
  a uuid; b uuid; other uuid; board uuid; got jsonb;
 begin
- perform public.rankup_catalog_manage('save','9',p,'{"months":["2027-02"],"subjects":[{"label":"Historia","systematics":[2],"partials":1,"final":true}]}',0);
+ perform public.rankup_catalog_manage('save','9',p,'{"months":["2027-02"],"subjects":[{"label":"Historia","systematics":[1],"partials":1,"final":true}]}',0);
  perform public.rankup_catalog_manage('activate','9',p,null,1);
  a := (public.rankup_manage_classrooms('create','9',p,'Escuela QA','A')->>'id')::uuid;
  b := (public.rankup_manage_classrooms('create','9',p,'Escuela QA','B')->>'id')::uuid;

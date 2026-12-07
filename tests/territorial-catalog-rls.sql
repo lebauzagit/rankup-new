@@ -26,7 +26,7 @@ declare
   v jsonb; p text := 'territory-qa';
   fields jsonb := '{"country":"cu","regionCode":"p1","region":"Provincia A","municipalityCode":"m1","name":"Municipio de prueba","source":"Registro ficticio QA"}';
 begin
-  perform public.rankup_catalog_manage('save','9',p,'{"months":["2027-02"],"subjects":[{"label":"Historia","systematics":[2],"partials":1,"final":true}]}',0);
+  perform public.rankup_catalog_manage('save','9',p,'{"months":["2027-02"],"subjects":[{"label":"Historia","systematics":[1],"partials":1,"final":true}]}',0);
   perform public.rankup_catalog_manage('activate','9',p,null,1);
   room := (public.rankup_manage_classrooms('create','9',p,'Escuela Prueba','A')->>'id')::uuid;
   a := (public.rankup_manage_territorial_catalog('municipality',fields)->>'id')::uuid;

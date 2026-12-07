@@ -129,13 +129,10 @@ async function changePassword() {
       class="pointer-events-none absolute inset-s-0 top-0 size-px"
       aria-hidden="true"
     />
-    <UTabs
+    <CustomTabs
       :model-value="activeTab"
       :items="tabs"
-      variant="link"
-      activation-mode="manual"
-      :unmount-on-hide="false"
-      :ui="{ root: 'gap-[40px]', list: 'sticky top-0 z-10 mb-0 min-h-12 bg-default overflow-x-auto overflow-y-hidden p-0 pb-px', trigger: 'shrink-0 whitespace-nowrap', leadingIcon: 'hidden sm:block', indicator: 'bottom-0', content: 'mx-auto w-full max-w-2xl' }"
+      :ui="{ list: 'p-0 pb-px', leadingIcon: 'hidden sm:block', content: 'mx-auto w-full max-w-2xl' }"
       @update:model-value="selectTab"
     >
       <template #perfil>
@@ -301,6 +298,6 @@ async function changePassword() {
           </p>
         </UCard>
       </template>
-    </UTabs>
+    </CustomTabs>
   </div>
 </template>

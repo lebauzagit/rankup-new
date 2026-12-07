@@ -7,6 +7,14 @@ insert into rankup_ranking_internal.catalog_admins values ('979f1f7b-ed97-4de4-b
 insert into public.rankup_classrooms(id,school_name,grade_label,classroom_label,period_key)
   values ('979f1f7b-ed97-4de4-b337-4a7a368e0005','Anterior','11','A','classrooms-old-qa');
 
+update auth.users set raw_user_meta_data = '{"full_name":"Ana Prado"}'
+  where id = '979f1f7b-ed97-4de4-b337-4a7a368e0002';
+insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
+  values ('979f1f7b-ed97-4de4-b337-4a7a368e0006','reviewer-two@example.test',now(),'{"display_name":"Luis Vera"}');
+insert into storage.objects(bucket_id,name) values
+  ('rankup-avatars','979f1f7b-ed97-4de4-b337-4a7a368e0002/avatar'),
+  ('rankup-avatars','979f1f7b-ed97-4de4-b337-4a7a368e0003/avatar');
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','979f1f7b-ed97-4de4-b337-4a7a368e0001',true);
 do $test$
@@ -53,6 +61,17 @@ begin
   if not exists (select 1 from jsonb_array_elements(public.rankup_manage_classrooms('list')->'classrooms') x
     where x->>'id'=a::text and (x->>'reviewer_count')::int=1 and (x->>'accepting_requests')::boolean)
     then raise exception 'List did not show assigned reviewer and open admissions'; end if;
+  perform public.rankup_manage_classrooms('assign',p_classroom=>a,p_reviewer_email=>'reviewer-two@example.test');
+  if not exists (select 1 from jsonb_array_elements(public.rankup_manage_classrooms('list')->'classrooms') x
+    where x->>'id'=a::text and (x->>'reviewer_count')::int=2 and
+      x->'reviewers' = '[{"id":"979f1f7b-ed97-4de4-b337-4a7a368e0002","name":"Ana Prado","has_avatar":true},{"id":"979f1f7b-ed97-4de4-b337-4a7a368e0006","name":"Luis Vera","has_avatar":false}]'::jsonb)
+    then raise exception 'List did not return both reviewer names with correct avatar availability'; end if;
+  if not exists (select 1 from jsonb_array_elements(public.rankup_manage_classrooms('list')->'classrooms') x
+    where x->>'id'=b::text and x->'reviewers'='[]'::jsonb)
+    then raise exception 'List did not return an empty reviewer group'; end if;
+  if not exists(select 1 from storage.objects where name='979f1f7b-ed97-4de4-b337-4a7a368e0002/avatar')
+    or exists(select 1 from storage.objects where name='979f1f7b-ed97-4de4-b337-4a7a368e0003/avatar')
+    then raise exception 'Catalog avatar access was not limited to managed reviewers'; end if;
 end $test$;
 
 select set_config('request.jwt.claim.sub','979f1f7b-ed97-4de4-b337-4a7a368e0003',true);
@@ -62,6 +81,8 @@ declare
   b uuid := current_setting('rankup.test.room_b')::uuid;
   entry uuid;
 begin
+  if exists(select 1 from storage.objects where name='979f1f7b-ed97-4de4-b337-4a7a368e0002/avatar')
+    then raise exception 'Student accessed another account avatar'; end if;
   begin
     perform public.rankup_manage_classrooms('list');
     raise exception 'Student accessed administrative list';

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
+import type { TableExportColumn, TableFilter } from '../../shared/utils/table-tools'
+
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 
 const { data: catalog, status, error, refresh } = useLazyFetch('/api/catalog/territory', { server: false })
@@ -9,6 +12,24 @@ const toast = useToast()
 const loading = ref(false)
 let request = 0
 const scoreFormat = new Intl.NumberFormat('es', { maximumFractionDigits: 2 })
+
+type StandingRow = NonNullable<typeof result.value>['standings'][number]
+const filters: TableFilter<StandingRow>[] = [
+  { id: 'alias', label: 'Alias', kind: 'text', values: row => [row.alias] },
+  { id: 'position', label: 'Posición', kind: 'choice', value: row => String(row.position) },
+  { id: 'score', label: 'Puntaje', kind: 'text', values: row => [row.score, scoreFormat.format(row.score)] }
+]
+const exportColumns: TableExportColumn<StandingRow>[] = [
+  { header: 'Posición', value: row => row.position },
+  { header: 'Alias', value: row => row.alias },
+  { header: 'Puntaje / 100', value: row => row.score }
+]
+
+const columns: TableColumn<StandingRow>[] = [
+  { accessorKey: 'position', header: 'Puesto' },
+  { accessorKey: 'alias', header: 'Alias' },
+  { accessorKey: 'score', header: 'Puntuación', meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } }
+]
 
 const plans = computed(() => {
   const schoolIds = new Set(catalog.value?.schools.filter(school => school.municipality_id === municipality.value).map(school => school.id))
@@ -157,49 +178,22 @@ async function preview() {
       </p>
       <div
         v-else
-        class="overflow-x-auto"
+        class="space-y-3"
       >
-        <table class="w-full text-left text-sm">
-          <thead>
-            <tr class="border-b border-default">
-              <th
-                scope="col"
-                class="py-2 pr-4"
-              >
-                Puesto
-              </th>
-              <th
-                scope="col"
-                class="py-2 pr-4"
-              >
-                Alias
-              </th>
-              <th
-                scope="col"
-                class="py-2 text-right"
-              >
-                Puntuación
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="(row, index) in result.standings"
-              :key="index"
-              class="border-b border-default last:border-0"
-            >
-              <td class="py-2 pr-4">
-                {{ row.position }}
-              </td>
-              <td class="py-2 pr-4">
-                {{ row.alias }}
-              </td>
-              <td class="py-2 text-right">
-                {{ scoreFormat.format(row.score) }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <CustomTable
+          :data="result.standings"
+          :columns="columns"
+          :row-label="row => row.alias"
+          :filters="filters"
+          :export-columns="exportColumns"
+          caption="Posiciones de la vista previa municipal"
+          file-name="rankup-vista-previa-municipal"
+          :ui="{ th: 'p-2', td: 'p-2 text-default' }"
+        >
+          <template #score-cell="{ row }">
+            {{ scoreFormat.format(row.original.score) }}
+          </template>
+        </CustomTable>
         <p
           v-if="result.eligible > result.standings.length"
           class="mt-3 text-sm text-muted"

@@ -1,0 +1,65 @@
+<script setup lang="ts" generic="T extends TabsItem">
+import type { TabsItem, TabsProps } from '@nuxt/ui'
+import type { VNode } from 'vue'
+
+const props = withDefaults(defineProps<{
+  items: T[]
+  modelValue?: string | number
+  defaultValue?: string | number
+  inline?: boolean
+  unmountOnHide?: boolean
+  ui?: TabsProps<T>['ui']
+}>(), { unmountOnHide: false })
+
+const emit = defineEmits<{
+  'update:modelValue': [value: string | number]
+}>()
+
+const slots = defineSlots<{
+  actions?: () => VNode[]
+} & Partial<Record<string, (scope: { item: T, index: number }) => VNode[]>>>()
+
+const panels = computed(() => props.items.map(item => ({ ...item, slot: undefined })))
+const tabsUi = computed<TabsProps<T>['ui']>(() => ({
+  ...props.ui,
+  root: ['min-w-0', props.inline ? 'gap-0' : 'gap-[40px]', props.ui?.root].filter(Boolean).join(' '),
+  list: [
+    'min-w-0 items-center overflow-x-auto overflow-y-hidden',
+    !props.inline && 'sticky top-0 z-10 mb-0 min-h-12 bg-default pb-px',
+    props.ui?.list
+  ].filter(Boolean).join(' '),
+  trigger: ['shrink-0 whitespace-nowrap', props.ui?.trigger].filter(Boolean).join(' '),
+  indicator: [!props.inline && 'bottom-0', props.ui?.indicator].filter(Boolean).join(' ')
+}))
+</script>
+
+<template>
+  <UTabs
+    :items="panels"
+    :model-value="modelValue"
+    :default-value="defaultValue"
+    :unmount-on-hide="unmountOnHide"
+    :ui="tabsUi"
+    activation-mode="manual"
+    variant="link"
+    @update:model-value="emit('update:modelValue', $event)"
+  >
+    <template
+      v-if="slots.actions"
+      #list-trailing
+    >
+      <div class="ms-auto flex shrink-0 items-center ps-2">
+        <slot name="actions" />
+      </div>
+    </template>
+    <template #content="{ item, index }">
+      <slot
+        :name="items[index]?.slot ?? 'content'"
+        :item="items[index] ?? item"
+        :index="index"
+      >
+        {{ item.content }}
+      </slot>
+    </template>
+  </UTabs>
+</template>

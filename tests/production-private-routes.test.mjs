@@ -15,7 +15,8 @@ test('authenticated pages are neither prerendered nor cached', () => {
   assert.ok(protectedPages.length > 0)
   for (const file of protectedPages) {
     const route = ('/' + file.replace(/\.vue$/, '')).replace(/\/index$/, '') || '/'
-    const rule = rules.get(route) ?? ''
+    const singleSegmentRule = route.replace(/\[[^/\]]+\]/g, '*')
+    const rule = rules.get(route) ?? rules.get(singleSegmentRule) ?? ''
     assert.match(rule, /\bprerender:\s*false\b/, route + ' must not be prerendered')
     assert.match(rule, /'cache-control':\s*'private, no-store'/, route + ' must not be cached')
   }

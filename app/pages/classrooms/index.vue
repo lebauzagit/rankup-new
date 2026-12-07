@@ -14,7 +14,31 @@ const createOpen = ref(false)
 const { data, error, pending: loading } = await useFetch('/api/catalog/classrooms')
 
 type ClassroomRow = NonNullable<typeof data.value>['classrooms'][number]
+const admissionFilter = ref<'all' | 'open' | 'closed'>('all')
+const admissionOptions = [
+  { label: 'Toda matrícula', value: 'all' },
+  { label: 'Matrícula abierta', value: 'open' },
+  { label: 'Matrícula cerrada', value: 'closed' }
+]
+const { query, visibleRows, selectedCount, selectionColumn, clearSelection, downloadCsv } = useRankUpTable({
+  rows: () => data.value?.classrooms ?? [],
+  rowKey: room => room.id,
+  rowLabel: room => room.classroom_label + ', ' + room.school_name + ', ' + room.grade_label + ', ' + room.period_key,
+  searchCells: room => [room.classroom_label, room.school_name, room.grade_label, room.period_key],
+  matches: room => admissionFilter.value === 'all' || room.accepting_requests === (admissionFilter.value === 'open'),
+  exportColumns: [
+    { header: 'Aula', value: room => room.classroom_label },
+    { header: 'Escuela', value: room => room.school_name },
+    { header: 'Grado', value: room => room.grade_label },
+    { header: 'Período', value: room => room.period_key },
+    { header: 'Revisores', value: room => room.reviewer_count },
+    { header: 'Matrícula', value: room => room.accepting_requests ? 'Abierta' : 'Cerrada' }
+  ],
+  fileName: 'rankup-aulas'
+})
+
 const columns: TableColumn<ClassroomRow>[] = [
+  selectionColumn,
   { accessorKey: 'classroom_label', header: 'Aula' },
   { accessorKey: 'school_name', header: 'Escuela' },
   { id: 'plan', accessorFn: room => room.grade_label + ' · ' + room.period_key, header: 'Grado y período' },
@@ -137,6 +161,23 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
               Aulas gestionadas
             </h2>
           </template>
+          <RankUpTableToolbar
+            v-model="query"
+            search-label="Buscar por aula, escuela o grado"
+            :selected-count="selectedCount"
+            :visible-count="visibleRows.length"
+            class="px-4 py-3 sm:px-6"
+            @clear-selection="clearSelection"
+            @export-csv="downloadCsv"
+          >
+            <template #filters>
+              <USelect
+                v-model="admissionFilter"
+                :items="admissionOptions"
+                aria-label="Filtrar por estado de matrícula"
+              />
+            </template>
+          </RankUpTableToolbar>
           <p
             v-if="!data.classrooms.length"
             class="p-4 text-muted sm:px-6"
@@ -145,7 +186,8 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
           </p>
           <UTable
             v-else
-            :data="data.classrooms"
+            :data="visibleRows"
+            empty="No hay aulas que coincidan con los filtros."
             :columns="columns"
             :get-row-id="room => room.id"
             caption="Aulas gestionadas. Abre un aula para ver sus detalles."

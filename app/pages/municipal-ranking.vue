@@ -12,8 +12,23 @@ const loading = ref(false)
 let request = 0
 const scoreFormat = new Intl.NumberFormat('es', { maximumFractionDigits: 2 })
 
-type StandingRow = NonNullable<typeof result.value>['standings'][number]
+type StandingRow = NonNullable<typeof result.value>['standings'][number] & { key: string }
+const standingRows = computed<StandingRow[]>(() => (result.value?.standings ?? []).map((row, index) => ({ ...row, key: String(index) })))
+const { query, visibleRows, selectedCount, selectionColumn, clearSelection, downloadCsv } = useRankUpTable<StandingRow>({
+  rows: () => standingRows.value,
+  rowKey: row => row.key,
+  rowLabel: row => row.alias + ', posición ' + row.position,
+  searchCells: row => [row.position, row.alias, row.score, scoreFormat.format(row.score)],
+  exportColumns: [
+    { header: 'Posición', value: row => row.position },
+    { header: 'Alias', value: row => row.alias },
+    { header: 'Puntaje / 100', value: row => row.score }
+  ],
+  fileName: 'rankup-vista-previa-municipal'
+})
+
 const columns: TableColumn<StandingRow>[] = [
+  selectionColumn,
   { accessorKey: 'position', header: 'Puesto' },
   { accessorKey: 'alias', header: 'Alias' },
   { accessorKey: 'score', header: 'Puntuación', meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } }
@@ -166,9 +181,20 @@ async function preview() {
       </p>
       <div
         v-else
+        class="space-y-3"
       >
+        <RankUpTableToolbar
+          v-model="query"
+          search-label="Buscar por alias, posición o puntaje"
+          :selected-count="selectedCount"
+          :visible-count="visibleRows.length"
+          @clear-selection="clearSelection"
+          @export-csv="downloadCsv"
+        />
         <UTable
-          :data="result.standings"
+          :data="visibleRows"
+          :get-row-id="row => row.key"
+          empty="No hay resultados que coincidan con la búsqueda."
           :columns="columns"
           caption="Posiciones de la vista previa municipal"
           :ui="{ th: 'p-2', td: 'p-2 text-default' }"

@@ -13,7 +13,23 @@ const { data, status, error, refresh } = useFetch('/api/ranking', {
   query: computed(() => selected.value ? { board: selected.value } : {})
 })
 type RankingRow = NonNullable<typeof data.value>['rows'][number]
+const { query, visibleRows, selectedCount, selectionColumn, clearSelection, downloadCsv } = useRankUpTable<RankingRow>({
+  rows: () => data.value?.rows ?? [],
+  rowKey: row => row.alias,
+  rowLabel: row => row.alias + ', posición ' + row.position,
+  searchCells: row => [row.position, row.alias, row.score, number.format(row.score)],
+  exportColumns: [
+    { header: 'Posición', value: row => row.position },
+    { header: 'Alias', value: row => row.alias },
+    { header: 'Puntaje / 100', value: row => row.score }
+  ],
+  fileName: 'rankup-ranking-escolar'
+})
+
+watch([selected, () => data.value?.board?.id], clearSelection)
+
 const columns: TableColumn<RankingRow>[] = [
+  selectionColumn,
   { accessorKey: 'position', header: 'Posición' },
   { accessorKey: 'alias', header: 'Alias' },
   { accessorKey: 'score', header: 'Puntaje / 100', meta: { class: { th: 'text-end', td: 'text-end tabular-nums' } } }
@@ -114,18 +130,28 @@ async function setParticipation(enrollmentId: string, optedIn: boolean) {
           >
             Todavía no hay resultados que se puedan mostrar.
           </p>
-          <UTable
-            v-else
-            :data="data.rows"
-            :columns="columns"
-            :get-row-id="row => row.alias"
-            caption="Posiciones por alias"
-            :ui="{ th: 'p-2', td: 'p-2 text-default' }"
-          >
-            <template #score-cell="{ row }">
-              {{ number.format(row.original.score) }}
-            </template>
-          </UTable>
+          <template v-else>
+            <RankUpTableToolbar
+              v-model="query"
+              search-label="Buscar por alias, posición o puntaje"
+              :selected-count="selectedCount"
+              :visible-count="visibleRows.length"
+              @clear-selection="clearSelection"
+              @export-csv="downloadCsv"
+            />
+            <UTable
+              :data="visibleRows"
+              empty="No hay resultados que coincidan con la búsqueda."
+              :columns="columns"
+              :get-row-id="row => row.alias"
+              caption="Posiciones por alias"
+              :ui="{ th: 'p-2', td: 'p-2 text-default' }"
+            >
+              <template #score-cell="{ row }">
+                {{ number.format(row.original.score) }}
+              </template>
+            </UTable>
+          </template>
           <p
             v-if="data.rows.length === 100"
             class="text-sm text-muted"

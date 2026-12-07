@@ -21,3 +21,21 @@ test('classroom detail retains existing management operations behind auth', () =
   assert.match(detail, /No encontramos esa aula/)
   assert.match(detail, /to="\/classrooms"/)
 })
+
+test('keeps classroom summary, reviewer assignment and admissions in separate tabs', () => {
+  const detail = read('../app/pages/classrooms/[id].vue')
+  assert.match(detail, /<UTabs/)
+  assert.match(detail, /ref\('resumen'\)/)
+  assert.match(detail, /:unmount-on-hide="false"/)
+  const summary = detail.match(/<template #resumen>([\s\S]*?)<\/template>\s*<template #revisores>/)?.[1] ?? ''
+  const reviewers = detail.match(/<template #revisores>([\s\S]*?)<\/template>\s*<template #matricula>/)?.[1] ?? ''
+  const admissions = detail.match(/<template #matricula>([\s\S]*?)<\/template>\s*<\/UTabs>/)?.[1] ?? ''
+  assert.match(summary, /room\.grade_label/)
+  assert.doesNotMatch(summary, /@submit|action:|<UButton/)
+  assert.match(reviewers, /Guardar asignación/)
+  assert.doesNotMatch(reviewers, /action: 'admissions'/)
+  assert.match(admissions, /action: 'admissions'/)
+  assert.match(admissions, /!room\.accepting_requests && !room\.reviewer_count/)
+  assert.match(admissions, /activeTab = 'revisores'/)
+  assert.doesNotMatch(admissions, /Guardar asignación/)
+})

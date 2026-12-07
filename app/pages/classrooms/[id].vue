@@ -5,6 +5,12 @@ useSeoMeta({ title: 'Detalle del aula' })
 const { data, error, pending: loading, refresh } = await useFetch('/api/catalog/classrooms')
 const route = useRoute()
 const room = computed(() => data.value?.classrooms.find(item => item.id === route.params.id))
+const activeTab = ref('resumen')
+const tabs = [
+  { label: 'Resumen', value: 'resumen', slot: 'resumen', icon: 'i-lucide-layout-list' },
+  { label: 'Revisores', value: 'revisores', slot: 'revisores', icon: 'i-lucide-users-round' },
+  { label: 'Matrícula', value: 'matricula', slot: 'matricula', icon: 'i-lucide-clipboard-list' }
+]
 const editing = ref('')
 const reviewer = ref('')
 const toast = useToast()
@@ -91,85 +97,157 @@ function edit(id: string) {
           Aula {{ room.classroom_label }}
         </h1>
       </header>
-      <UCard>
-        <template #header>
-          <h2 class="font-semibold">
-            Datos y gestión del aula
-          </h2>
+      <UTabs
+        v-model="activeTab"
+        :items="tabs"
+        variant="link"
+        activation-mode="manual"
+        :unmount-on-hide="false"
+        :ui="{ root: 'gap-5', list: 'sticky top-0 z-10 overflow-x-auto overflow-y-hidden bg-default', trigger: 'shrink-0 whitespace-nowrap', leadingIcon: 'hidden sm:block' }"
+      >
+        <template #resumen>
+          <UCard>
+            <template #header>
+              <h2 class="font-semibold">
+                Datos del aula
+              </h2>
+            </template>
+            <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div>
+                <dt class="text-sm text-muted">
+                  Grado
+                </dt>
+                <dd>{{ room.grade_label }}</dd>
+              </div>
+              <div>
+                <dt class="text-sm text-muted">
+                  Período
+                </dt>
+                <dd>{{ room.period_key }}</dd>
+              </div>
+              <div>
+                <dt class="text-sm text-muted">
+                  Revisores activos
+                </dt>
+                <dd>{{ room.reviewer_count }}</dd>
+              </div>
+              <div>
+                <dt class="text-sm text-muted">
+                  Matrícula
+                </dt>
+                <dd>
+                  <UBadge
+                    :color="room.accepting_requests ? 'success' : 'neutral'"
+                    variant="soft"
+                  >
+                    {{ room.accepting_requests ? 'Abierta' : 'Cerrada' }}
+                  </UBadge>
+                </dd>
+              </div>
+            </dl>
+          </UCard>
         </template>
-        <div class="space-y-4">
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
+        <template #revisores>
+          <UCard>
+            <template #header>
+              <h2 class="font-semibold">
+                Revisores del aula
+              </h2>
+            </template>
+            <div class="space-y-4">
               <p class="text-sm text-muted">
-                {{ room.grade_label }} · {{ room.period_key }} ·
                 {{ room.reviewer_count }} {{ room.reviewer_count === 1 ? 'revisor activo' : 'revisores activos' }}
               </p>
+              <UButton
+                v-if="editing !== room.id"
+                :disabled="busy"
+                variant="outline"
+                @click="edit(room.id)"
+              >
+                Asignar revisor
+              </UButton>
+              <form
+                v-else
+                class="flex flex-wrap items-end gap-2"
+                @submit.prevent="submit({ action: 'assign', classroomId: room.id, email: reviewer.trim() })"
+              >
+                <UFormField
+                  label="Correo de una cuenta existente"
+                  required
+                >
+                  <UInput
+                    v-model="reviewer"
+                    type="email"
+                    maxlength="254"
+                    required
+                  />
+                </UFormField>
+                <UButton
+                  type="submit"
+                  :loading="busy"
+                  :disabled="busy || !reviewer.trim()"
+                >
+                  Guardar asignación
+                </UButton>
+                <UButton
+                  type="button"
+                  :disabled="busy"
+                  color="neutral"
+                  variant="ghost"
+                  @click="editing = ''"
+                >
+                  Cancelar
+                </UButton>
+              </form>
             </div>
-            <UBadge
-              :color="room.accepting_requests ? 'success' : 'neutral'"
-              variant="soft"
-            >
-              {{ room.accepting_requests ? 'Matrícula abierta' : 'Matrícula cerrada' }}
-            </UBadge>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <UButton
-              :disabled="busy"
-              variant="outline"
-              @click="edit(room.id)"
-            >
-              Asignar revisor
-            </UButton>
-            <UButton
-              :disabled="busy || (!room.accepting_requests && !room.reviewer_count)"
-              color="neutral"
-              variant="outline"
-              @click="submit({ action: 'admissions', classroomId: room.id, open: !room.accepting_requests })"
-            >
-              {{ room.accepting_requests ? 'Cerrar matrícula' : 'Abrir matrícula' }}
-            </UButton>
-          </div>
-          <p
-            v-if="!room.accepting_requests && !room.reviewer_count"
-            class="text-sm text-muted"
-          >
-            Asigna al menos un revisor activo para abrir la matrícula.
-          </p>
-          <form
-            v-if="editing === room.id"
-            class="flex flex-wrap items-end gap-2"
-            @submit.prevent="submit({ action: 'assign', classroomId: room.id, email: reviewer.trim() })"
-          >
-            <UFormField
-              label="Correo de una cuenta existente"
-              required
-            >
-              <UInput
-                v-model="reviewer"
-                type="email"
-                maxlength="254"
-                required
-              />
-            </UFormField>
-            <UButton
-              type="submit"
-              :loading="busy"
-              :disabled="busy || !reviewer.trim()"
-            >
-              Guardar asignación
-            </UButton>
-            <UButton
-              type="button"
-              :disabled="busy"
-              color="neutral"
-              variant="ghost"
-              @click="editing = ''"
-            >
-              Cancelar
-            </UButton>
-          </form>
-        </div>
-      </UCard>
+          </UCard>
+        </template>
+        <template #matricula>
+          <UCard>
+            <template #header>
+              <h2 class="font-semibold">
+                Admisiones
+              </h2>
+            </template>
+            <div class="space-y-4">
+              <UBadge
+                :color="room.accepting_requests ? 'success' : 'neutral'"
+                variant="soft"
+              >
+                {{ room.accepting_requests ? 'Matrícula abierta' : 'Matrícula cerrada' }}
+              </UBadge>
+              <p class="text-sm text-muted">
+                Cerrar la matrícula detiene las solicitudes nuevas sin borrar el aula ni las matrículas existentes.
+              </p>
+              <div
+                v-if="!room.accepting_requests && !room.reviewer_count"
+                class="space-y-2"
+              >
+                <p class="text-sm">
+                  Asigna al menos un revisor activo para abrir la matrícula.
+                </p>
+                <UButton
+                  color="neutral"
+                  variant="link"
+                  @click="activeTab = 'revisores'"
+                >
+                  Ir a Revisores
+                </UButton>
+              </div>
+              <UButton
+                v-else
+                :loading="busy"
+                :disabled="busy"
+                color="neutral"
+                variant="outline"
+                @click="submit({ action: 'admissions', classroomId: room.id, open: !room.accepting_requests })"
+              >
+                {{ room.accepting_requests ? 'Cerrar matrícula' : 'Abrir matrícula' }}
+              </UButton>
+            </div>
+          </UCard>
+        </template>
+      </UTabs>
     </template>
   </div>
 </template>

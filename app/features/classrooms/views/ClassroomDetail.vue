@@ -1,17 +1,25 @@
 <script setup lang="ts">
 import type { ChangeClassroom, ClassroomCatalog } from '../repositories/classrooms'
 import { updateClassroom } from '../repositories/classrooms'
+import { useClassroomNavigation } from '../composables/useClassroomNavigation'
+import { classroomNeighbors, classroomPath } from '../utils/classroom-navigation'
 
 const props = defineProps<{ catalog: ClassroomCatalog }>()
 const { data, error, pending: loading, refresh } = props.catalog
 const route = useRoute()
 const room = computed(() => data.value?.classrooms.find(item => item.id === route.params.id))
-const activeTab = ref('resumen')
+const { activeTab, snapshot } = useClassroomNavigation()
+const neighbors = computed(() => classroomNeighbors(
+  snapshot.value,
+  room.value?.id ?? '',
+  new Set(data.value?.classrooms.map(classroom => classroom.id) ?? [])
+))
 const tabs = [
   { label: 'Resumen', value: 'resumen', slot: 'resumen', icon: 'i-lucide-layout-list' },
   { label: 'Revisores', value: 'revisores', slot: 'revisores', icon: 'i-lucide-users-round' },
   { label: 'Matrícula', value: 'matricula', slot: 'matricula', icon: 'i-lucide-clipboard-list' }
 ]
+const editOpen = ref(false)
 const editing = ref('')
 const reviewer = ref('')
 const toast = useToast()
@@ -52,18 +60,35 @@ function edit(id: string) {
   editing.value = id
   reviewer.value = ''
 }
+
+function openReviewerEdit(id: string) {
+  editOpen.value = false
+  activeTab.value = 'revisores'
+  edit(id)
+}
+
+function openAdmissionsEdit() {
+  editOpen.value = false
+  activeTab.value = 'matricula'
+}
 </script>
 
 <template>
-  <div class="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
-    <UButton
-      to="/classrooms"
-      icon="i-lucide-arrow-left"
-      color="neutral"
-      variant="ghost"
+  <div class="relative w-full min-w-0">
+    <div
+      v-if="!room || error || loading"
+      class="px-4 pt-3 sm:px-6"
     >
-      Volver a Aulas y revisores
-    </UButton>
+      <UTooltip text="Volver a Aulas y revisores">
+        <UButton
+          to="/classrooms"
+          icon="i-lucide-arrow-left"
+          aria-label="Volver a Aulas y revisores"
+          color="neutral"
+          variant="ghost"
+        />
+      </UTooltip>
+    </div>
     <UAlert
       v-if="error?.statusCode === 403"
       color="warning"
@@ -86,19 +111,85 @@ function edit(id: string) {
       title="No encontramos esa aula."
     />
     <template v-else>
-      <header>
-        <p class="text-sm text-muted">
-          {{ room.school_name }}
-        </p>
-        <h1 class="text-2xl font-semibold">
-          Aula {{ room.classroom_label }}
-        </h1>
-      </header>
       <CustomTabs
         v-model="activeTab"
+        dashboard-aligned
         :items="tabs"
-        :ui="{ root: 'gap-5', leadingIcon: 'hidden sm:block' }"
+        :ui="{ content: 'mx-auto w-full max-w-4xl px-4 pb-5 sm:px-6' }"
       >
+        <template #actions>
+          <UTooltip text="Volver a Aulas y revisores">
+            <UButton
+              :to="busy ? undefined : '/classrooms'"
+              icon="i-lucide-arrow-left"
+              aria-label="Volver a Aulas y revisores"
+              color="neutral"
+              variant="ghost"
+              :disabled="busy"
+            />
+          </UTooltip>
+          <UTooltip text="Aula anterior">
+            <UButton
+              :to="!busy && neighbors.previous ? classroomPath(neighbors.previous) : undefined"
+              icon="i-lucide-chevron-left"
+              aria-label="Aula anterior"
+              color="neutral"
+              variant="ghost"
+              :disabled="busy || !neighbors.previous"
+            />
+          </UTooltip>
+          <UTooltip text="Aula siguiente">
+            <UButton
+              :to="!busy && neighbors.next ? classroomPath(neighbors.next) : undefined"
+              icon="i-lucide-chevron-right"
+              aria-label="Aula siguiente"
+              color="neutral"
+              variant="ghost"
+              :disabled="busy || !neighbors.next"
+            />
+          </UTooltip>
+          <UModal
+            v-model:open="editOpen"
+            title="Editar aula"
+            description="Elige qué quieres gestionar en esta aula."
+          >
+            <UTooltip text="Editar aula">
+              <UButton
+                icon="i-lucide-pencil"
+                aria-label="Editar aula"
+                color="neutral"
+                variant="ghost"
+                :disabled="busy"
+              />
+            </UTooltip>
+            <template #body>
+              <div class="flex flex-wrap gap-2">
+                <UButton
+                  label="Asignar revisor"
+                  color="neutral"
+                  variant="outline"
+                  @click="openReviewerEdit(room.id)"
+                />
+                <UButton
+                  label="Gestionar matrícula"
+                  color="neutral"
+                  variant="outline"
+                  @click="openAdmissionsEdit"
+                />
+              </div>
+            </template>
+          </UModal>
+        </template>
+        <template #panel-heading>
+          <header class="mb-4">
+            <p class="text-sm text-muted">
+              {{ room.school_name }}
+            </p>
+            <h2 class="text-2xl font-semibold">
+              Aula {{ room.classroom_label }}
+            </h2>
+          </header>
+        </template>
         <template #resumen>
           <UCard>
             <template #header>

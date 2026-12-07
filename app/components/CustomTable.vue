@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends object">
 import type { TableColumn, TableProps, TableRow } from '@nuxt/ui'
 import { UCheckbox } from '#components'
-import type { TableExportColumn, TableFilter, TableFilterValues } from '../../shared/utils/table-tools'
+import type { TableExportColumn, TableFilter, TableFilterValues, TableViewContext } from '../../shared/utils/table-tools'
 import { applyTableFilters, getExportRows, paginateTableRows, TABLE_PAGE_SIZE } from '../../shared/utils/table-tools'
 
 const props = defineProps<{
@@ -28,10 +28,16 @@ const columnVisibility = ref<Record<string, boolean>>({})
 const exportOpen = ref(false)
 const exporting = ref(false)
 const format = ref<'xlsx' | 'pdf'>('xlsx')
-const applied = ref<TableFilterValues>({})
+const tableContext = defineModel<TableViewContext>('viewContext', { default: () => ({ filters: {}, page: 1 }) })
+const applied = computed(() => tableContext.value.filters)
 const draft = ref<TableFilterValues>({})
 const selected = shallowRef(new Set<string>())
-const page = ref(1)
+const page = computed({
+  get: () => tableContext.value.page,
+  set: (page) => {
+    if (page !== tableContext.value.page) tableContext.value = { ...tableContext.value, page }
+  }
+})
 let dialogTrigger: HTMLElement | null = null
 const filters = computed(() => props.readonly ? [] : props.filters ?? [])
 const filterTabs = computed(() => filters.value.map(filter => ({ label: filter.label, value: filter.id, filter })))
@@ -66,8 +72,7 @@ const exportableRows = computed(() => getExportRows(visible.value, selected.valu
 
 watch(() => props.selectionScope, () => {
   selected.value = new Set()
-  applied.value = {}
-  page.value = 1
+  tableContext.value = { filters: {}, page: 1 }
 })
 watch(visible, (rows) => {
   page.value = paginateTableRows(rows, page.value).page
@@ -117,8 +122,7 @@ function editFilters(event: MouseEvent) {
 }
 
 function applyFilters() {
-  applied.value = { ...draft.value }
-  page.value = 1
+  tableContext.value = { filters: { ...draft.value }, page: 1 }
   filtersOpen.value = false
 }
 

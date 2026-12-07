@@ -4,7 +4,8 @@ import type { RankUpAccount } from '../../shared/types/account'
 import { homeAccessPaths } from '../../shared/utils/dashboard-home'
 
 const route = useRoute()
-const isClassroomsIndex = computed(() => route.path === '/classrooms')
+const isClassroomDetail = computed(() => route.path.startsWith('/classrooms/'))
+const usesAlignedTabs = computed(() => route.path === '/account' || route.path === '/classrooms' || isClassroomDetail.value)
 const open = ref(false)
 const signingOut = ref(false)
 const toast = useToast()
@@ -40,7 +41,7 @@ const sections = computed(() => {
 })
 const title = computed(() => route.path === '/account'
   ? 'Mi cuenta'
-  : sections.value.find(section => section.to === route.path)?.label ?? 'RankUp')
+  : isClassroomDetail.value ? 'Detalle del aula' : sections.value.find(section => section.to === route.path)?.label ?? 'RankUp')
 const links = computed<NavigationMenuItem[]>(() => sections.value.map(section => ({
   ...section,
   exact: true,
@@ -163,16 +164,16 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
 
     <UDashboardPanel
       id="rankup-private-panel"
-      :ui="isClassroomsIndex ? { body: 'p-0 sm:p-0 [scrollbar-gutter:stable]' } : route.path === '/account' ? { body: 'pt-0 sm:p-0' } : undefined"
+      :ui="usesAlignedTabs ? { body: 'p-0 sm:p-0 [scrollbar-gutter:stable]' } : undefined"
     >
       <template #header>
         <UDashboardNavbar
           :title="title"
-          :ui="isClassroomsIndex ? { root: 'overflow-hidden [scrollbar-gutter:stable]', toggle: '-ms-1.5' } : undefined"
+          :ui="usesAlignedTabs ? { root: 'overflow-hidden [scrollbar-gutter:stable]', toggle: '-ms-1.5' } : undefined"
         >
           <template #leading>
             <UDashboardSidebarCollapse
-              :class="isClassroomsIndex ? '-ms-1.5' : undefined"
+              :class="usesAlignedTabs ? '-ms-1.5' : undefined"
               aria-label="Expandir o contraer el menú lateral"
             />
           </template>

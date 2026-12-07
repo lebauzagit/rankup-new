@@ -19,13 +19,13 @@ test('classroom detail retains existing management operations behind auth', () =
   assert.match(detail, /action: 'assign'/)
   assert.match(detail, /action: 'admissions'/)
   assert.match(detail, /No encontramos esa aula/)
-  assert.match(detail, /to="\/classrooms"/)
+  assert.match(detail, /to="\/classrooms"|:to="busy \? undefined : '\/classrooms'"/)
 })
 
 test('keeps classroom summary, reviewer assignment and admissions in separate tabs', () => {
   const detail = read('../app/features/classrooms/views/ClassroomDetail.vue')
   assert.match(detail, /<CustomTabs/)
-  assert.match(detail, /ref\('resumen'\)/)
+  assert.match(detail, /v-model="activeTab"/)
   assert.match(read('../app/components/CustomTabs.vue'), /unmountOnHide: false/)
   const summary = detail.match(/<template #resumen>([\s\S]*?)<\/template>\s*<template #revisores>/)?.[1] ?? ''
   const reviewers = detail.match(/<template #revisores>([\s\S]*?)<\/template>\s*<template #matricula>/)?.[1] ?? ''
@@ -48,8 +48,7 @@ test('the classrooms index puts the create modal at the right of the same tab ba
   assert.match(page, /<UModal[^>]+v-model:open="createOpen"/)
   assert.match(page, /icon="i-lucide-plus"/)
   assert.match(page, /@submit.prevent="create"/)
-  assert.match(page, /list: 'px-4 sm:px-6/)
-  assert.match(page, /trigger: '[^']*ps-0/)
+  assert.match(page, /\bdashboard-aligned\b/)
   assert.doesNotMatch(page, /#crear|slot: 'crear'|navigateTo\(classroomPath\(result.id\)\)/)
 })
 
@@ -77,7 +76,7 @@ test('classrooms card and table use the navbar gutters without an extra inset', 
   const page = read('../app/features/classrooms/views/ClassroomsList.vue')
   const layout = read('../app/layouts/dashboard.vue')
   assert.match(page, /content: 'w-full min-w-0 px-4 pb-5 sm:px-6'/)
-  assert.match(page, /trigger: '[^']*ps-0/)
+  assert.match(page, /\bdashboard-aligned\b/)
   assert.match(page, /<UCard :ui="\{ root: 'ring-inset', body: 'p-0 sm:p-0' \}"/)
   assert.match(read('../app/components/CustomTable.vue'), /<UTable[\s\S]*?class="w-full min-w-0"/)
   assert.match(layout, /root: 'overflow-hidden \[scrollbar-gutter:stable\]'/)
@@ -130,7 +129,7 @@ test('open and closed admissions use contrasting semantic badges in list and det
 test('the classrooms table shares one header row with its title and actions', () => {
   const page = read('../app/features/classrooms/views/ClassroomsList.vue')
   const table = read('../app/components/CustomTable.vue')
-  assert.match(page, /<CustomTable\s+title="Aulas gestionadas"/)
+  assert.match(page, /<CustomTable\b[^>]*title="Aulas gestionadas"/)
   assert.doesNotMatch(page, /<template #header>\s*<h2[^>]*>\s*Aulas gestionadas/)
   assert.match(table, /v-if="title \|\| hasTableActions"[\s\S]*?\{\{ title \}\}[\s\S]*?v-if="hasTableActions"[\s\S]*?i-lucide-list-filter[\s\S]*?i-lucide-download[\s\S]*?<UTable/)
 })

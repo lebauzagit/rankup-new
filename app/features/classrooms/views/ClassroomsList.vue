@@ -3,6 +3,9 @@ import type { TableColumn, TableRow } from '@nuxt/ui'
 import type { TableExportColumn, TableFilter } from '../../../../shared/utils/table-tools'
 
 import type { ClassroomCatalog } from '../repositories/classrooms'
+import { applyTableFilters } from '../../../../shared/utils/table-tools'
+import { useClassroomNavigation } from '../composables/useClassroomNavigation'
+import { classroomPath } from '../utils/classroom-navigation'
 import { useCreateClassroom } from '../composables/useCreateClassroom'
 
 const tabs = [
@@ -39,11 +42,21 @@ const columns: TableColumn<ClassroomRow>[] = [
 
 const { busy, create, createOpen, label, lastCreatedId, options, planKey, school, selected } = useCreateClassroom(data)
 
-const classroomPath = (id: string) => '/classrooms/' + encodeURIComponent(id)
+const { snapshot, tableContext, activeTab } = useClassroomNavigation()
+const orderedRoomIds = computed(() => applyTableFilters(data.value?.classrooms ?? [], filters, tableContext.value.filters).map(room => room.id))
+
+function rememberRoom(event: Event) {
+  if ((event instanceof MouseEvent || event instanceof KeyboardEvent)
+    && (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)) return
+  if (event instanceof MouseEvent && event.button !== 0) return
+  activeTab.value = 'resumen'
+  snapshot.value = orderedRoomIds.value
+}
 
 function openRoom(event: Event, row: TableRow<ClassroomRow>) {
   if ((event instanceof MouseEvent || event instanceof KeyboardEvent)
     && (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)) return
+  rememberRoom(event)
   void navigateTo(classroomPath(row.original.id))
 }
 </script>
@@ -75,7 +88,8 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
       v-else-if="data"
       default-value="gestionadas"
       :items="tabs"
-      :ui="{ list: 'px-4 sm:px-6', trigger: 'ps-0 pe-1.5', content: 'w-full min-w-0 px-4 pb-5 sm:px-6' }"
+      dashboard-aligned
+      :ui="{ content: 'w-full min-w-0 px-4 pb-5 sm:px-6' }"
     >
       <template #actions>
         <UModal
@@ -172,6 +186,7 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
       <template #gestionadas>
         <UCard :ui="{ root: 'ring-inset', body: 'p-0 sm:p-0' }">
           <CustomTable
+            v-model:view-context="tableContext"
             title="Aulas gestionadas"
             column-chooser
             :data="data.classrooms"
@@ -192,6 +207,7 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
                 :to="classroomPath(row.original.id)"
                 :aria-label="'Abrir aula ' + row.original.classroom_label + ', ' + row.original.school_name + ', ' + row.original.grade_label + ', ' + row.original.period_key"
                 class="font-medium text-primary underline-offset-4 hover:underline"
+                @click="rememberRoom"
               >{{ row.original.classroom_label }}</NuxtLink>
             </template>
             <template #reviewer_count-cell="{ row }">

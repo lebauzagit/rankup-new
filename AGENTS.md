@@ -27,3 +27,7 @@
 - Usa Aulas como referencia: app/features/classrooms agrupa vistas, composables, acceso a la API y utilidades propias. Crea solo las carpetas que necesites; usa repositories en plural.
 - Mantén las rutas y sus metadatos en app/pages, los endpoints en server/api y los componentes reutilizables en app/components. Una vista no debe importar código interno de otra funcionalidad. Coloca recursos de uso transversal fuera de las features.
 - Al migrar una funcionalidad, conserva rutas, permisos y contratos. Verifica el flujo existente y las pruebas antes y después; separa los cambios funcionales del refactor.
+
+
+- En Perfil, listado y detalle de Aulas, usa el modo dashboard-aligned de CustomTabs. El centro del primer icono debe coincidir con el del botón que colapsa la barra lateral en ambos estados. No ajustes por separado el margen de cada vista.
+- En las barras de acciones del detalle, usa iconos sin texto visible, con tooltip y nombre accesible. Atrás devuelve al mismo filtro y página de origen; anterior y siguiente siguen el orden de ese listado, incluso entre páginas, sin saltar al principio al llegar al extremo.

@@ -1,12 +1,13 @@
 <script setup lang="ts">
+import { putClassroomFirst } from '../../../shared/utils/classroom-list'
+
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'Aulas y revisores' })
 
 const tabs = [
-  { label: 'Aulas gestionadas', icon: 'i-lucide-list', value: 'gestionadas', slot: 'gestionadas' },
-  { label: 'Crear aula', icon: 'i-lucide-plus', value: 'crear', slot: 'crear' }
+  { label: 'Aulas gestionadas', icon: 'i-lucide-list', value: 'gestionadas', slot: 'gestionadas' }
 ]
-const activeTab = ref('gestionadas')
+const createOpen = ref(false)
 
 const { data, error, pending: loading } = await useFetch('/api/catalog/classrooms')
 const options = computed(() => (data.value?.plans ?? []).map(plan => ({
@@ -22,22 +23,43 @@ const toast = useToast()
 const busy = ref(false)
 
 async function create() {
-  if (busy.value || !selected.value || !school.value.trim() || !label.value.trim()) return
+  if (busy.value || !data.value || !selected.value || !school.value.trim() || !label.value.trim()) return
+  const plan = selected.value
+  const schoolName = school.value.trim()
+  const roomLabel = label.value.trim()
   busy.value = true
   try {
     const result = await $fetch('/api/catalog/classrooms', {
       method: 'POST',
       body: {
         action: 'create',
-        grade: selected.value.grade_label,
-        period: selected.value.period_key,
-        school: school.value.trim(),
-        label: label.value.trim()
+        grade: plan.grade_label,
+        period: plan.period_key,
+        school: schoolName,
+        label: roomLabel
       }
     })
+    const saved = {
+      id: result.id,
+      school_name: schoolName,
+      classroom_label: roomLabel,
+      grade_label: plan.grade_label,
+      period_key: plan.period_key,
+      accepting_requests: false,
+      reviewer_count: 0
+    }
+    data.value = { ...data.value, classrooms: putClassroomFirst(data.value.classrooms, saved) }
+    planKey.value = ''
+    school.value = ''
     label.value = ''
+    createOpen.value = false
     toast.add({ title: 'Aula creada. La matrícula queda cerrada hasta que la abras.', color: 'success' })
-    await navigateTo(classroomPath(result.id))
+
+    const updated = await $fetch('/api/catalog/classrooms').catch(() => null)
+    if (updated) {
+      const confirmed = updated.classrooms.find(room => room.id === saved.id) ?? saved
+      data.value = { ...updated, classrooms: putClassroomFirst(updated.classrooms, confirmed) }
+    }
   } catch (e) {
     const status = (e as { statusCode?: number }).statusCode
     const title = status === 409
@@ -89,12 +111,12 @@ function openRoom(event: MouseEvent, id: string) {
     </p>
     <UTabs
       v-else-if="data"
-      v-model="activeTab"
+      default-value="gestionadas"
       :items="tabs"
       variant="link"
       activation-mode="manual"
       :unmount-on-hide="false"
-      :ui="{ root: 'gap-[40px]', list: 'sticky top-0 z-10 mb-0 min-h-12 bg-default overflow-x-auto overflow-y-hidden p-0 pb-px', trigger: 'shrink-0 whitespace-nowrap', leadingIcon: 'hidden sm:block', indicator: 'bottom-0', content: 'mx-auto w-full min-w-0 max-w-5xl px-4 pb-5 sm:px-6' }"
+      :ui="{ root: 'gap-[40px]', list: 'sticky top-0 z-10 mb-0 min-h-12 bg-default overflow-x-auto overflow-y-hidden px-4 pb-px sm:px-6', trigger: 'shrink-0 whitespace-nowrap px-1.5', indicator: 'bottom-0', content: 'mx-auto w-full min-w-0 max-w-5xl px-4 pb-5 sm:px-6' }"
     >
       <template #gestionadas>
         <UCard>
@@ -103,21 +125,12 @@ function openRoom(event: MouseEvent, id: string) {
               Aulas gestionadas
             </h2>
           </template>
-          <div
+          <p
             v-if="!data.classrooms.length"
-            class="space-y-3"
+            class="text-muted"
           >
-            <p class="text-muted">
-              Aún no hay aulas creadas.
-            </p>
-            <UButton
-              icon="i-lucide-plus"
-              variant="soft"
-              @click="activeTab = 'crear'"
-            >
-              Crear la primera aula
-            </UButton>
-          </div>
+            Aún no hay aulas creadas. Usa «Crear aula» en la barra superior para empezar.
+          </p>
           <div
             v-else
             class="overflow-x-auto"
@@ -200,73 +213,103 @@ function openRoom(event: MouseEvent, id: string) {
           </div>
         </UCard>
       </template>
-      <template #crear>
-        <UCard>
-          <template #header>
-            <h2 class="font-semibold">
-              Crear aula
-            </h2>
+    </UTabs>
+    <ClientOnly>
+      <Teleport
+        v-if="data && error?.statusCode !== 403"
+        to="#rankup-classrooms-actions"
+        defer
+      >
+        <UModal
+          v-model:open="createOpen"
+          title="Crear aula"
+          description="Elige un plan activado e indica la escuela y el nombre del aula."
+          :dismissible="!busy"
+          :close="!busy"
+        >
+          <UButton
+            icon="i-lucide-plus"
+            label="Crear aula"
+          />
+          <template #body>
+            <p
+              v-if="!options.length"
+              class="text-muted"
+            >
+              Primero activa un plan en <NuxtLink
+                to="/catalog"
+                class="text-primary underline"
+              >Planes académicos</NuxtLink>.
+            </p>
+            <form
+              v-else
+              id="rankup-create-classroom-form"
+              class="grid gap-4"
+              @submit.prevent="create"
+            >
+              <UFormField
+                label="Plan activado"
+                required
+              >
+                <USelect
+                  v-model="planKey"
+                  :items="options"
+                  placeholder="Selecciona grado y período"
+                  :disabled="busy"
+                  class="w-full"
+                />
+              </UFormField>
+              <UFormField
+                label="Escuela"
+                required
+              >
+                <UInput
+                  v-model="school"
+                  maxlength="160"
+                  :disabled="busy"
+                  required
+                  class="w-full"
+                />
+              </UFormField>
+              <UFormField
+                label="Nombre del aula"
+                required
+              >
+                <UInput
+                  v-model="label"
+                  placeholder="Por ejemplo, A"
+                  maxlength="60"
+                  :disabled="busy"
+                  required
+                  class="w-full"
+                />
+              </UFormField>
+            </form>
           </template>
-          <p
-            v-if="!options.length"
-            class="text-muted"
-          >
-            Primero activa un plan en <NuxtLink
-              to="/catalog"
-              class="text-primary underline"
-            >Planes académicos</NuxtLink>.
-          </p>
-          <form
-            v-else
-            class="grid items-end gap-3 sm:grid-cols-2"
-            @submit.prevent="create"
-          >
-            <UFormField
-              label="Plan activado"
-              required
-            >
-              <USelect
-                v-model="planKey"
-                :items="options"
-                placeholder="Selecciona grado y período"
-                class="w-full"
-              />
-            </UFormField>
-            <UFormField
-              label="Escuela"
-              required
-            >
-              <UInput
-                v-model="school"
-                maxlength="160"
-                required
-                class="w-full"
-              />
-            </UFormField>
-            <UFormField
-              label="Nombre del aula"
-              required
-            >
-              <UInput
-                v-model="label"
-                placeholder="Por ejemplo, A"
-                maxlength="60"
-                required
-                class="w-full"
-              />
-            </UFormField>
-            <div>
+          <template #footer>
+            <div class="flex w-full justify-end gap-2">
               <UButton
+                color="neutral"
+                variant="outline"
+                type="button"
+                :disabled="busy"
+                @click="createOpen = false"
+              >
+                Cancelar
+              </UButton>
+              <UButton
+                v-if="options.length"
                 type="submit"
+                form="rankup-create-classroom-form"
                 :loading="busy"
                 :disabled="busy || !selected || !school.trim() || !label.trim()"
               >
                 Crear aula
               </UButton>
             </div>
-          </form>
-        </UCard>
-      </template>
-    </UTabs>
+          </template>
+        </UModal>
+      </Teleport>
+    </ClientOnly>
   </div>
 </template>

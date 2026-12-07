@@ -162,12 +162,18 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
 
     <UDashboardPanel
       id="rankup-private-panel"
-      :ui="['/account', '/classrooms'].includes(route.path) ? { body: 'pt-0 sm:p-0' } : undefined"
+      :ui="route.path === '/classrooms' ? { body: 'p-0 sm:p-0' } : route.path === '/account' ? { body: 'pt-0 sm:p-0' } : undefined"
     >
       <template #header>
         <UDashboardNavbar :title="title">
           <template #leading>
             <UDashboardSidebarCollapse aria-label="Expandir o contraer el menú lateral" />
+          </template>
+          <template #right>
+            <div
+              v-if="route.path === '/classrooms'"
+              id="rankup-classrooms-actions"
+            />
           </template>
         </UDashboardNavbar>
       </template>

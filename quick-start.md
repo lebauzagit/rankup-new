@@ -16,8 +16,8 @@ Para aprender el flujo, empieza con una escuela, un aula y tres cuentas distinta
 Tu primera prueba: crea 10.º A → solicita matrícula como alumno → apruébala como supervisor → envía una nota como alumno → certifícala como supervisor → vuelve a Notas como alumno y comprueba que aparece certificada. No necesitas llenar todo el curso para verificar ese primer ciclo.
 ## Cómo abrir la ficha de un aula
 
-En **Aulas y revisores**, se abre primero **Aulas gestionadas**. Selecciona la fila del aula o el enlace de su nombre para abrir su ficha. Para agregar un aula, abre la pestaña **Crear aula**.
-Al crear un aula, RankUp abre su ficha en **Resumen**.
+En **Aulas y revisores**, se abre primero **Aulas gestionadas**. Selecciona la fila del aula o el enlace de su nombre para abrir su ficha. Para agregar un aula, pulsa **+ Crear aula** en el extremo derecho de la barra superior y completa el formulario del modal.
+Al guardar, el modal se cierra y el aula nueva aparece en la primera fila. Selecciónala para abrir su ficha en **Resumen**.
 
 - **Resumen:** consulta el grado, el período, los revisores activos y si la matrícula está abierta.
 - **Revisores:** selecciona **Asignar revisor** e indica el correo de una cuenta existente.

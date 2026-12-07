@@ -40,24 +40,35 @@ test('keeps classroom summary, reviewer assignment and admissions in separate ta
   assert.doesNotMatch(admissions, /Guardar asignación/)
 })
 
-test('classrooms index opens on managed classrooms and keeps the create form in a separate profile-style tab', () => {
+test('the classrooms index offers creation from the top bar without a create tab', () => {
   const page = read('../app/pages/classrooms/index.vue')
   const layout = read('../app/layouts/dashboard.vue')
-  assert.match(page, /ref\('gestionadas'\)/)
-  assert.match(page, /value: 'gestionadas', slot: 'gestionadas'/)
-  assert.match(page, /value: 'crear', slot: 'crear'/)
-  const tabs = page.match(/<UTabs\b([\s\S]*?)>/)?.[1] ?? ''
-  assert.match(tabs, /v-else-if="data"/)
-  assert.match(tabs, /variant="link"/)
-  assert.match(tabs, /activation-mode="manual"/)
-  assert.match(tabs, /:unmount-on-hide="false"/)
-  assert.match(tabs, /list: 'sticky top-0.*min-h-12/)
-  const managed = page.match(/<template #gestionadas>([\s\S]*?)<template #crear>/)?.[1] ?? ''
-  const create = page.match(/<template #crear>([\s\S]*?)<\/UTabs>/)?.[1] ?? ''
-  assert.match(managed, /<table/)
-  assert.doesNotMatch(managed, /@submit/)
-  assert.match(create, /@submit.prevent="create"/)
-  assert.doesNotMatch(create, /<table/)
-  assert.match(page, /await navigateTo\(classroomPath\(result.id\)\)/)
-  assert.match(layout, /\['\/account', '\/classrooms'\]\.includes\(route.path\)/)
+  assert.match(layout, /<template #right>\s*<div[^>]+id="rankup-classrooms-actions"/)
+  assert.match(page, /<Teleport[^>]+to="#rankup-classrooms-actions"/)
+  assert.match(page, /<UModal[^>]+v-model:open="createOpen"/)
+  assert.match(page, /icon="i-lucide-plus"/)
+  assert.match(page, /@submit.prevent="create"/)
+  assert.match(page, /list: 'sticky top-0[^']*px-4[^']*sm:px-6/)
+  assert.match(page, /trigger: '[^']*px-1.5/)
+  assert.doesNotMatch(page, /#crear|slot: 'crear'|navigateTo\(classroomPath\(result.id\)\)/)
+})
+
+test('a confirmed creation refreshes the list and closes the dialog', () => {
+  const page = read('../app/pages/classrooms/index.vue')
+  assert.match(page, /await \$fetch\('\/api\/catalog\/classrooms', \{[\s\S]*?method: 'POST'/)
+  assert.match(page, /await \$fetch\('\/api\/catalog\/classrooms'\)/)
+  assert.match(page, /putClassroomFirst\(updated.classrooms,[\s\S]*?\)/)
+  assert.match(page, /createOpen.value = false/)
+})
+
+test('the newest classroom goes first without duplicates or reordering older rows', async () => {
+  const { putClassroomFirst } = await import('../shared/utils/classroom-list.ts')
+  const a = { id: 'a' }
+  const b = { id: 'b' }
+  const c = { id: 'c' }
+  const saved = { id: 'b', reviewer_count: 0 }
+  const previous = [a, b, c]
+  assert.deepEqual(putClassroomFirst(previous, saved), [saved, a, c])
+  assert.deepEqual(putClassroomFirst([a, c], saved), [saved, a, c])
+  assert.deepEqual(previous, [a, b, c])
 })

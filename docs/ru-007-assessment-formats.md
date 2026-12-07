@@ -25,4 +25,4 @@
 
 ## Current scope
 
-The first change implements the monthly systematic rule for newly activated plans. The catalog still uses the original controls and final exam until the format and shared-mark work is implemented. Nothing in this change modifies published grades or deploys to the pilot.
+The local branch implements the monthly systematic rule, individual assessment formats and shared final seminars. The group has one visible grade task; its certified mark satisfies the final slot of each participating subject. Historical marks are not rewritten. Apply additive database migrations before deploying the new server, and validate or rehearse against an isolated dataset first.

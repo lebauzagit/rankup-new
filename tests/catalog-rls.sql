@@ -38,7 +38,7 @@ select set_config('request.jwt.claims','{"sub":"3bd246c4-a580-4110-af44-cb994bdc
 do $test$
 declare
   incomplete constant jsonb := '{"months":["2027-02","2027-04"],"subjects":[{"label":"Historia","systematics":[1,0],"partials":1,"final":true}]}';
-  correct constant jsonb := '{"months":["2027-02","2027-04"],"subjects":[{"label":"Historia","systematics":[1,1],"partials":1,"final":true},{"label":"Matemáticas","systematics":[1,1],"partials":2,"final":true}]}';
+  correct constant jsonb := '{"months":["2027-02","2027-04"],"subjects":[{"label":"Historia","systematics":[1,1],"partials":1,"final":true},{"label":"Matemáticas","systematics":[1,1],"partials":1,"final":true}]}';
   duplicate_month constant jsonb := '{"months":["2027-02","2027-02"],"subjects":[{"label":"Historia","systematics":[1,1],"partials":1,"final":true}]}';
   result jsonb;
 begin
@@ -86,7 +86,7 @@ do $test$ begin
   if not exists (select 1 from rankup_ranking_internal.plans where period_key='catalog-qa-new'
       and systematic_minimum=1 and academic_months=array[date '2027-02-01',date '2027-04-01'])
     or (select count(*) from public.rankup_exams where period_key='catalog-qa-new' and ranking_kind='systematic' and max_score=20) <> 4
-    or (select count(*) from public.rankup_exams where period_key='catalog-qa-new' and ranking_kind='partial' and max_score=100) <> 3
+    or (select count(*) from public.rankup_exams where period_key='catalog-qa-new' and ranking_kind='partial' and max_score=100) <> 2
     or (select count(*) from public.rankup_exams where period_key='catalog-qa-new' and ranking_kind='final' and max_score=100) <> 2
     or not exists (select 1 from rankup_ranking_internal.plans where period_key='catalog-qa-existing' and systematic_minimum=2)
     or exists (select 1 from public.rankup_exams where period_key in ('catalog-qa-invalid','catalog-qa-extra'))

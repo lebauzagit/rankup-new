@@ -44,7 +44,7 @@ function examState(examId: string) {
   return submissions.value.get(examId)?.status ?? (savedScores.value.has(examId) ? 'draft' : 'missing')
 }
 
-const examGroups = computed(() => Object.entries(Object.groupBy(data.value?.exams ?? [], exam => exam.subject_label))
+const examGroups = computed(() => Object.entries(Object.groupBy(data.value?.exams ?? [], exam => exam.shared_subjects?.length ? 'Seminarios conjuntos' : exam.subject_label))
   .map(([subject, exams = []]) => ({
     subject,
     exams,
@@ -314,7 +314,17 @@ async function submitGrade(exam: GradeExam) {
                     v-if="examState(exam.id) === 'pending' || examState(exam.id) === 'certified'"
                     class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
                   >
-                    <span class="text-sm font-medium">{{ exam.exam_label }}</span>
+                    <div>
+                      <p class="text-sm font-medium">
+                        {{ exam.exam_label }}
+                      </p>
+                      <p
+                        v-if="exam.shared_subjects?.length"
+                        class="text-sm text-muted"
+                      >
+                        Nota común para {{ exam.shared_subjects.join(' · ') }}
+                      </p>
+                    </div>
                     <div class="flex items-center gap-3">
                       <span class="whitespace-nowrap text-sm font-semibold tabular-nums">
                         {{ numberFormat.format(submissions.get(exam.id)!.score) }} / {{ numberFormat.format(submissions.get(exam.id)!.max_score) }}

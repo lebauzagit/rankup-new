@@ -11,7 +11,7 @@ declare
  p text := 'publication-qa';
  a uuid; b uuid; other uuid; board uuid; got jsonb;
 begin
- perform public.rankup_catalog_manage('save','9',p,'{"months":["2027-02"],"subjects":[{"label":"Historia","systematics":[1],"partials":1,"final":true}]}',0);
+ perform public.rankup_catalog_manage('save','9',p,'{"months":["2027-02"],"subjects":[{"label":"Biología","systematics":[1],"partials":1,"final":true,"finalFormat":"seminar"},{"label":"Física","systematics":[1],"partials":1,"final":true,"finalFormat":"seminar"}],"finalSeminars":[{"label":"Ciencias","subjects":["Biología","Física"]}]}',0);
  perform public.rankup_catalog_manage('activate','9',p,null,1);
  a := (public.rankup_manage_classrooms('create','9',p,'Escuela QA','A')->>'id')::uuid;
  b := (public.rankup_manage_classrooms('create','9',p,'Escuela QA','B')->>'id')::uuid;
@@ -47,16 +47,25 @@ select md5('ranking-entry-'||i)::uuid, md5('ranking-qa-'||i)::uuid,
   'publication-qa','approved',now() from generate_series(2,4) i;
 insert into public.rankup_ranking_preferences(enrollment_id,opted_in)
 select md5('ranking-entry-'||i)::uuid,true from generate_series(2,4) i;
+select set_config('rankup.test.hidden_slot',id::text,true)
+from public.rankup_exams where period_key='publication-qa' and shared_source_id is not null;
 alter table public.rankup_grade_submissions disable trigger rankup_snapshot_grade_submission;
 insert into public.rankup_grade_submissions(enrollment_id,exam_id,score,max_score,status,reviewed_at)
-select md5('ranking-entry-'||i)::uuid,x.id,x.max_score,x.max_score,
- case when i=4 and ranking_kind='final' then 'pending' else 'certified' end,
- case when i=4 and ranking_kind='final' then null else now() end
-from generate_series(2,4) i cross join public.rankup_exams x where x.period_key='publication-qa';
+select md5('ranking-entry-'||i)::uuid,x.id,case when ranking_kind='final' then 80 else x.max_score end,x.max_score,
+ 'certified', now()
+from generate_series(2,4) i cross join public.rankup_exams x
+where x.period_key='publication-qa' and x.shared_source_id is null and (i<>4 or ranking_kind <> 'final');
 alter table public.rankup_grade_submissions enable trigger rankup_snapshot_grade_submission;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub',md5('ranking-qa-2')::uuid::text,true);
+do $test$
+begin
+ if (select count(*) from public.rankup_exams where period_key='publication-qa' and ranking_kind='final') <> 1
+   or (select count(*) from public.rankup_exams where period_key='publication-qa' and shared_subjects=array['Biología','Física']) <> 1 then
+   raise exception 'Student did not see exactly one shared exam covering both subjects';
+ end if;
+end $test$;
 do $test$
 begin
  begin
@@ -69,6 +78,25 @@ begin
  exception when insufficient_privilege then null; end;
 end $test$;
 
+select set_config('request.jwt.claim.sub',md5('ranking-qa-4')::uuid::text,true);
+do $test$
+declare
+  entry uuid := md5('ranking-entry-4')::uuid;
+  shared_exam uuid;
+begin
+  select id into strict shared_exam from public.rankup_exams
+  where period_key='publication-qa' and ranking_kind='final';
+  begin
+    perform public.rankup_save_grade_draft(entry,current_setting('rankup.test.hidden_slot')::uuid,99);
+    raise exception 'Student can submit a separate mark for a hidden slot';
+  exception when insufficient_privilege then null; end;
+  perform public.rankup_save_grade_draft(entry,shared_exam,80);
+  insert into public.rankup_grade_submissions(enrollment_id,exam_id) values(entry,shared_exam);
+  if (select count(*) from public.rankup_grade_submissions where enrollment_id=entry and status='pending') <> 1 then
+    raise exception 'One shared mark did not produce exactly one review item';
+  end if;
+end
+$test$;
 select set_config('request.jwt.claim.sub',md5('ranking-qa-1')::uuid::text,true);
 do $test$
 declare b uuid := current_setting('rankup.test.pub_board')::uuid; v jsonb;
@@ -106,7 +134,7 @@ declare b uuid := current_setting('rankup.test.pub_board')::uuid;
 begin
  if not exists(select 1 from public.rankup_ranking_boards where id=b) then
    raise exception 'Published board cannot be read'; end if;
- if (select count(*) from public.rankup_school_standings(b) where "position"=1 and score=100)<>3 then
+ if (select count(*) from public.rankup_school_standings(b) where "position"=1 and score=90)<>3 then
    raise exception 'Published standings do not match shared calculation'; end if;
  perform public.rankup_set_ranking_preference(md5('ranking-entry-4')::uuid,false);
  if exists(select 1 from public.rankup_school_standings(b)) then

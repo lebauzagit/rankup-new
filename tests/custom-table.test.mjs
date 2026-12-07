@@ -37,7 +37,7 @@ test('export applies selection across pages without bringing back filtered-out r
 test('CustomTable composes Nuxt UI controls and replaces per-view toolbars', () => {
   const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
   const custom = read('../app/components/CustomTable.vue')
-  for (const component of ['UTable', 'UPagination', 'UTooltip', 'UModal', 'UTabs']) {
+  for (const component of ['UTable', 'UPagination', 'UTooltip', 'UModal', 'CustomTabs']) {
     assert.ok(custom.includes('<' + component), component)
   }
   assert.match(custom, /:items-per-page="TABLE_PAGE_SIZE"/)

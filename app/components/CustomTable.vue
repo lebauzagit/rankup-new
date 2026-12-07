@@ -245,12 +245,12 @@ async function exportData() {
       @after:leave="restoreFocus"
     >
       <template #body>
-        <UTabs
+        <CustomTabs
           :items="filterTabs"
           :default-value="filterTabs[0]?.value"
-          activation-mode="manual"
-          variant="link"
-          :ui="{ list: 'overflow-x-auto', trigger: 'shrink-0 whitespace-nowrap', content: 'pt-3' }"
+          inline
+          unmount-on-hide
+          :ui="{ content: 'pt-3' }"
         >
           <template #content="{ item }">
             <UFormField :label="item.label">
@@ -274,7 +274,7 @@ async function exportData() {
               />
             </UFormField>
           </template>
-        </UTabs>
+        </CustomTabs>
       </template>
       <template #footer>
         <UButton

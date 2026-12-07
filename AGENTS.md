@@ -12,7 +12,11 @@
 
 - Usa `CustomTable` para no duplicar `UTable`, `UCheckbox`, `UTooltip`, `UPagination`, `UModal` y `UTabs`. Los botones de la barra superior derecha muestran solo íconos, con tooltip y nombre accesible.
 - Si hay un título visible para la tabla, pásalo a `title` de `CustomTable`: título a la izquierda y acciones a la derecha en el mismo encabezado. No agregues un segundo encabezado en el contenedor.
-- Si la vista tiene pestañas, coloca la acción principal de creación a su derecha y a la misma altura, en el slot `#list-trailing` de `UTabs`.
 - Pagina de 10 en 10. El pie muestra el rango o la selección a la izquierda y el paginador a la derecha. El checkbox de cabecera afecta solo la página actual; la selección sigue entre páginas del mismo filtro, pero se quitan las filas que dejan de coincidir.
 - El botón de filtros abre un modal: una pestaña por filtro aplicable, con borrador hasta que se pulse **Aplicar filtros**. Si se cancela, no cambia el filtro aplicado.
 - El botón de exportar abre un modal para descargar Excel (`.xlsx`) o PDF (`.pdf`). Exporta la selección o, si no hay selección, toda la consulta filtrada ya cargada, no solo la página. No añadas consultas, datos ocultos, identificadores internos ni fórmulas. Conserva los permisos y límites existentes.
+
+## Paneles de pestañas
+
+- Usa `CustomTabs` para paneles de navegación de vistas y de diálogos. El componente reutiliza `UTabs`, centraliza altura, desplazamiento horizontal, navegación por teclado y barra fija de las vistas. Los selectores segmentados que no cambian de panel, como la frecuencia de precios, pueden usar `UTabs` directamente.
+- Usa `#actions` de `CustomTabs` para la acción principal de la vista, alineada a la derecha de las pestañas. No crees otra fila ni uses Teleport para ubicar el botón. La tabla conserva sus propios filtros y exportaciones junto a su título.

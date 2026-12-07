@@ -24,12 +24,12 @@ test('classroom detail retains existing management operations behind auth', () =
 
 test('keeps classroom summary, reviewer assignment and admissions in separate tabs', () => {
   const detail = read('../app/pages/classrooms/[id].vue')
-  assert.match(detail, /<UTabs/)
+  assert.match(detail, /<CustomTabs/)
   assert.match(detail, /ref\('resumen'\)/)
-  assert.match(detail, /:unmount-on-hide="false"/)
+  assert.match(read('../app/components/CustomTabs.vue'), /unmountOnHide: false/)
   const summary = detail.match(/<template #resumen>([\s\S]*?)<\/template>\s*<template #revisores>/)?.[1] ?? ''
   const reviewers = detail.match(/<template #revisores>([\s\S]*?)<\/template>\s*<template #matricula>/)?.[1] ?? ''
-  const admissions = detail.match(/<template #matricula>([\s\S]*?)<\/template>\s*<\/UTabs>/)?.[1] ?? ''
+  const admissions = detail.match(/<template #matricula>([\s\S]*?)<\/template>\s*<\/CustomTabs>/)?.[1] ?? ''
   assert.match(summary, /room\.grade_label/)
   assert.doesNotMatch(summary, /@submit|action:|<UButton/)
   assert.match(reviewers, /Guardar asignación/)
@@ -43,12 +43,12 @@ test('keeps classroom summary, reviewer assignment and admissions in separate ta
 test('the classrooms index puts the create modal at the right of the same tab bar', () => {
   const page = read('../app/pages/classrooms/index.vue')
   const layout = read('../app/layouts/dashboard.vue')
-  assert.match(page, /<template #list-trailing>\s*<div class="ms-auto[^"]*">\s*<UModal/)
+  assert.match(page, /<template #actions>\s*<UModal/)
   assert.doesNotMatch(layout, /rankup-classrooms-actions/)
   assert.match(page, /<UModal[^>]+v-model:open="createOpen"/)
   assert.match(page, /icon="i-lucide-plus"/)
   assert.match(page, /@submit.prevent="create"/)
-  assert.match(page, /list: 'sticky top-0[^']*px-4[^']*sm:px-6/)
+  assert.match(page, /list: 'px-4 sm:px-6/)
   assert.match(page, /trigger: '[^']*ps-0/)
   assert.doesNotMatch(page, /#crear|slot: 'crear'|navigateTo\(classroomPath\(result.id\)\)/)
 })

@@ -97,13 +97,10 @@ function edit(id: string) {
           Aula {{ room.classroom_label }}
         </h1>
       </header>
-      <UTabs
+      <CustomTabs
         v-model="activeTab"
         :items="tabs"
-        variant="link"
-        activation-mode="manual"
-        :unmount-on-hide="false"
-        :ui="{ root: 'gap-5', list: 'sticky top-0 z-10 overflow-x-auto overflow-y-hidden bg-default', trigger: 'shrink-0 whitespace-nowrap', leadingIcon: 'hidden sm:block' }"
+        :ui="{ root: 'gap-5', leadingIcon: 'hidden sm:block' }"
       >
         <template #resumen>
           <UCard>
@@ -230,7 +227,6 @@ function edit(id: string) {
                 </p>
                 <UButton
                   color="neutral"
-                  variant="link"
                   @click="activeTab = 'revisores'"
                 >
                   Ir a Revisores
@@ -249,7 +245,7 @@ function edit(id: string) {
             </div>
           </UCard>
         </template>
-      </UTabs>
+      </CustomTabs>
     </template>
   </div>
 </template>

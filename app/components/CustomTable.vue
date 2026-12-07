@@ -18,11 +18,13 @@ const props = defineProps<{
   fileName?: string
   selectionScope?: string | number
   readonly?: boolean
+  columnChooser?: boolean
   ui?: TableProps<T>['ui']
 }>()
 const slots = defineSlots<Record<`${string}-cell`, (props: { row: TableRow<T> }) => unknown>>()
 const toast = useToast()
 const filtersOpen = ref(false)
+const columnVisibility = ref<Record<string, boolean>>({})
 const exportOpen = ref(false)
 const exporting = ref(false)
 const format = ref<'xlsx' | 'pdf'>('xlsx')
@@ -40,7 +42,25 @@ const cellSlots = computed(() => Object.keys(slots).filter(name => name.endsWith
 const ids = computed(() => new Map(props.data.map((row, index) => [toRaw(row), props.rowKey?.(row, index) ?? String(index)])))
 const key = (row: T) => ids.value.get(toRaw(row)) ?? ''
 const selectedCount = computed(() => visible.value.filter(row => selected.value.has(key(row))).length)
-const hasTableActions = computed(() => !props.readonly && !!(selectedCount.value || filters.value.length || props.exportColumns?.length))
+const columnChoices = computed(() => props.readonly || !props.columnChooser
+  ? []
+  : props.columns.flatMap((column) => {
+      const id = column.id ?? ('accessorKey' in column && typeof column.accessorKey === 'string' ? column.accessorKey.replaceAll('.', '_') : '')
+      return id && typeof column.header === 'string'
+        ? [{ id, label: column.header, locked: column.enableHiding === false }]
+        : []
+    }))
+const showColumnChooser = computed(() => columnChoices.value.some(column => !column.locked))
+const visibleColumnCount = computed(() => columnChoices.value.filter(column => columnVisibility.value[column.id] !== false).length)
+const hasTableActions = computed(() => !props.readonly && !!(selectedCount.value || filters.value.length || showColumnChooser.value || props.exportColumns?.length))
+
+function columnLocked(column: { id: string, locked: boolean }) {
+  return column.locked || (columnVisibility.value[column.id] !== false && visibleColumnCount.value <= 1)
+}
+
+function setColumnVisible(column: { id: string, locked: boolean }, visible: boolean) {
+  if (!columnLocked(column)) columnVisibility.value = { ...columnVisibility.value, [column.id]: visible }
+}
 const pageSelectedCount = computed(() => paginated.value.rows.filter(row => selected.value.has(key(row))).length)
 const exportableRows = computed(() => getExportRows(visible.value, selected.value, key))
 
@@ -177,6 +197,45 @@ async function exportData() {
             @click="editFilters"
           />
         </UTooltip>
+        <UPopover
+          v-if="showColumnChooser"
+          :content="{ align: 'end' }"
+        >
+          <UTooltip text="Columnas">
+            <UButton
+              icon="i-lucide-columns-3"
+              aria-label="Columnas"
+              color="neutral"
+              variant="ghost"
+            />
+          </UTooltip>
+          <template #content>
+            <div class="min-w-44 p-3">
+              <fieldset class="space-y-2">
+                <legend class="mb-2 text-sm font-semibold">
+                  Columnas visibles
+                </legend>
+                <UCheckbox
+                  v-for="column in columnChoices"
+                  :key="column.id"
+                  :label="column.label"
+                  :model-value="columnVisibility[column.id] !== false"
+                  :disabled="columnLocked(column)"
+                  @update:model-value="setColumnVisible(column, $event === true)"
+                />
+              </fieldset>
+              <UButton
+                v-if="visibleColumnCount < columnChoices.length"
+                class="mt-3"
+                color="neutral"
+                variant="ghost"
+                size="xs"
+                label="Mostrar todas"
+                @click="columnVisibility = {}"
+              />
+            </div>
+          </template>
+        </UPopover>
         <UTooltip
           v-if="exportColumns?.length"
           text="Exportar tabla"
@@ -195,6 +254,7 @@ async function exportData() {
     </div>
 
     <UTable
+      v-model:column-visibility="columnVisibility"
       :data="paginated.rows"
       :columns="columns"
       :get-row-id="key"

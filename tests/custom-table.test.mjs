@@ -47,3 +47,13 @@ test('CustomTable composes Nuxt UI controls and replaces per-view toolbars', () 
     assert.doesNotMatch(read(path), /<UTable|<RankUpTableToolbar/, path)
   }
 })
+
+test('column visibility stays in the table and protects the classroom link', () => {
+  const custom = readFileSync(new URL('../app/components/CustomTable.vue', import.meta.url), 'utf8')
+  const classrooms = readFileSync(new URL('../app/pages/classrooms/index.vue', import.meta.url), 'utf8')
+  assert.match(custom, /<UPopover\s+v-if="showColumnChooser"/)
+  assert.match(custom, /v-model:column-visibility="columnVisibility"/)
+  assert.match(custom, /visibleColumnCount\.value <= 1/)
+  assert.match(classrooms, /<CustomTable\s+title="Aulas gestionadas"\s+column-chooser/)
+  assert.match(classrooms, /accessorKey: 'classroom_label'[^}]+enableHiding: false/)
+})

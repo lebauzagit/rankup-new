@@ -33,7 +33,7 @@ const exportColumns: TableExportColumn<ClassroomRow>[] = [
 ]
 
 const columns: TableColumn<ClassroomRow>[] = [
-  { accessorKey: 'classroom_label', header: 'Aula' },
+  { accessorKey: 'classroom_label', header: 'Aula', enableHiding: false },
   { accessorKey: 'school_name', header: 'Escuela' },
   { id: 'plan', accessorFn: room => room.grade_label + ' · ' + room.period_key, header: 'Grado y período' },
   { accessorKey: 'reviewer_count', header: 'Revisores' },
@@ -242,6 +242,7 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
         <UCard :ui="{ root: 'ring-inset', body: 'p-0 sm:p-0' }">
           <CustomTable
             title="Aulas gestionadas"
+            column-chooser
             :data="data.classrooms"
             :columns="columns"
             :row-key="room => room.id"

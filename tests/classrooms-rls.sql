@@ -88,6 +88,10 @@ begin
     raise exception 'Student accessed administrative list';
   exception when insufficient_privilege then null; end;
   begin
+    perform public.rankup_manage_classrooms('availability',p_classroom=>a,p_open=>true);
+    raise exception 'Student disabled a classroom';
+  exception when insufficient_privilege then null; end;
+  begin
     insert into public.rankup_enrollments(classroom_id,period_key) values (b,'classrooms-new-qa');
     raise exception 'Closed classroom accepted enrollment';
   exception when insufficient_privilege then null; end;
@@ -130,12 +134,35 @@ begin
 end $test$;
 
 select set_config('request.jwt.claim.sub','979f1f7b-ed97-4de4-b337-4a7a368e0001',true);
-select public.rankup_manage_classrooms('admissions',p_classroom=>current_setting('rankup.test.room_a')::uuid,p_open=>false);
+do $test$
+declare a uuid := current_setting('rankup.test.room_a')::uuid;
+begin
+  begin
+    perform public.rankup_manage_classrooms('availability',p_classroom=>'979f1f7b-ed97-4de4-b337-4a7a368e0005',p_open=>true);
+    raise exception 'Administrator disabled an unmanaged classroom';
+  exception when no_data_found then null; end;
+  perform public.rankup_manage_classrooms('availability',p_classroom=>a,p_open=>true);
+  if not exists (select 1 from jsonb_array_elements(public.rankup_manage_classrooms('list')->'classrooms') x
+      where x->>'id'=a::text and x->'disabled'='true'::jsonb and x->'accepting_requests'='false'::jsonb
+      and (x->>'reviewer_count')::int=2)
+    then raise exception 'The disabled classroom lost assignments or was still open'; end if;
+  begin
+    perform public.rankup_manage_classrooms('admissions',p_classroom=>a,p_open=>true);
+    raise exception 'Disabled classroom reopened admissions';
+  exception when check_violation then null; end;
+  perform public.rankup_manage_classrooms('availability',p_classroom=>a,p_open=>false);
+  if not exists (select 1 from jsonb_array_elements(public.rankup_manage_classrooms('list')->'classrooms') x
+      where x->>'id'=a::text and x->'disabled'='false'::jsonb and x->'accepting_requests'='false'::jsonb)
+    then raise exception 'Reactivation silently opened admissions or failed'; end if;
+  perform public.rankup_manage_classrooms('admissions',p_classroom=>a,p_open=>true);
+  perform public.rankup_manage_classrooms('admissions',p_classroom=>a,p_open=>false);
+end $test$;
 reset role;
 do $test$
 begin
   if (select accepting_requests from public.rankup_classrooms where id=current_setting('rankup.test.room_a')::uuid)
     or (select status from public.rankup_enrollments where id=current_setting('rankup.test.enrollment')::uuid)<>'approved'
+    or (select status from public.rankup_grade_submissions where id=current_setting('rankup.test.submission')::uuid) <> 'certified'
     or exists (select 1 from public.rankup_ranking_boards where period_key='classrooms-new-qa')
     or exists (select 1 from public.rankup_classroom_reviewers where classroom_id='979f1f7b-ed97-4de4-b337-4a7a368e0005')
     then raise exception 'Closing admissions changed enrollment, legacy classroom or ranking'; end if;

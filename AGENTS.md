@@ -30,4 +30,5 @@
 
 
 - En Perfil, listado y detalle de Aulas, usa el modo dashboard-aligned de CustomTabs. El centro del primer icono debe coincidir con el del botón que colapsa la barra lateral en ambos estados. No ajustes por separado el margen de cada vista.
-- En las barras de acciones del detalle, usa iconos sin texto visible, con tooltip y nombre accesible. Atrás devuelve al mismo filtro y página de origen; anterior y siguiente siguen el orden de ese listado, incluso entre páginas, sin saltar al principio al llegar al extremo.
+- En las barras de acciones del detalle, usa iconos sin texto visible, con tooltip y nombre accesible. En detalles, usa CustomBreadcrumb justo debajo de la barra superior. El enlace del breadcrumb reemplaza el botón Atrás y devuelve al mismo filtro y página de origen. A la derecha, anterior y siguiente siguen ese orden, incluso entre páginas, y se desactivan en los extremos.
+- En el detalle de Aulas, pon Editar y la acción de estado en el extremo derecho de la barra superior. Con matrícula abierta, la acción es Cerrar matrícula; deshabilitar solo se ofrece si ya está cerrada. El breadcrumb y anterior/siguiente mantienen su fila debajo; deshabilitar requiere confirmación y no borra datos.

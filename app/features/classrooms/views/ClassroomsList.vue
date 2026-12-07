@@ -5,11 +5,13 @@ import type { TableExportColumn, TableFilter } from '../../../../shared/utils/ta
 import type { ClassroomCatalog } from '../repositories/classrooms'
 import { applyTableFilters } from '../../../../shared/utils/table-tools'
 import { useClassroomNavigation } from '../composables/useClassroomNavigation'
+import { classroomsForAdmissionsTab } from '../utils/classroom-list'
 import { classroomPath } from '../utils/classroom-navigation'
 import { useCreateClassroom } from '../composables/useCreateClassroom'
 
 const tabs = [
-  { label: 'Aulas gestionadas', icon: 'i-lucide-list', value: 'gestionadas', slot: 'gestionadas' }
+  { label: 'Abiertas', icon: 'i-lucide-lock-open', value: 'open', slot: 'classrooms' },
+  { label: 'Cerradas', icon: 'i-lucide-lock', value: 'closed', slot: 'classrooms' }
 ]
 
 const props = defineProps<{ catalog: ClassroomCatalog }>()
@@ -20,8 +22,8 @@ const filters: TableFilter<ClassroomRow>[] = [
   { id: 'school', label: 'Escuela', kind: 'choice', value: room => room.school_name },
   { id: 'grade', label: 'Grado', kind: 'choice', value: room => room.grade_label },
   { id: 'reviewers', label: 'Revisores', kind: 'choice', value: room => String(room.reviewer_count) },
-  { id: 'admissions', label: 'Matrícula', kind: 'choice', value: room => room.accepting_requests ? 'open' : 'closed',
-    options: [{ label: 'Abierta', value: 'open' }, { label: 'Cerrada', value: 'closed' }] }
+  { id: 'admissions', label: 'Matrícula', kind: 'choice', value: room => room.disabled ? 'disabled' : room.accepting_requests ? 'open' : 'closed',
+    options: [{ label: 'Abierta', value: 'open' }, { label: 'Cerrada', value: 'closed' }, { label: 'Deshabilitada', value: 'disabled' }] }
 ]
 const exportColumns: TableExportColumn<ClassroomRow>[] = [
   { header: 'Aula', value: room => room.classroom_label },
@@ -29,7 +31,7 @@ const exportColumns: TableExportColumn<ClassroomRow>[] = [
   { header: 'Grado', value: room => room.grade_label },
   { header: 'Período', value: room => room.period_key },
   { header: 'Revisores', value: room => room.reviewer_count },
-  { header: 'Matrícula', value: room => room.accepting_requests ? 'Abierta' : 'Cerrada' }
+  { header: 'Matrícula', value: room => room.disabled ? 'Deshabilitada' : room.accepting_requests ? 'Abierta' : 'Cerrada' }
 ]
 
 const columns: TableColumn<ClassroomRow>[] = [
@@ -42,8 +44,19 @@ const columns: TableColumn<ClassroomRow>[] = [
 
 const { busy, create, createOpen, label, lastCreatedId, options, planKey, school, selected } = useCreateClassroom(data)
 
-const { snapshot, tableContext, activeTab } = useClassroomNavigation()
-const orderedRoomIds = computed(() => applyTableFilters(data.value?.classrooms ?? [], filters, tableContext.value.filters).map(room => room.id))
+const { snapshot, tableContext, activeTab, listTab } = useClassroomNavigation()
+const visibleRooms = computed(() => classroomsForAdmissionsTab(data.value?.classrooms ?? [], listTab.value))
+const orderedRoomIds = computed(() => applyTableFilters(visibleRooms.value, filters, tableContext.value.filters).map(room => room.id))
+
+function selectListTab(value: string | number) {
+  if (value === 'open' || value === 'closed') listTab.value = value
+}
+
+watch(lastCreatedId, (id) => {
+  if (!id) return
+  listTab.value = 'closed'
+  tableContext.value = { filters: {}, page: 1 }
+})
 
 function rememberRoom(event: Event) {
   if ((event instanceof MouseEvent || event instanceof KeyboardEvent)
@@ -86,10 +99,12 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
     </p>
     <CustomTabs
       v-else-if="data"
-      default-value="gestionadas"
+      :model-value="listTab"
+      unmount-on-hide
       :items="tabs"
       dashboard-aligned
       :ui="{ content: 'w-full min-w-0 px-4 pb-5 sm:px-6' }"
+      @update:model-value="selectListTab"
     >
       <template #actions>
         <UModal
@@ -183,13 +198,13 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
           </template>
         </UModal>
       </template>
-      <template #gestionadas>
+      <template #classrooms>
         <UCard :ui="{ root: 'ring-inset', body: 'p-0 sm:p-0' }">
           <CustomTable
             v-model:view-context="tableContext"
             title="Aulas gestionadas"
             column-chooser
-            :data="data.classrooms"
+            :data="visibleRooms"
             :columns="columns"
             :row-key="room => room.id"
             :row-label="room => room.classroom_label + ', ' + room.school_name"
@@ -197,9 +212,9 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
             :selection-scope="lastCreatedId"
             :filters="filters"
             :export-columns="exportColumns"
-            :empty="data.classrooms.length ? 'No hay aulas que coincidan con los filtros.' : 'Aún no hay aulas creadas. Usa Crear aula para empezar.'"
+            :empty="visibleRooms.length ? 'No hay aulas que coincidan con los filtros.' : listTab === 'open' ? 'No hay aulas con matrícula abierta.' : 'No hay aulas con matrícula cerrada.'"
             caption="Aulas gestionadas. Abre un aula para ver sus detalles."
-            file-name="rankup-aulas"
+            :file-name="listTab === 'open' ? 'rankup-aulas-abiertas' : 'rankup-aulas-cerradas'"
             :ui="{ base: 'w-full', th: 'p-3', td: 'p-3 text-default', tr: 'data-[selectable=true]:cursor-pointer focus-within:bg-elevated/60' }"
           >
             <template #classroom_label-cell="{ row }">
@@ -240,6 +255,14 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
             </template>
             <template #accepting_requests-cell="{ row }">
               <UBadge
+                v-if="row.original.disabled"
+                color="neutral"
+                variant="soft"
+              >
+                Deshabilitada
+              </UBadge>
+              <UBadge
+                v-else
                 :color="row.original.accepting_requests ? 'success' : 'error'"
                 :class="row.original.accepting_requests ? 'text-success' : 'text-error'"
                 variant="soft"

@@ -177,6 +177,12 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
               aria-label="Expandir o contraer el menú lateral"
             />
           </template>
+          <template #right>
+            <div
+              id="rankup-dashboard-page-actions"
+              class="flex items-center gap-1"
+            />
+          </template>
         </UDashboardNavbar>
       </template>
       <template #body>

@@ -9,7 +9,8 @@ const schema = z.discriminatedUnion('action', [
     school: z.string().trim().min(1).max(160), label: z.string().trim().min(1).max(60)
   }),
   z.strictObject({ action: z.literal('assign'), classroomId: z.uuid(), email: z.email().max(254) }),
-  z.strictObject({ action: z.literal('admissions'), classroomId: z.uuid(), open: z.boolean() })
+  z.strictObject({ action: z.literal('admissions'), classroomId: z.uuid(), open: z.boolean() }),
+  z.strictObject({ action: z.literal('availability'), classroomId: z.uuid(), disabled: z.boolean() })
 ])
 
 export default defineEventHandler(async (event) => {
@@ -37,13 +38,16 @@ export default defineEventHandler(async (event) => {
     p_label: value.action === 'create' ? value.label : null,
     p_classroom: value.action === 'create' ? null : value.classroomId,
     p_reviewer_email: value.action === 'assign' ? value.email : null,
-    p_open: value.action === 'admissions' ? value.open : null
+    p_open: value.action === 'admissions' ? value.open : value.action === 'availability' ? value.disabled : null
   })
   if (error?.code === '23514' && error.message === 'RankUp academic role conflict') {
     throw createError({ statusCode: 409, statusMessage: 'Student accounts cannot review', data: { reason: 'academic-role' } })
   }
   if (error?.code === '42501') throw createError({ statusCode: 403, statusMessage: 'Catalog administrator required' })
   if (error?.code === '23505') throw createError({ statusCode: 409, statusMessage: 'Classroom already exists', data: { reason: 'duplicate' } })
+  if (error?.code === '23514' && error.message.includes('rankup_disabled_classroom_closed')) {
+    throw createError({ statusCode: 422, statusMessage: 'Reactivate the classroom first', data: { reason: 'classroom-disabled' } })
+  }
   if (error?.code === '23514') throw createError({ statusCode: 422, statusMessage: 'Requirement not met', data: { reason: value.action === 'create' ? 'plan' : 'reviewer' } })
   if (error?.code === 'P0002') throw createError({ statusCode: 404, statusMessage: 'Classroom or reviewer unavailable' })
   if (error?.code === '22023') throw createError({ statusCode: 400, statusMessage: 'Invalid classroom operation' })

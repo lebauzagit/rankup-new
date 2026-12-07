@@ -19,7 +19,8 @@ test('classroom detail retains existing management operations behind auth', () =
   assert.match(detail, /action: 'assign'/)
   assert.match(detail, /action: 'admissions'/)
   assert.match(detail, /No encontramos esa aula/)
-  assert.match(detail, /to="\/classrooms"|:to="busy \? undefined : '\/classrooms'"/)
+  assert.match(detail, /<CustomBreadcrumb\b/)
+  assert.match(detail, /label: 'Aulas y revisores', to: '\/classrooms'/)
 })
 
 test('keeps classroom summary, reviewer assignment and admissions in separate tabs', () => {
@@ -122,7 +123,7 @@ test('the reviewer column renders the Nuxt UI avatar group and a clear empty sta
 test('open and closed admissions use contrasting semantic badges in list and detail', () => {
   for (const path of ['ClassroomsList.vue', 'ClassroomDetail.vue']) {
     const page = read('../app/features/classrooms/views/' + path)
-    assert.match(page, /<UBadge\s+:color="[^"]+accepting_requests \? 'success' : 'error'"\s+:class="[^"]+accepting_requests \? 'text-success' : 'text-error'"\s+variant="soft"/)
+    assert.match(page, /<UBadge\s+(?:v-else\s+)?:color="[^"]+accepting_requests \? 'success' : 'error'"\s+:class="[^"]+accepting_requests \? 'text-success' : 'text-error'"\s+variant="soft"/)
   }
 })
 

@@ -37,3 +37,9 @@ aparecen las iniciales cuando hay nombre, o un ícono genérico. Se muestran
 hasta cuatro avatares y el grupo indica los restantes. El catálogo puede
 leer esas fotos sin publicar el bucket ni abrir el acceso a fotos de
 alumnos. El filtro y las exportaciones conservan el conteo.
+
+## Deshabilitar y reactivar
+
+Si la matrícula está abierta, el icono de la barra superior ofrece **Cerrar matrícula**: solo deja de aceptar solicitudes nuevas. Si ya está cerrada, ofrece **Deshabilitar aula**. Las dos acciones piden confirmación. El aula queda identificada como deshabilitada en el catálogo y deja de recibir solicitudes nuevas. Conserva sus revisores, matrículas y notas. Usa **Reactivar aula** en la misma barra para revertirlo; la matrícula permanece cerrada hasta que la abras expresamente.
+
+El control se habilita cuando el entorno tiene aplicada la migración `20261207213131_rankup_classroom_availability.sql`.

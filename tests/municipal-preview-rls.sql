@@ -10,7 +10,7 @@ declare
   m uuid; elsewhere uuid; s uuid; i int; room uuid;
   p text := 'municipal-qa';
 begin
-  perform public.rankup_catalog_manage('save','9',p,'{"months":["2027-02"],"subjects":[{"label":"Historia","systematics":[2],"partials":1,"final":true}]}',0);
+  perform public.rankup_catalog_manage('save','9',p,'{"months":["2027-02"],"subjects":[{"label":"Historia","systematics":[1],"partials":1,"final":true}]}',0);
   perform public.rankup_catalog_manage('activate','9',p,null,1);
   m := (public.rankup_manage_territorial_catalog('municipality','{"country":"CU","regionCode":"31","region":"Las Tunas","municipalityCode":"QA1","name":"Municipio A","source":"QA fixture"}')->>'id')::uuid;
   elsewhere := (public.rankup_manage_territorial_catalog('municipality','{"country":"CU","regionCode":"31","region":"Las Tunas","municipalityCode":"QA2","name":"Municipio B","source":"QA fixture"}')->>'id')::uuid;

@@ -15,6 +15,7 @@ try {
     create table auth.users (
       id uuid primary key,
       email text,
+      raw_user_meta_data jsonb,
       email_confirmed_at timestamptz,
       is_anonymous boolean not null default false,
       deleted_at timestamptz,
@@ -24,13 +25,21 @@ try {
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
     $$;
     grant usage on schema auth to public;
+    create schema storage;
+    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+    create table storage.objects (bucket_id text, name text);
+    alter table storage.objects enable row level security;
   `)
   for (const name of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort()) {
-    await db.exec(await readFile(new URL(name, migrations), 'utf8'))
+    const migration = await readFile(new URL(name, migrations), 'utf8')
+    await db.exec('begin;\n' + migration + '\ncommit;')
   }
   const checks = await readFile(new URL('catalog-rls.sql', import.meta.url), 'utf8')
   await db.exec('begin;\n' + checks + '\nrollback;')
   console.log('Academic catalog: authorization, drafts, validation, activation and ranking isolation passed.')
+  const formats = await readFile(new URL('assessment-formats.sql', import.meta.url), 'utf8')
+  await db.exec('begin;\n' + formats + '\nrollback;')
+  console.log('Assessment formats: priority, activities and scoring slots passed.')
   const classrooms = await readFile(new URL('classrooms-rls.sql', import.meta.url), 'utf8')
   await db.exec('begin;\n' + classrooms + '\nrollback;')
   console.log('Classrooms: scoped accreditation and enrollment workflow passed.')

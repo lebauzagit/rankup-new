@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
 
   if (active.status === 'transferred') {
     const history = await client.from('rankup_grade_submissions')
-      .select('id, enrollment_id, exam_id, score, max_score, status, return_reason, recognized_from_transfer, exam:rankup_exams!inner(id, subject_label, exam_label, max_score)')
+      .select('id, enrollment_id, exam_id, score, max_score, status, return_reason, recognized_from_transfer, exam:rankup_exams!inner(id, subject_label, exam_label, max_score, shared_subjects)')
       .eq('enrollment_id', active.id).eq('status', 'certified')
       .order('id').limit(101)
       .overrideTypes<(GradeSubmission & { exam: GradeExam })[], { merge: false }>()
@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const [catalog, drafts, submissions] = await Promise.all([
-    client.from('rankup_exams').select('id, subject_label, exam_label, max_score')
+    client.from('rankup_exams').select('id, subject_label, exam_label, max_score, shared_subjects')
       .eq('grade_label', active.classroom.grade_label).eq('period_key', active.period_key)
       .order('subject_label').order('exam_label').order('id').limit(101)
       .overrideTypes<GradeExam[], { merge: false }>(),

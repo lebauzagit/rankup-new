@@ -37,9 +37,9 @@ select set_config('request.jwt.claim.sub','3bd246c4-a580-4110-af44-cb994bdc0051'
 select set_config('request.jwt.claims','{"sub":"3bd246c4-a580-4110-af44-cb994bdc0051","role":"authenticated"}',true);
 do $test$
 declare
-  incomplete constant jsonb := '{"months":["2027-02","2027-04"],"subjects":[{"label":"Historia","systematics":[2,1],"partials":1,"final":true}]}';
-  correct constant jsonb := '{"months":["2027-02","2027-04"],"subjects":[{"label":"Historia","systematics":[2,2],"partials":1,"final":true},{"label":"Matemáticas","systematics":[2,3],"partials":2,"final":true}]}';
-  duplicate_month constant jsonb := '{"months":["2027-02","2027-02"],"subjects":[{"label":"Historia","systematics":[2,2],"partials":1,"final":true}]}';
+  incomplete constant jsonb := '{"months":["2027-02","2027-04"],"subjects":[{"label":"Historia","systematics":[1,0],"partials":1,"final":true}]}';
+  correct constant jsonb := '{"months":["2027-02","2027-04"],"subjects":[{"label":"Historia","systematics":[1,1],"partials":1,"final":true},{"label":"Matemáticas","systematics":[1,1],"partials":1,"final":true}]}';
+  duplicate_month constant jsonb := '{"months":["2027-02","2027-02"],"subjects":[{"label":"Historia","systematics":[1,1],"partials":1,"final":true}]}';
   result jsonb;
 begin
   if not public.rankup_catalog_allowed() then raise exception 'admin was denied'; end if;
@@ -51,6 +51,12 @@ begin
     perform public.rankup_catalog_manage('save','9.º','catalog-qa-invalid',duplicate_month,0);
     raise exception 'duplicate month was accepted';
   exception when invalid_parameter_value then null; end;
+  perform public.rankup_catalog_manage('save','9.º','catalog-qa-extra',
+    jsonb_set(correct,'{subjects,0,systematics,0}','2'),0);
+  begin
+    perform public.rankup_catalog_manage('activate','9.º','catalog-qa-extra',null,1);
+    raise exception 'A plan with two systematics activated';
+  exception when check_violation then null; end;
   result := public.rankup_catalog_manage('save','9.º','catalog-qa-new',incomplete,0);
   if (result->>'revision')::int <> 1 or result->>'activated_at' is not null then raise exception 'save did not return draft'; end if;
   begin
@@ -78,11 +84,12 @@ end $test$;
 reset role;
 do $test$ begin
   if not exists (select 1 from rankup_ranking_internal.plans where period_key='catalog-qa-new'
-      and academic_months=array[date '2027-02-01',date '2027-04-01'])
-    or (select count(*) from public.rankup_exams where period_key='catalog-qa-new' and ranking_kind='systematic' and max_score=20) <> 9
-    or (select count(*) from public.rankup_exams where period_key='catalog-qa-new' and ranking_kind='partial' and max_score=100) <> 3
+      and systematic_minimum=1 and academic_months=array[date '2027-02-01',date '2027-04-01'])
+    or (select count(*) from public.rankup_exams where period_key='catalog-qa-new' and ranking_kind='systematic' and max_score=20) <> 4
+    or (select count(*) from public.rankup_exams where period_key='catalog-qa-new' and ranking_kind='partial' and max_score=100) <> 2
     or (select count(*) from public.rankup_exams where period_key='catalog-qa-new' and ranking_kind='final' and max_score=100) <> 2
-    or exists (select 1 from public.rankup_exams where period_key='catalog-qa-invalid')
+    or not exists (select 1 from rankup_ranking_internal.plans where period_key='catalog-qa-existing' and systematic_minimum=2)
+    or exists (select 1 from public.rankup_exams where period_key in ('catalog-qa-invalid','catalog-qa-extra'))
     or exists (select 1 from public.rankup_ranking_boards where period_key='catalog-qa-new')
     or not exists (select 1 from public.rankup_ranking_boards where period_key='catalog-qa-existing' and published) then
     raise exception 'Expected exam scales, plan, or preserved ranking missing';

@@ -9,17 +9,16 @@ administrador del catálogo, no del alumno ni del revisor de matrículas/notas.
    (por ejemplo, `9.º`) y un **código de período** nuevo (por ejemplo,
    `piloto-2027-s1`, solo minúsculas, números, guiones y guiones bajos).
 2. Añade los meses académicos como `AAAA-MM` y las asignaturas.
-   Cada asignatura comparte los meses del plan. Selecciona cuántas
-   sistemáticas hay en cada mes, cuántos controles parciales y si ya
-   está prevista la final. Se admiten hasta doce meses, veinte
-   asignaturas y ocho sistemáticas por mes y asignatura.
-3. Guarda el borrador aunque alguna evaluación falte. El editor enumera
-   lo que impide activar: menos de dos sistemáticas en algún mes y
-   asignatura, ningún control parcial o ninguna prueba final.
+   Cada asignatura comparte los meses del plan. Para un plan nuevo, se preselecciona una sistemática por mes y asignatura. Revisa el formato del parcial y del cierre. Los planes nuevos tienen una evaluación parcial por cada bloque de hasta seis meses académicos. Matemática, Español e Historia tienen prueba final obligatoria; en Educación Física se usan actividades y rendimiento. Se admiten hasta doce meses y veinte asignaturas.
+3. Guarda el borrador si falta alguna evaluación. El editor indica qué mes o asignatura impide activarlo.
 4. Corrige, guarda y confirma **Activar plan**. La base vuelve a comprobar
    los mínimos; crea el plan y sus evaluaciones en una única transacción.
    Las sistemáticas son sobre 20, y los controles y la final sobre 100.
    Después de activar, el plan es de solo lectura.
+
+### Seminarios conjuntos
+
+Si varias asignaturas comparten un seminario de cierre, ponle un nombre y selecciona al menos dos en **Seminarios conjuntos**. El alumno registra la nota una sola vez y el supervisor puede certificarla o devolverla una vez. Al certificar, la nota aporta al cierre de cada asignatura del grupo. Quitar un grupo del borrador devuelve sus asignaturas a seminarios individuales; revisa sus formatos antes de activar.
 
 **Activar no publica un ranking.** Para crear aulas, abrir matrículas o
 asignar revisores, usa [Aulas y revisores](classrooms.md). El editor solo permite grados y períodos sin
@@ -45,10 +44,7 @@ privadas. El navegador utiliza la sesión habitual y no una clave privilegiada.
 
 ## Prueba de referencia
 
-En un período nuevo, configura Historia en febrero y abril con 2 y 1
-sistemáticas, un parcial y una final. Se guarda pero no se activa.
-Cambia abril a 2, guarda y activa: se crean seis evaluaciones y el plan
-queda de solo lectura. Los rankings de desarrollo ya publicados no cambian.
+En un período nuevo, configura Historia en febrero y abril con 1 y 0 sistemáticas, un parcial y una final. El borrador se guarda, pero no se activa. Cambia abril a 1: al activar se crean cuatro evaluaciones. Los planes ya activados y los rankings existentes conservan sus reglas y sus notas.
 
 `tests/catalog-rls.mjs` aplica las migraciones en PGlite y ejecuta
 `tests/catalog-rls.sql`. Configura `RANKUP_TEST_PGLITE` como en

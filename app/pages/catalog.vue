@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { catalogKeySchema, catalogMonthPattern, catalogPlanSchema } from '~~/shared/types/catalog'
-import type { CatalogPlan, CatalogRecord } from '~~/shared/types/catalog'
+import { catalogKeySchema, catalogMonthPattern, catalogPlanSchema, fixedAssessmentFormat, suggestedAssessmentFormats } from '~~/shared/types/catalog'
+import type { AssessmentFormat, CatalogPlan, CatalogRecord } from '~~/shared/types/catalog'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'Planes académicos' })
@@ -15,24 +15,45 @@ const activated = ref(false)
 const form = ref<CatalogPlan>({ months: [], subjects: [] })
 const month = ref('')
 const subject = ref('')
+const seminarName = ref('')
+const seminarSubjects = ref<string[]>([])
 const toast = useToast()
 const pending = ref(false)
 const confirming = ref(false)
+const groupFor = (name: string) => form.value.finalSeminars?.find(group => group.subjects.includes(name))
+const seminarOptions = computed(() => form.value.subjects.filter(row => !fixedAssessmentFormat(row.label) && !groupFor(row.label)).map(row => row.label))
 const lastSaved = ref('')
 const fingerprint = computed(() => JSON.stringify(form.value))
 const dirty = computed(() => lastSaved.value !== fingerprint.value)
 const count = computed(() => form.value.subjects.reduce((sum, item) =>
-  sum + item.partials + Number(item.final) + item.systematics.reduce((a, b) => a + b, 0), 0))
+  sum + item.partials + Number(item.final) + item.systematics.reduce((a, b) => a + b, 0), 0)
+- (form.value.finalSeminars ?? []).reduce((sum, group) => sum + group.subjects.length - 1, 0))
+const formatItems = (closing: boolean): { label: string, value: AssessmentFormat }[] => [
+  { label: closing ? 'Prueba final' : 'Control parcial', value: 'exam' },
+  { label: 'Seminario integrador', value: 'seminar' },
+  { label: 'Evaluación por boletas', value: 'tickets' },
+  { label: 'Discusión de trabajo', value: 'project' },
+  { label: 'Actividad y rendimiento', value: 'activity' }
+]
+const requiredPartials = computed(() => Math.max(1, Math.ceil(form.value.months.length / 6)))
+const monthlyComplete = (row: CatalogPlan['subjects'][number]) =>
+  form.value.months.every((_, i) => row.systematics[i] === 1)
+const displayedFormat = (row: CatalogPlan['subjects'][number], closing: boolean): AssessmentFormat =>
+  (closing ? row.finalFormat : row.partialFormat)
+  ?? (activated.value ? 'exam' : fixedAssessmentFormat(row.label) ?? 'exam')
+const formatLabel = (row: CatalogPlan['subjects'][number], closing: boolean) =>
+  formatItems(closing).find(item => item.value === displayedFormat(row, closing))?.label
+
 const incomplete = computed(() => {
   const items: string[] = []
   if (!form.value.months.length) items.push('Añade al menos un mes académico.')
   if (!form.value.subjects.length) items.push('Añade al menos una asignatura.')
   for (const row of form.value.subjects) {
     form.value.months.forEach((label, i) => {
-      if ((row.systematics[i] ?? 0) < 2) items.push(row.label + ', ' + label + ': mínimo dos sistemáticas.')
+      if ((row.systematics[i] ?? 0) !== 1) items.push(row.label + ', ' + label + ': debe haber exactamente una sistemática.')
     })
-    if (!row.partials) items.push(row.label + ': hace falta al menos un control parcial.')
-    if (!row.final) items.push(row.label + ': falta la prueba final.')
+    if (row.partials !== requiredPartials.value) items.push(row.label + ': configura ' + requiredPartials.value + (requiredPartials.value === 1 ? ' evaluación parcial.' : ' evaluaciones parciales.'))
+    if (!row.final) items.push(row.label + ': falta la evaluación de cierre.')
   }
   return items
 })
@@ -45,13 +66,16 @@ function selectPlan(record?: CatalogRecord) {
   form.value = record
     ? structuredClone({
         months: [...record.plan.months],
-        subjects: record.plan.subjects.map(row => ({ ...row, systematics: [...row.systematics] }))
+        subjects: record.plan.subjects.map(row => ({ ...row, systematics: [...row.systematics] })),
+        ...(record.plan.finalSeminars ? { finalSeminars: record.plan.finalSeminars.map(group => ({ ...group, subjects: [...group.subjects] })) } : {})
       })
     : { months: [], subjects: [] }
   lastSaved.value = record ? JSON.stringify(form.value) : ''
   month.value = ''
   subject.value = ''
   confirming.value = false
+  seminarName.value = ''
+  seminarSubjects.value = []
 }
 
 function addMonth() {
@@ -63,8 +87,12 @@ function addMonth() {
     toast.add({ title: 'Ese mes ya está en el plan.', color: 'error' })
     return
   }
+  const previousPartials = requiredPartials.value
   form.value.months.push(month.value)
-  for (const row of form.value.subjects) row.systematics.push(0)
+  for (const row of form.value.subjects) {
+    row.systematics.push(1)
+    if (row.partials === previousPartials) row.partials = requiredPartials.value
+  }
   month.value = ''
 }
 
@@ -75,13 +103,48 @@ function addSubject() {
     toast.add({ title: 'Esa asignatura ya está en el plan.', color: 'error' })
     return
   }
-  form.value.subjects.push({ label: name, systematics: form.value.months.map(() => 0), partials: 0, final: false })
+  form.value.subjects.push({ label: name, systematics: form.value.months.map(() => 1), partials: requiredPartials.value, final: true, ...suggestedAssessmentFormats(name) })
   subject.value = ''
 }
 
+function addSeminar() {
+  const label = seminarName.value.trim()
+  const names = seminarSubjects.value
+  if (!label || names.length < 2 || names.some(name => !seminarOptions.value.includes(name))) return
+  const groups = form.value.finalSeminars ?? []
+  if (groups.length >= 10 || groups.some(group => group.label.toLowerCase() === label.toLowerCase())) {
+    toast.add({ title: 'Usa un nombre de seminario único. Se admiten hasta diez grupos.', color: 'error' })
+    return
+  }
+  for (const row of form.value.subjects) {
+    if (names.includes(row.label)) {
+      row.final = true
+      row.finalFormat = 'seminar'
+    }
+  }
+  form.value.finalSeminars = [...groups, { label, subjects: [...names] }]
+  seminarName.value = ''
+  seminarSubjects.value = []
+}
+
+function removeSeminar(index: number) {
+  form.value.finalSeminars?.splice(index, 1)
+}
+
 function removeMonth(index: number) {
+  const previousPartials = requiredPartials.value
   form.value.months.splice(index, 1)
-  for (const row of form.value.subjects) row.systematics.splice(index, 1)
+  for (const row of form.value.subjects) {
+    row.systematics.splice(index, 1)
+    if (row.partials === previousPartials) row.partials = requiredPartials.value
+  }
+}
+
+function removeSubject(index: number) {
+  const row = form.value.subjects[index]
+  if (!row || groupFor(row.label)) return
+  seminarSubjects.value = seminarSubjects.value.filter(name => name !== row.label)
+  form.value.subjects.splice(index, 1)
 }
 
 async function submit(action: 'save' | 'activate') {
@@ -323,44 +386,194 @@ async function submit(action: 'save' | 'activate') {
               <legend class="px-1 font-medium">
                 {{ row.label }}
               </legend>
-              <div class="flex flex-wrap items-end gap-3">
-                <UFormField
-                  v-for="(label, i) in form.months"
-                  :key="label"
-                  :label="'Sistemáticas ' + label"
-                >
+              <div class="grid gap-4 md:grid-cols-3">
+                <div class="space-y-2">
+                  <p class="text-sm font-medium">
+                    {{ displayedFormat(row, false) === 'activity' && fixedAssessmentFormat(row.label) === 'activity' ? 'Actividad mensual' : 'Sistemática mensual' }} · 20 puntos
+                  </p>
+                  <template v-if="form.months.length">
+                    <p
+                      v-if="monthlyComplete(row)"
+                      class="text-sm text-muted"
+                    >
+                      Una por mes ({{ form.months.length }} en total).
+                    </p>
+                    <details
+                      v-else
+                      class="text-sm"
+                    >
+                      <summary class="cursor-pointer">
+                        {{ activated ? 'Ver evaluaciones por mes' : 'Revisar meses incompletos' }}
+                      </summary>
+                      <UFormField
+                        v-for="(label, i) in form.months"
+                        :key="label"
+                        :label="label"
+                        class="mt-2"
+                      >
+                        <USelect
+                          v-model="row.systematics[i]"
+                          :items="activated ? [row.systematics[i] ?? 0] : [0, 1]"
+                          :aria-label="row.label + ': evaluaciones previstas para ' + label"
+                          class="w-full"
+                        />
+                      </UFormField>
+                    </details>
+                  </template>
+                  <p
+                    v-else
+                    class="text-sm text-muted"
+                  >
+                    Añade los meses del plan.
+                  </p>
+                </div>
+
+                <div class="space-y-2">
+                  <UFormField label="Evaluaciones parciales · 30 puntos">
+                    <USelect
+                      v-model="row.partials"
+                      :items="activated ? [row.partials] : [0, requiredPartials]"
+                      :aria-label="row.label + ': número de evaluaciones parciales'"
+                      class="w-full"
+                    />
+                  </UFormField>
+                  <p
+                    v-if="activated || fixedAssessmentFormat(row.label)"
+                    class="text-sm text-muted"
+                  >
+                    {{ formatLabel(row, false) }}
+                  </p>
                   <USelect
-                    v-model="row.systematics[i]"
-                    :items="[0, 1, 2, 3, 4, 5, 6, 7, 8]"
-                    :aria-label="row.label + ': sistemáticas ' + label"
-                    class="min-w-28"
+                    v-else
+                    :model-value="displayedFormat(row, false)"
+                    :items="formatItems(false)"
+                    :aria-label="row.label + ': formato parcial'"
+                    class="w-full"
+                    @update:model-value="row.partialFormat = $event"
                   />
-                </UFormField>
-                <UFormField label="Controles parciales">
-                  <USelect
-                    v-model="row.partials"
-                    :items="[0, 1, 2]"
-                    :aria-label="row.label + ': controles parciales'"
-                    class="min-w-28"
-                  />
-                </UFormField>
-                <UCheckbox
-                  v-model="row.final"
-                  label="Prueba final"
-                  :aria-label="row.label + ': prueba final'"
-                />
+                </div>
+
+                <div class="space-y-2">
+                  <div
+                    v-if="groupFor(row.label)"
+                    class="text-sm"
+                  >
+                    <p class="font-medium">
+                      Cierre · 50 puntos
+                    </p>
+                    <p class="text-muted">
+                      Nota común: {{ groupFor(row.label)?.label }}
+                    </p>
+                  </div>
+                  <template v-else>
+                    <UCheckbox
+                      v-model="row.final"
+                      label="Evaluación de cierre · 50 puntos"
+                      :aria-label="row.label + ': evaluación de cierre'"
+                    />
+                    <template v-if="row.final">
+                      <p
+                        v-if="activated || fixedAssessmentFormat(row.label)"
+                        class="text-sm text-muted"
+                      >
+                        {{ formatLabel(row, true) }}{{ !activated && fixedAssessmentFormat(row.label) === 'exam' ? ' obligatoria' : '' }}
+                      </p>
+                      <USelect
+                        v-else
+                        :model-value="displayedFormat(row, true)"
+                        :items="formatItems(true)"
+                        :aria-label="row.label + ': formato de cierre'"
+                        class="w-full"
+                        @update:model-value="row.finalFormat = $event"
+                      />
+                    </template>
+                  </template>
+                </div>
+              </div>
+              <UButton
+                v-if="!activated"
+                color="neutral"
+                variant="ghost"
+                :disabled="Boolean(groupFor(row.label))"
+                :aria-label="'Quitar ' + row.label"
+                @click="removeSubject(index)"
+              >
+                Quitar asignatura
+              </UButton>
+            </fieldset>
+          </div>
+          <section
+            v-if="(form.finalSeminars?.length ?? 0) || (!activated && seminarOptions.length >= 2)"
+            class="space-y-3 rounded-lg border border-default p-4"
+          >
+            <div>
+              <h3 class="font-medium">
+                Seminarios conjuntos
+              </h3>
+              <p class="text-sm text-muted">
+                Una sola nota de cierre se aplica a todas las asignaturas elegidas.
+              </p>
+            </div>
+            <ul
+              v-if="form.finalSeminars?.length"
+              class="space-y-2"
+            >
+              <li
+                v-for="(group, i) in form.finalSeminars"
+                :key="group.label"
+                class="flex flex-wrap items-center justify-between gap-2"
+              >
+                <div>
+                  <p class="text-sm font-medium">
+                    {{ group.label }}
+                  </p>
+                  <p class="text-sm text-muted">
+                    {{ group.subjects.join(' · ') }}
+                  </p>
+                </div>
                 <UButton
                   v-if="!activated"
                   color="neutral"
                   variant="ghost"
-                  :aria-label="'Quitar ' + row.label"
-                  @click="form.subjects.splice(index, 1)"
+                  @click="removeSeminar(i)"
                 >
-                  Quitar
+                  Quitar grupo
                 </UButton>
-              </div>
-            </fieldset>
-          </div>
+              </li>
+            </ul>
+            <div
+              v-if="!activated && seminarOptions.length >= 2"
+              class="grid items-end gap-3 sm:grid-cols-2"
+            >
+              <UFormField label="Nombre del seminario">
+                <UInput
+                  v-model="seminarName"
+                  placeholder="Por ejemplo, Ciencias"
+                  maxlength="80"
+                  class="w-full"
+                />
+              </UFormField>
+              <UFormField
+                label="Asignaturas"
+                help="Elige al menos dos. Se muestran las asignaturas con formato de cierre flexible."
+              >
+                <USelectMenu
+                  v-model="seminarSubjects"
+                  :items="seminarOptions"
+                  multiple
+                  placeholder="Elegir asignaturas"
+                  class="w-full"
+                />
+              </UFormField>
+              <UButton
+                class="justify-self-start"
+                :disabled="!seminarName.trim() || seminarSubjects.length < 2 || (form.finalSeminars?.length ?? 0) >= 10"
+                @click="addSeminar"
+              >
+                Añadir seminario
+              </UButton>
+            </div>
+          </section>
         </fieldset>
 
         <template #footer>
@@ -372,7 +585,7 @@ async function submit(action: 'save' | 'activate') {
               Evaluaciones previstas: {{ count }}.
             </p>
             <details
-              v-if="incomplete.length"
+              v-if="!activated && incomplete.length"
               class="text-muted"
             >
               <summary>{{ incomplete.length }} requisitos pendientes para activar</summary>

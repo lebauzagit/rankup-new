@@ -68,16 +68,16 @@ Si falta un examen o la nota sigue en borrador, en revisión o devuelta, no entr
 
 ### Ejemplo de cálculo
 
-Supongamos que en Matemáticas tienes dos sistemáticas de **17 y 19 sobre 20**, dos trabajos de control de **80 y 90 sobre 100** y una prueba final de **92 sobre 100**:
+Supongamos que en Matemáticas tienes seis sistemáticas de **17, 19, 18, 18, 18 y 18 sobre 20**, un control parcial de **85 sobre 100** y una prueba final de **92 sobre 100**:
 
 | Evaluación | Aporte al resultado |
 | --- | ---: |
 | Promedio de las sistemáticas | 18,00 de 20 |
-| Promedio de los controles × 0,3 | 25,50 de 30 |
+| Control parcial × 0,3 | 25,50 de 30 |
 | Prueba final × 0,5 | 46,00 de 50 |
 | **Resultado de Matemáticas** | **89,50 de 100** |
 
-El ejemplo usa un plan de un mes académico, con dos sistemáticas. Si el plan tiene más meses o evaluaciones, cuentan todas las previstas. El puntaje global es el promedio de las asignaturas, que pesan lo mismo. Si tu plan fuera de dos asignaturas y obtuvieras 100 en la otra, tu puntaje sería **94,75**.
+El ejemplo usa un plan de seis meses académicos, con una sistemática por mes. Si el plan tiene más meses o evaluaciones, cuentan todas las previstas. El puntaje global es el promedio de las asignaturas, que pesan lo mismo. Si tu plan fuera de dos asignaturas y obtuvieras 100 en la otra, tu puntaje sería **94,75**.
 
 ## Si cambias de aula
 

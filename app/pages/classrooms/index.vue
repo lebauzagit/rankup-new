@@ -116,10 +116,10 @@ function openRoom(event: MouseEvent, id: string) {
       variant="link"
       activation-mode="manual"
       :unmount-on-hide="false"
-      :ui="{ root: 'gap-[40px]', list: 'sticky top-0 z-10 mb-0 min-h-12 bg-default overflow-x-auto overflow-y-hidden px-4 pb-px sm:px-6', trigger: 'shrink-0 whitespace-nowrap px-1.5', indicator: 'bottom-0', content: 'mx-auto w-full min-w-0 max-w-5xl px-4 pb-5 sm:px-6' }"
+      :ui="{ root: 'gap-[40px]', list: 'sticky top-0 z-10 mb-0 min-h-12 bg-default overflow-x-auto overflow-y-hidden px-4 pb-px sm:px-6', trigger: 'shrink-0 whitespace-nowrap ps-0 pe-1.5', indicator: 'bottom-0', content: 'w-full min-w-0 px-4 pb-5 sm:px-6' }"
     >
       <template #gestionadas>
-        <UCard>
+        <UCard :ui="{ root: 'ring-inset', body: 'p-0 sm:p-0' }">
           <template #header>
             <h2 class="font-semibold">
               Aulas gestionadas
@@ -127,7 +127,7 @@ function openRoom(event: MouseEvent, id: string) {
           </template>
           <p
             v-if="!data.classrooms.length"
-            class="text-muted"
+            class="p-4 text-muted sm:px-6"
           >
             Aún no hay aulas creadas. Usa «Crear aula» en la barra superior para empezar.
           </p>
@@ -135,7 +135,7 @@ function openRoom(event: MouseEvent, id: string) {
             v-else
             class="overflow-x-auto"
           >
-            <table class="min-w-full text-left text-sm">
+            <table class="w-full text-left text-sm">
               <caption class="sr-only">
                 Aulas gestionadas. Abre un aula para ver sus detalles.
               </caption>

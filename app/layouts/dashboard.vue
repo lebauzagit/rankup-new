@@ -4,6 +4,7 @@ import type { RankUpAccount } from '../../shared/types/account'
 import { homeAccessPaths } from '../../shared/utils/dashboard-home'
 
 const route = useRoute()
+const isClassroomsIndex = computed(() => route.path === '/classrooms')
 const open = ref(false)
 const signingOut = ref(false)
 const toast = useToast()
@@ -162,16 +163,22 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
 
     <UDashboardPanel
       id="rankup-private-panel"
-      :ui="route.path === '/classrooms' ? { body: 'p-0 sm:p-0' } : route.path === '/account' ? { body: 'pt-0 sm:p-0' } : undefined"
+      :ui="isClassroomsIndex ? { body: 'p-0 sm:p-0 [scrollbar-gutter:stable]' } : route.path === '/account' ? { body: 'pt-0 sm:p-0' } : undefined"
     >
       <template #header>
-        <UDashboardNavbar :title="title">
+        <UDashboardNavbar
+          :title="title"
+          :ui="isClassroomsIndex ? { root: 'overflow-hidden [scrollbar-gutter:stable]', toggle: '-ms-1.5' } : undefined"
+        >
           <template #leading>
-            <UDashboardSidebarCollapse aria-label="Expandir o contraer el menú lateral" />
+            <UDashboardSidebarCollapse
+              :class="isClassroomsIndex ? '-ms-1.5' : undefined"
+              aria-label="Expandir o contraer el menú lateral"
+            />
           </template>
           <template #right>
             <div
-              v-if="route.path === '/classrooms'"
+              v-if="isClassroomsIndex"
               id="rankup-classrooms-actions"
             />
           </template>

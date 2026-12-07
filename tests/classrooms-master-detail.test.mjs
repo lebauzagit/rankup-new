@@ -49,7 +49,7 @@ test('the classrooms index offers creation from the top bar without a create tab
   assert.match(page, /icon="i-lucide-plus"/)
   assert.match(page, /@submit.prevent="create"/)
   assert.match(page, /list: 'sticky top-0[^']*px-4[^']*sm:px-6/)
-  assert.match(page, /trigger: '[^']*px-1.5/)
+  assert.match(page, /trigger: '[^']*ps-0/)
   assert.doesNotMatch(page, /#crear|slot: 'crear'|navigateTo\(classroomPath\(result.id\)\)/)
 })
 
@@ -71,4 +71,15 @@ test('the newest classroom goes first without duplicates or reordering older row
   assert.deepEqual(putClassroomFirst(previous, saved), [saved, a, c])
   assert.deepEqual(putClassroomFirst([a, c], saved), [saved, a, c])
   assert.deepEqual(previous, [a, b, c])
+})
+
+test('classrooms card and table use the navbar gutters without an extra inset', () => {
+  const page = read('../app/pages/classrooms/index.vue')
+  const layout = read('../app/layouts/dashboard.vue')
+  assert.match(page, /content: 'w-full min-w-0 px-4 pb-5 sm:px-6'/)
+  assert.match(page, /trigger: '[^']*ps-0/)
+  assert.match(page, /<UCard :ui="\{ root: 'ring-inset', body: 'p-0 sm:p-0' \}"/)
+  assert.match(page, /class="overflow-x-auto"\s*>\s*<table class="w-full/)
+  assert.match(layout, /root: 'overflow-hidden \[scrollbar-gutter:stable\]'/)
+  assert.match(layout, /body: 'p-0 sm:p-0 \[scrollbar-gutter:stable\]'/)
 })

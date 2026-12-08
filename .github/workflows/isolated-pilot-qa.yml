@@ -1,0 +1,67 @@
+name: Isolated RankUp pilot smoke
+
+on:
+  push:
+    branches: [agent/rankup-isolated-pilot-qa]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rankup-isolated-pilot-qa
+  cancel-in-progress: true
+
+jobs:
+  clean-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_CLI_VERSION: 3.5.0
+      SUPABASE_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Build from a clean checkout
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Start a fresh loopback-only test stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          cli_dir="$(mktemp -d)"
+          asset="supabase_${SUPABASE_CLI_VERSION}_linux_amd64.tar.gz"
+          release="https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}"
+          curl -fsSL "$release/$asset" -o "$cli_dir/$asset"
+          curl -fsSL "$release/checksums.txt" -o "$cli_dir/checksums.txt"
+          (
+            cd "$cli_dir"
+            grep -E "[[:space:]]\*?${asset//./\\.}$" checksums.txt | sha256sum -c -
+            tar -xzf "$asset" supabase
+          )
+          echo "$cli_dir" >> "$GITHUB_PATH"
+          "$cli_dir/supabase" init
+          if ! "$cli_dir/supabase" start > "$RUNNER_TEMP/rankup-supabase.log" 2>&1; then
+            echo 'Supabase startup or migration failed.'
+            grep -E 'ERROR:|SQLSTATE|failed|denied|connection refused' "$RUNNER_TEMP/rankup-supabase.log" | sed -E 's#postgres(ql)?://[^ ]+#<database-url>#g; s#[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}#<token>#g' | tail -n 18 || true
+            exit 1
+          fi
+      - name: Verify migrations, login, and first administrator
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase status --output json > "$RUNNER_TEMP/rankup-local-config.json"
+          chmod 600 "$RUNNER_TEMP/rankup-local-config.json"
+          node scripts/qa/isolated-pilot.mjs "$RUNNER_TEMP/rankup-local-config.json"
+      - name: Stop disposable stack
+        if: always()
+        run: |
+          if command -v supabase >/dev/null && test -f supabase/config.toml; then
+            supabase stop --no-backup >/dev/null 2>&1 || true
+          fi

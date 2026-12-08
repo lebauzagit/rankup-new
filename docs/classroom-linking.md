@@ -61,6 +61,15 @@ El alumno entra desde Inicio o Mi aula y elige escuela, grado y el aula asignada
 
 En Solicitudes de aula, el supervisor solo puede revisar lo que corresponde a sus aulas. Si duda de la identidad, usa el contacto del registro escolar. Confirmar un traslado indica que las notas certificadas compatibles y el historial se conservan. Esta pantalla no habilita el piloto ni rellena el catálogo anual por sí sola.
 
+## Activación automática para cursos nuevos
+
+El administrador activa un plan de septiembre a junio y crea la primera aula del curso seleccionando una escuela del catálogo. RankUp configura la vinculación anual al guardar el aula. No hay otro interruptor que activar. El aula nace cerrada: primero se asigna un revisor y luego se abre a solicitudes.
+
+En **Confirmar mi aula**, el alumno ve el curso (por ejemplo, **Curso 2026–2027**). Una sola aprobación lo vincula durante todo el curso. Un traslado dentro de ese curso conserva el aula anterior hasta que el revisor de destino lo aprueba; después, conserva el historial y las notas certificadas compatibles.
+
+No se convierten aulas ya existentes, ni se infieren equivalencias entre períodos por el nombre del aula o de la escuela. Si ya hay aulas con esa clave de curso, o el año ya tiene una configuración manual, se conserva el flujo que tenía hasta una conciliación explícita. Los cursos nuevos se configuran en la misma transacción que crea el aula y su vínculo con la escuela.
+
+
 ## Ensayo en Supabase de desarrollo (7 de diciembre de 2026)
 
 El curso ficticio **2031–2032** de **[QA] IPU Horizonte** tiene dos grupos de 10.º, A y B, con los mismos dos períodos. Las cuatro aulas por período quedan cerradas a solicitudes. No se importó ningún alumno ni se cambiaron aulas, vinculaciones, notas o rankings existentes. No usar este catálogo en producción.

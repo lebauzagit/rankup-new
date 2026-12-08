@@ -7,6 +7,7 @@ const { PGlite } = await import(pathToFileURL(modulePath).href)
 const db = new PGlite()
 const migrations = new URL('../supabase/migrations/', import.meta.url)
 let annualCatalogPlanMigration
+let annualClassroomProvisioningMigration
 
 try {
   await db.exec(`
@@ -39,6 +40,10 @@ try {
     const migration = await readFile(new URL(name, migrations), 'utf8')
     if (name.endsWith('_rankup_annual_catalog_plans.sql')) {
       annualCatalogPlanMigration = migration
+      continue
+    }
+    if (name.endsWith('_rankup_auto_annual_classroom.sql')) {
+      annualClassroomProvisioningMigration = migration
       continue
     }
     // Preserve migrations that explicitly control their own transaction.
@@ -84,6 +89,11 @@ try {
   const legacyDraft = 'insert into rankup_ranking_internal.catalog_drafts(grade_label,period_key,plan) values (\'6\',\'qa-legacy-period-b7\',\'{}\');'
   await db.exec('begin;\n' + legacyDraft + '\n' + annualCatalogPlanMigration + '\n' + annualPlans + '\nrollback;')
   console.log('Annual plans: official grades, calendar enforcement and historical draft continuity passed.')
+
+  if (!annualClassroomProvisioningMigration) throw new Error('Annual classroom provisioning migration missing')
+  const annualProvisioning = await readFile(new URL('annual-classroom-provisioning.sql', import.meta.url), 'utf8')
+  await db.exec('begin;\n' + annualCatalogPlanMigration + '\n' + annualClassroomProvisioningMigration + '\n' + annualProvisioning + '\nrollback;')
+  console.log('Annual classroom provisioning: new courses, historical isolation and enrollment lifecycle passed.')
 
   const subjects = await readFile(new URL('subject-catalog-rls.sql', import.meta.url), 'utf8')
   await db.exec('begin;\n' + subjects + '\nrollback;')

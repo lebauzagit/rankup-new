@@ -1,3 +1,5 @@
+begin;
+
 set local lock_timeout = '5s';
 -- Links carry the original certification's provenance without exposing it through the Data API.
 alter table public.rankup_grade_submissions
@@ -104,3 +106,5 @@ select distinct on (enrollment_id, exam_id)
   recognized_from_transfer
 from public.rankup_grade_submissions
 order by enrollment_id, exam_id, submitted_at desc, id desc;
+
+commit;

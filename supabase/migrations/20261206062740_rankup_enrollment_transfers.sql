@@ -1,3 +1,5 @@
+begin;
+
 set local lock_timeout = '5s';
 -- Separate a place in the review queue from the official enrollment.
 -- Build the new indexes before dropping the old guard. Duplicate approved
@@ -135,3 +137,5 @@ create policy rankup_own_certified_history_exams on public.rankup_exams
     where s.exam_id = rankup_exams.id and s.status = 'certified'
       and e.status = 'transferred' and e.student_id = (select auth.uid())
   ));
+
+commit;

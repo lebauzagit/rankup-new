@@ -34,7 +34,8 @@ try {
   `)
   for (const name of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort()) {
     const migration = await readFile(new URL(name, migrations), 'utf8')
-    await db.exec('begin;\n' + migration + '\ncommit;')
+    // Preserve migrations that explicitly control their own transaction.
+    await db.exec(/^\s*begin\s*;/i.test(migration) ? migration : 'begin;\n' + migration + '\ncommit;')
   }
   const checks = await readFile(new URL('catalog-rls.sql', import.meta.url), 'utf8')
   await db.exec('begin;\n' + checks + '\nrollback;')

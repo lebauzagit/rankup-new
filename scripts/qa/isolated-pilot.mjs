@@ -48,7 +48,7 @@ async function createTestAccount(label) {
   const password = `Qa!${randomUUID()}`
   const response = await fetch(new URL('/auth/v1/admin/users', api), {
     method: 'POST',
-    headers: { apikey: adminKey, Authorization: `Bearer ${adminKey}`, 'Content-Type': 'application/json' },
+    headers: { 'apikey': adminKey, 'Authorization': `Bearer ${adminKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password, email_confirm: true }),
     signal: AbortSignal.timeout(10000)
   })
@@ -65,9 +65,9 @@ function browser() {
     const response = await fetch(new URL(path, origin), {
       method,
       headers: {
-        Origin: origin,
+        'Origin': origin,
         'Content-Type': 'application/json',
-        Cookie: [...jar].map(([key, value]) => `${key}=${value}`).join('; ')
+        'Cookie': [...jar].map(([key, value]) => `${key}=${value}`).join('; ')
       },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(10000)

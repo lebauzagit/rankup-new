@@ -1,7 +1,7 @@
 # Publicar un ranking escolar
 
 1. En **Aulas y revisores**, crea las aulas con el plan activado que corresponde.
-2. En **Publicar ranking escolar**, elige de una a 100 aulas de una misma escuela, grado y período. Guarda el borrador privado. El conjunto de aulas queda fijo en esta versión.
+2. En **Publicar ranking escolar → Nuevo borrador**, elige de una a 100 aulas de una misma escuela, grado y período. Guarda el borrador privado. El conjunto de aulas queda fijo en esta versión.
 3. Abre **Vista previa**. Muestra las aulas y únicamente el total de participantes válidos: matrícula aprobada, todos los exámenes certificados y participación aceptada por el estudiante.
 4. Con tres o más participantes, marca la confirmación y pulsa **Publicar ranking**. La base comprueba de nuevo las condiciones y pide otra vista previa si el total cambió.
 

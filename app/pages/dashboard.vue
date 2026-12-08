@@ -46,8 +46,8 @@ const metrics = computed(() => {
 const roleCopy = {
   admin: { label: 'Administración', title: 'Resumen académico', detail: 'Revisa la cobertura de supervisores, las matrículas abiertas y la publicación de rankings.' },
   reviewer: { label: 'Supervisión', title: 'Tu bandeja académica', detail: 'Consulta qué queda por atender en las aulas que tienes asignadas.' },
-  student: { label: 'Alumno', title: 'Tu progreso académico', detail: 'Sigue tu matrícula y las evaluaciones certificadas de tu período.' },
-  unassigned: { label: 'Primeros pasos', title: 'Bienvenido a RankUp', detail: 'Tu cuenta aún no tiene un rol académico. Puedes iniciar una solicitud de matrícula o esperar a que un administrador te asigne un aula como supervisor.' }
+  student: { label: 'Alumno', title: 'Tu progreso académico', detail: 'Sigue tu vinculación al aula y las evaluaciones certificadas de tu período.' },
+  unassigned: { label: 'Primeros pasos', title: 'Bienvenido a RankUp', detail: 'Tu cuenta aún no tiene un rol académico. Puedes solicitar la vinculación al aula que te asignó tu escuela o esperar a que un administrador te asigne un aula como supervisor.' }
 } as const
 </script>
 
@@ -88,7 +88,7 @@ const roleCopy = {
             to="/enrollment"
             icon="i-lucide-school"
           >
-            Solicitar matrícula
+            Confirmar mi aula
           </UButton>
           <UButton
             to="/account"

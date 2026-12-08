@@ -7,7 +7,8 @@ const schema = z.object({
     municipality_code: z.string(), name: z.string(), source_reference: z.string()
   })),
   schools: z.array(z.object({
-    id: z.uuid(), municipality_id: z.uuid(), school_code: z.string(), name: z.string(), source_reference: z.string()
+    id: z.uuid(), municipality_id: z.uuid(), school_code: z.string(), name: z.string(), source_reference: z.string(),
+    linked_classroom_count: z.number().int().nonnegative().optional(), in_use: z.boolean().optional()
   })),
   classrooms: z.array(z.object({
     id: z.uuid(), school_name: z.string(), grade_label: z.string(), classroom_label: z.string(),

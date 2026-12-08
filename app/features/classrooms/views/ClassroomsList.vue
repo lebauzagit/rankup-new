@@ -4,6 +4,7 @@ import type { TableExportColumn, TableFilter } from '../../../../shared/utils/ta
 
 import type { ClassroomCatalog } from '../repositories/classrooms'
 import { applyTableFilters } from '../../../../shared/utils/table-tools'
+import ClassroomReviewerAvatars from '../components/ClassroomReviewerAvatars.vue'
 import { useClassroomNavigation } from '../composables/useClassroomNavigation'
 import { classroomsForAdmissionsTab } from '../utils/classroom-list'
 import { classroomPath } from '../utils/classroom-navigation'
@@ -42,7 +43,7 @@ const columns: TableColumn<ClassroomRow>[] = [
   { accessorKey: 'accepting_requests', header: 'Matrícula' }
 ]
 
-const { busy, create, createOpen, label, lastCreatedId, options, planKey, school, selected } = useCreateClassroom(data)
+const { busy, create, createOpen, label, lastCreatedId, options, planKey, schoolId, schoolOptions, schoolStatus, selectedSchool, loadSchools, selected } = useCreateClassroom(data)
 
 const { snapshot, tableContext, activeTab, listTab } = useClassroomNavigation()
 const visibleRooms = computed(() => classroomsForAdmissionsTab(data.value?.classrooms ?? [], listTab.value))
@@ -110,9 +111,10 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
         <UModal
           v-model:open="createOpen"
           title="Crear aula"
-          description="Elige un plan activado e indica la escuela y el nombre del aula."
+          description="Elige un plan activado, selecciona una escuela registrada y nombra el aula."
           :dismissible="!busy"
           :close="!busy"
+          :ui="{ content: 'max-w-2xl', body: 'min-w-0' }"
         >
           <UButton
             icon="i-lucide-plus"
@@ -132,7 +134,7 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
             <form
               v-else
               id="rankup-create-classroom-form"
-              class="grid gap-4"
+              class="grid min-w-0 grid-cols-1 gap-4"
               @submit.prevent="create"
             >
               <UFormField
@@ -151,13 +153,38 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
                 label="Escuela"
                 required
               >
-                <UInput
-                  v-model="school"
-                  maxlength="160"
-                  :disabled="busy"
-                  required
-                  class="w-full"
+                <USelectMenu
+                  v-model="schoolId"
+                  :items="schoolOptions"
+                  value-key="value"
+                  :search-input="{ placeholder: 'Buscar por nombre, código o ubicación…' }"
+                  :placeholder="schoolStatus === 'loading' ? 'Cargando escuelas…' : 'Selecciona una escuela'"
+                  :disabled="busy || schoolStatus !== 'ready' || !schoolOptions.length"
+                  :ui="{ value: 'min-w-0 whitespace-normal wrap-anywhere text-start', itemLabel: 'whitespace-normal wrap-anywhere' }"
+                  class="w-full min-w-0"
                 />
+                <p
+                  v-if="schoolStatus === 'error'"
+                  class="mt-2 text-sm text-error"
+                >
+                  No se pudieron cargar las escuelas.
+                  <UButton
+                    type="button"
+                    variant="link"
+                    label="Reintentar"
+                    class="p-0"
+                    @click="loadSchools"
+                  />
+                </p>
+                <p
+                  v-else-if="schoolStatus === 'ready' && !schoolOptions.length"
+                  class="mt-2 text-sm text-muted"
+                >
+                  Primero registra una escuela en <NuxtLink
+                    to="/territorial-catalog"
+                    class="text-primary underline"
+                  >Escuelas y municipios</NuxtLink>.
+                </p>
               </UFormField>
               <UFormField
                 label="Nombre del aula"
@@ -175,7 +202,7 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
             </form>
           </template>
           <template #footer>
-            <div class="flex w-full justify-end gap-2">
+            <div class="flex w-full flex-wrap justify-end gap-2">
               <UButton
                 color="neutral"
                 variant="outline"
@@ -190,7 +217,7 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
                 type="submit"
                 form="rankup-create-classroom-form"
                 :loading="busy"
-                :disabled="busy || !selected || !school.trim() || !label.trim()"
+                :disabled="busy || !selected || schoolStatus !== 'ready' || !selectedSchool || !label.trim()"
               >
                 Crear aula
               </UButton>
@@ -226,32 +253,10 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
               >{{ row.original.classroom_label }}</NuxtLink>
             </template>
             <template #reviewer_count-cell="{ row }">
-              <UAvatarGroup
-                v-if="row.original.reviewers?.length"
-                as="span"
-                role="group"
-                :aria-label="row.original.reviewers.map(reviewer => reviewer.name || 'Revisor').join(', ')"
-                :max="4"
-                size="sm"
-              >
-                <UAvatar
-                  v-for="reviewer in row.original.reviewers"
-                  :key="reviewer.id"
-                  :as="{ img: 'img' }"
-                  :src="reviewer.has_avatar ? '/api/catalog/reviewer-avatar/' + reviewer.id : undefined"
-                  :alt="reviewer.name || 'Revisor'"
-                  :title="reviewer.name || 'Revisor'"
-                  :icon="reviewer.name ? undefined : 'i-lucide-user'"
-                />
-              </UAvatarGroup>
-              <span
-                v-else-if="row.original.reviewer_count"
-                class="text-muted"
-              >Avatares no disponibles</span>
-              <span
-                v-else
-                class="text-muted"
-              >Sin revisores</span>
+              <ClassroomReviewerAvatars
+                :reviewers="row.original.reviewers"
+                :reviewer-count="row.original.reviewer_count"
+              />
             </template>
             <template #accepting_requests-cell="{ row }">
               <UBadge

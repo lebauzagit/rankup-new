@@ -1,6 +1,8 @@
 import { Buffer } from 'node:buffer'
 import * as z from 'zod'
 import { catalogKeySchema, catalogPlanSchema, catalogRecordSchema } from '#shared/types/catalog.ts'
+import { newAcademicPlanGradeCode } from '#shared/utils/academic-grade.ts'
+import { matchesAcademicCourseMonths } from '#shared/utils/academic-course.ts'
 import { requireRankUpOrigin } from '../../utils/rankup-auth'
 import { requireEnrollmentSession } from '../../utils/rankup-enrollment'
 
@@ -30,9 +32,15 @@ export default defineEventHandler(async (event) => {
   if (!input.success) throw createError({ statusCode: 400, statusMessage: 'Invalid catalog request' })
 
   const { action, grade, period, revision } = input.data
+  const storedGrade = action === 'save' && revision === 0 ? newAcademicPlanGradeCode(grade) : grade
+  if (!storedGrade) throw createError({ statusCode: 400, statusMessage: 'Invalid academic grade' })
+  if (input.data.action === 'save' && (revision === 0 || period.startsWith('curso-'))
+    && !matchesAcademicCourseMonths(period, input.data.plan.months)) {
+    throw createError({ statusCode: 422, statusMessage: 'Invalid academic course calendar' })
+  }
   const { data, error } = await client.rpc('rankup_catalog_manage', {
     p_action: action,
-    p_grade: grade,
+    p_grade: storedGrade,
     p_period: period,
     p_revision: revision,
     p_plan: action === 'save' ? input.data.plan : null

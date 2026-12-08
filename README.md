@@ -102,24 +102,25 @@ key if none is set; restarting invalidates open reset forms.
 
 ### Account invitations
 
-**From RankUp (manual delivery, no SMTP needed):** set the Supabase secret key
-in the server-only environment variable NUXT_RANKUP_INVITATION_SECRET (use a
-dedicated sb_secret_ key; never use NUXT_PUBLIC or commit the key). Restart Nuxt.
-As a RankUp administrator, open Mi cuenta → Perfil → Invitar a RankUp. Enter the
-recipient's email, generate the link, and share it privately with that recipient.
-Generating the link does not send email, set a password, or grant a role. The
-link is a one-time credential; do not share it in public, logs, or screenshots.
-Use the HTTPS app origin to invite people on other devices. A localhost link
-works only on the machine running RankUp. An already confirmed account cannot
-be invited again with this flow.
+**From RankUp:** set a dedicated server-only Supabase key in
+NUXT_RANKUP_INVITATION_SECRET (never commit or expose it) and restart Nuxt.
+As an administrator, go to Mi cuenta → Perfil → Invitar a RankUp. Choose the
+invitation type, select the school for a reviewer, and click Enviar invitación.
+Supabase Auth sends the email through the same configured mail service as
+sign-up and password recovery. No activation link is displayed in RankUp.
+A general invitation does not grant a role. A reviewer can be assigned to
+an aula separately after activating the account. Confirmed accounts cannot
+be invited again through this form.
 
-**From the Supabase dashboard (automatic delivery):**
-Enable custom SMTP in Supabase if using the Free plan, then open
-**Authentication → Email Templates → Invite user** and set the subject
-to 'Te invitamos a RankUp' and paste the contents of
-[supabase/templates/invite.html](supabase/templates/invite.html). Set the Auth
-Site URL to the app origin without a trailing slash (local: http://localhost:3305;
-deployed: the public HTTPS origin). Don't change the Google /auth/confirm callback.
+**Supabase setup:** configure custom SMTP for recipients outside the project
+team. Under Authentication → Email Templates → Invite user, set the subject
+to 'Te invitamos a RankUp' and use
+[supabase/templates/invite.html](supabase/templates/invite.html). Set Auth
+Site URL to the matching app origin without a trailing slash (public HTTPS
+for real recipients, http://localhost:3305 for testing on the same machine).
+Allow the matching /auth/invite redirect URL and keep existing callbacks
+such as /auth/confirm for Google. Use separate Supabase projects when app
+origins differ.
 
 New email links open /auth/invite, then an explicit password submission verifies
 the one-time invite with Supabase on the server. The URL fragment isn't sent in

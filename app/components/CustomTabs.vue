@@ -7,6 +7,7 @@ const props = withDefaults(defineProps<{
   modelValue?: string | number
   defaultValue?: string | number
   inline?: boolean
+  dashboardAligned?: boolean
   unmountOnHide?: boolean
   ui?: TabsProps<T>['ui']
 }>(), { unmountOnHide: false })
@@ -16,7 +17,8 @@ const emit = defineEmits<{
 }>()
 
 const slots = defineSlots<{
-  actions?: () => VNode[]
+  'actions'?: () => VNode[]
+  'panel-heading'?: () => VNode[]
 } & Partial<Record<string, (scope: { item: T, index: number }) => VNode[]>>>()
 
 const panels = computed(() => props.items.map(item => ({ ...item, slot: undefined })))
@@ -26,9 +28,10 @@ const tabsUi = computed<TabsProps<T>['ui']>(() => ({
   list: [
     'min-w-0 items-center overflow-x-auto overflow-y-hidden',
     !props.inline && 'sticky top-0 z-10 mb-0 min-h-12 bg-default pb-px',
+    props.dashboardAligned && 'px-4 sm:px-6',
     props.ui?.list
   ].filter(Boolean).join(' '),
-  trigger: ['shrink-0 whitespace-nowrap', props.ui?.trigger].filter(Boolean).join(' '),
+  trigger: ['shrink-0 whitespace-nowrap', props.dashboardAligned && 'ps-0 pe-1.5', props.ui?.trigger].filter(Boolean).join(' '),
   indicator: [!props.inline && 'bottom-0', props.ui?.indicator].filter(Boolean).join(' ')
 }))
 </script>
@@ -53,6 +56,7 @@ const tabsUi = computed<TabsProps<T>['ui']>(() => ({
       </div>
     </template>
     <template #content="{ item, index }">
+      <slot name="panel-heading" />
       <slot
         :name="items[index]?.slot ?? 'content'"
         :item="items[index] ?? item"

@@ -6,6 +6,7 @@ const response = z.object({
   classrooms: z.array(z.object({
     id: z.uuid(), school_name: z.string(), classroom_label: z.string(),
     grade_label: z.string(), period_key: z.string(), accepting_requests: z.boolean(),
+    disabled: z.boolean().optional(),
     reviewer_count: z.number().int().nonnegative(),
     reviewers: z.array(z.object({ id: z.uuid(), name: z.string().nullable(), has_avatar: z.boolean() })).optional()
   }))

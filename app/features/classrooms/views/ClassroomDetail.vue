@@ -1,21 +1,39 @@
 <script setup lang="ts">
 import type { ChangeClassroom, ClassroomCatalog } from '../repositories/classrooms'
 import { updateClassroom } from '../repositories/classrooms'
+import { useClassroomNavigation } from '../composables/useClassroomNavigation'
+import { classroomTopbarOperation } from '../utils/classroom-list'
+import { classroomNeighbors, classroomPath } from '../utils/classroom-navigation'
 
 const props = defineProps<{ catalog: ClassroomCatalog }>()
 const { data, error, pending: loading, refresh } = props.catalog
 const route = useRoute()
 const room = computed(() => data.value?.classrooms.find(item => item.id === route.params.id))
-const activeTab = ref('resumen')
+const { activeTab, snapshot } = useClassroomNavigation()
+const neighbors = computed(() => classroomNeighbors(
+  snapshot.value,
+  room.value?.id ?? '',
+  new Set(data.value?.classrooms.map(classroom => classroom.id) ?? [])
+))
 const tabs = [
   { label: 'Resumen', value: 'resumen', slot: 'resumen', icon: 'i-lucide-layout-list' },
   { label: 'Revisores', value: 'revisores', slot: 'revisores', icon: 'i-lucide-users-round' },
   { label: 'Matrícula', value: 'matricula', slot: 'matricula', icon: 'i-lucide-clipboard-list' }
 ]
+const editOpen = ref(false)
+const availabilityOpen = ref(false)
+const topbarOperation = computed(() => room.value ? classroomTopbarOperation(room.value) : undefined)
+const availabilityHint = computed(() => topbarOperation.value?.enabled
+  ? topbarOperation.value.label
+  : 'La gestión del estado requiere actualizar la base de datos.')
 const editing = ref('')
 const reviewer = ref('')
 const toast = useToast()
 const busy = ref(false)
+const breadcrumbs = computed(() => [
+  { label: 'Aulas y revisores', to: '/classrooms', disabled: busy.value },
+  { label: room.value ? 'Aula ' + room.value.classroom_label : 'Detalle del aula', active: true }
+])
 
 async function submit(body: ChangeClassroom) {
   if (busy.value) return
@@ -26,7 +44,14 @@ async function submit(body: ChangeClassroom) {
       reviewer.value = ''
       editing.value = ''
       toast.add({ title: 'Revisor asignado a esta aula.', color: 'success' })
+    } else if (body.action === 'availability') {
+      availabilityOpen.value = false
+      toast.add({
+        title: body.disabled ? 'Aula deshabilitada.' : 'Aula reactivada con la matrícula cerrada.',
+        color: 'success'
+      })
     } else {
+      availabilityOpen.value = false
       toast.add({ title: body.open ? 'Matrícula abierta.' : 'Matrícula cerrada a solicitudes nuevas.', color: 'success' })
     }
     await refresh()
@@ -37,7 +62,9 @@ async function submit(body: ChangeClassroom) {
     if (status === 409 && reason === 'academic-role') {
       toast.add({ title: 'Esta cuenta ya es de alumno. Usa otra cuenta para asignar un supervisor.', color: 'error' })
     } else if (status === 409) toast.add({ title: 'Ya existe un aula con ese nombre en esa escuela, grado y período.', color: 'error' })
-    else if (status === 422) toast.add({ title: 'Asigna primero un revisor activo.', color: 'error' })
+    else if (status === 422 && reason === 'classroom-disabled') {
+      toast.add({ title: 'Reactiva el aula antes de abrir la matrícula.', color: 'error' })
+    } else if (status === 422) toast.add({ title: 'Asigna primero un revisor activo.', color: 'error' })
     else if (status === 404 && body.action === 'assign') {
       toast.add({ title: 'No pude asignarlo. Verifica el correo de una cuenta activa y confirmada, distinta de la tuya.', color: 'error' })
     } else if (status === 403) toast.add({ title: 'Tu cuenta no tiene permiso para hacer ese cambio.', color: 'error' })
@@ -48,22 +75,37 @@ async function submit(body: ChangeClassroom) {
   }
 }
 
+function submitTopbarOperation() {
+  if (topbarOperation.value?.enabled) void submit(topbarOperation.value.body)
+}
+
 function edit(id: string) {
   editing.value = id
   reviewer.value = ''
 }
+
+function openReviewerEdit(id: string) {
+  editOpen.value = false
+  activeTab.value = 'revisores'
+  edit(id)
+}
+
+function openAdmissionsEdit() {
+  editOpen.value = false
+  activeTab.value = 'matricula'
+}
 </script>
 
 <template>
-  <div class="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
-    <UButton
-      to="/classrooms"
-      icon="i-lucide-arrow-left"
-      color="neutral"
-      variant="ghost"
-    >
-      Volver a Aulas y revisores
-    </UButton>
+  <div class="relative w-full min-w-0">
+    <CustomBreadcrumb
+      :items="breadcrumbs"
+      :previous-to="neighbors.previous ? classroomPath(neighbors.previous) : undefined"
+      :next-to="neighbors.next ? classroomPath(neighbors.next) : undefined"
+      previous-label="Aula anterior"
+      next-label="Aula siguiente"
+      :busy="busy"
+    />
     <UAlert
       v-if="error?.statusCode === 403"
       color="warning"
@@ -86,19 +128,106 @@ function edit(id: string) {
       title="No encontramos esa aula."
     />
     <template v-else>
-      <header>
-        <p class="text-sm text-muted">
-          {{ room.school_name }}
-        </p>
-        <h1 class="text-2xl font-semibold">
-          Aula {{ room.classroom_label }}
-        </h1>
-      </header>
+      <ClientOnly>
+        <Teleport
+          defer
+          to="#rankup-dashboard-page-actions"
+        >
+          <UModal
+            v-model:open="editOpen"
+            title="Editar aula"
+            description="Elige qué quieres gestionar en esta aula."
+          >
+            <UTooltip text="Editar aula">
+              <UButton
+                icon="i-lucide-pencil"
+                aria-label="Editar aula"
+                color="neutral"
+                variant="ghost"
+                :disabled="busy"
+              />
+            </UTooltip>
+            <template #body>
+              <div class="flex flex-wrap gap-2">
+                <UButton
+                  label="Asignar revisor"
+                  color="neutral"
+                  variant="outline"
+                  @click="openReviewerEdit(room.id)"
+                />
+                <UButton
+                  label="Gestionar matrícula"
+                  color="neutral"
+                  variant="outline"
+                  @click="openAdmissionsEdit"
+                />
+              </div>
+            </template>
+          </UModal>
+          <UModal
+            v-if="topbarOperation"
+            :open="availabilityOpen"
+            :dismissible="!busy"
+            :close="!busy"
+            :title="topbarOperation.label"
+            :description="topbarOperation.description"
+            @update:open="availabilityOpen = $event && !busy && topbarOperation.enabled"
+          >
+            <UTooltip :text="availabilityHint">
+              <span class="inline-flex">
+                <UButton
+                  :icon="topbarOperation.icon"
+                  :aria-label="topbarOperation.label"
+                  :color="room.disabled ? 'neutral' : 'error'"
+                  variant="ghost"
+                  :disabled="busy || !topbarOperation.enabled"
+                />
+              </span>
+            </UTooltip>
+            <template #footer>
+              <UButton
+                label="Cancelar"
+                color="neutral"
+                variant="outline"
+                :disabled="busy"
+                @click="availabilityOpen = false"
+              />
+              <UButton
+                :label="topbarOperation.label"
+                :color="room.disabled ? 'primary' : 'error'"
+                :loading="busy"
+                :disabled="busy || !topbarOperation.enabled"
+                @click="submitTopbarOperation"
+              />
+            </template>
+          </UModal>
+        </Teleport>
+      </ClientOnly>
       <CustomTabs
         v-model="activeTab"
+        dashboard-aligned
         :items="tabs"
-        :ui="{ root: 'gap-5', leadingIcon: 'hidden sm:block' }"
+        :ui="{ content: 'mx-auto w-full max-w-4xl px-4 pb-5 sm:px-6' }"
       >
+        <template #panel-heading>
+          <header class="mb-4">
+            <p class="text-sm text-muted">
+              {{ room.school_name }}
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-2xl font-semibold">
+                Aula {{ room.classroom_label }}
+              </h2>
+              <UBadge
+                v-if="room.disabled"
+                color="neutral"
+                variant="soft"
+              >
+                Aula deshabilitada
+              </UBadge>
+            </div>
+          </header>
+        </template>
         <template #resumen>
           <UCard>
             <template #header>
@@ -215,8 +344,14 @@ function edit(id: string) {
               <p class="text-sm text-muted">
                 Cerrar la matrícula detiene las solicitudes nuevas sin borrar el aula ni las matrículas existentes.
               </p>
+              <p
+                v-if="room.disabled"
+                class="text-sm text-muted"
+              >
+                Reactiva el aula para volver a abrir la matrícula.
+              </p>
               <div
-                v-if="!room.accepting_requests && !room.reviewer_count"
+                v-else-if="!room.accepting_requests && !room.reviewer_count"
                 class="space-y-2"
               >
                 <p class="text-sm">

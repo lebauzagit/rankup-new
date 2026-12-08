@@ -57,3 +57,8 @@ export function paginateTableRows<T>(rows: readonly T[], requestedPage: number) 
     last: Math.min(offset + TABLE_PAGE_SIZE, rows.length)
   }
 }
+
+export interface TableViewContext {
+  filters: TableFilterValues
+  page: number
+}

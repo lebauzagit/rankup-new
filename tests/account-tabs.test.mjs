@@ -26,10 +26,18 @@ test('keeps the profile tab list visible independently from the scrolling forms'
 })
 
 test('only accounts with an academic role can open the academic profile tab', () => {
-  assert.deepEqual(visibleAccountTabs(false).map(tab => tab.value), ['perfil', 'avatar', 'seguridad'])
+  assert.deepEqual(visibleAccountTabs(false).map(tab => tab.value), ['perfil', 'seguridad'])
   assert.equal(accountTabFromHash('#datos-academicos', visibleAccountTabs(false)), 'perfil')
   assert.equal(accountHashForTab('datos-academicos', visibleAccountTabs(false)), null)
   assert.deepEqual(visibleAccountTabs(true), accountTabs)
   assert.equal(accountTabFromHash('#datos-academicos', visibleAccountTabs(true)), 'datos-academicos')
   assert.equal(accountHashForTab('datos-academicos', visibleAccountTabs(true)), '#datos-academicos')
+})
+
+test('keeps the old Avatar bookmark and displays the photo editor inside Perfil', () => {
+  const page = readFileSync(new URL('../app/pages/account.vue', import.meta.url), 'utf8')
+  assert.equal(accountTabFromHash('#avatar'), 'perfil')
+  assert.equal(accountHashForTab('avatar'), null)
+  assert.match(page, /<template #perfil>[\s\S]*?id="avatar"[\s\S]*?@submit.prevent="saveAvatar"/)
+  assert.doesNotMatch(page, /<template #avatar>/)
 })

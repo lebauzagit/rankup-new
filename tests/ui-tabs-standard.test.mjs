@@ -5,7 +5,7 @@ import { test } from 'node:test'
 const read = path => readFileSync(new URL('../app/' + path, import.meta.url), 'utf8')
 
 test('RankUp screen panels and table filters compose the shared tabs', () => {
-  for (const path of ['pages/classrooms/index.vue', 'pages/classrooms/[id].vue', 'pages/account.vue', 'components/CustomTable.vue']) {
+  for (const path of ['features/classrooms/views/ClassroomsList.vue', 'features/classrooms/views/ClassroomDetail.vue', 'pages/account.vue', 'components/CustomTable.vue']) {
     assert.match(read(path), /<CustomTabs\b/, path)
     assert.doesNotMatch(read(path), /<UTabs\b/, path)
   }

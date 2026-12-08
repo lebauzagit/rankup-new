@@ -5,10 +5,25 @@ import { test } from 'node:test'
 const appFile = name => readFileSync(new URL('../app/' + name, import.meta.url), 'utf8')
 
 test('uses toasts instead of inline banners for administration actions', () => {
-  for (const name of ['catalog', 'classrooms/index', 'classrooms/[id]', 'municipal-ranking', 'ranking', 'school-rankings', 'territorial-catalog']) {
+  for (const name of ['catalog', 'municipal-ranking', 'ranking', 'school-rankings', 'territorial-catalog']) {
     const page = appFile('pages/' + name + '.vue')
     assert.match(page, /useToast\(\)/, name)
     assert.equal(/<UAlert\b[^>]*\bv-if="(?:feedback|success|notice|failure|previewError)"/.test(page), false, name)
+  }
+})
+
+test('classroom operations show feedback through toasts after the feature split', () => {
+  const list = appFile('features/classrooms/views/ClassroomsList.vue')
+  const detail = appFile('features/classrooms/views/ClassroomDetail.vue')
+  const create = appFile('features/classrooms/composables/useCreateClassroom.ts')
+  assert.match(list, /useCreateClassroom\(data\)/)
+  for (const source of [create, detail]) {
+    assert.match(source, /useToast\(\)/)
+    assert.match(source, /toast\.add\([^]*?color: 'success'/)
+    assert.match(source, /toast\.add\([^]*?color: 'error'/)
+  }
+  for (const view of [list, detail]) {
+    assert.doesNotMatch(view, /<UAlert\b[^>]*\bv-if="(?:feedback|success|notice|failure|previewError)"/)
   }
 })
 

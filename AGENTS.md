@@ -3,7 +3,7 @@
 ## Tablas de datos
 
 - Usa **`CustomTable`**, que envuelve a `UTable` de Nuxt UI, en todas las vistas. En la guía publicada, usa `HelpDataTable`, que reutiliza `CustomTable` en modo de solo lectura. No construyas la tabla con etiquetas HTML, funciones de render, tablas Markdown ni una cuadrícula que imite una tabla.
-- Toma **Aulas gestionadas** (`app/pages/classrooms/index.vue`) como referencia visual. La tabla ocupa el ancho disponible de su sección, sin un ancho máximo propio ni márgenes duplicados. Si comparte barra superior o pestañas, alinea el borde inicial con su control o icono y el borde final con la acción principal. En móvil, el desplazamiento horizontal queda dentro de la tabla.
+- Toma **Aulas gestionadas** (`app/features/classrooms/views/ClassroomsList.vue`) como referencia visual. La tabla ocupa el ancho disponible de su sección, sin un ancho máximo propio ni márgenes duplicados. Si comparte barra superior o pestañas, alinea el borde inicial con su control o icono y el borde final con la acción principal. En móvil, el desplazamiento horizontal queda dentro de la tabla.
 - Conserva la base visual de Nuxt UI: tipografía, separadores y colores semánticos del tema, en claro y oscuro. Usa espaciado normal en listados operativos y compacto en rankings y ejemplos cortos. Las columnas de puntajes se alinean al final con números tabulares. No repliques estos estilos con colores fijos ni sobrescrituras locales innecesarias.
 - Da a cada tabla un título accesible (`caption`), encabezados descriptivos y un estado vacío claro. Si una fila abre un detalle, conserva un enlace enfocable. Reutiliza los componentes de Nuxt UI para estados y acciones.
 - La prueba `tests/ui-table-standard.test.mjs` revisa todas las fuentes de interfaz y guía incluidas en CI; detecta tablas HTML y Markdown escritas a mano. El ancho, la alineación y los estados visuales se verifican además en navegador al modificar una vista.
@@ -21,3 +21,9 @@
 
 - Usa `CustomTabs` para paneles de navegación de vistas y de diálogos. El componente reutiliza `UTabs`, centraliza altura, desplazamiento horizontal, navegación por teclado y barra fija de las vistas. Los selectores segmentados que no cambian de panel, como la frecuencia de precios, pueden usar `UTabs` directamente.
 - Usa `#actions` de `CustomTabs` para la acción principal de la vista, alineada a la derecha de las pestañas. No crees otra fila ni uses Teleport para ubicar el botón. La tabla conserva sus propios filtros y exportaciones junto a su título.
+
+## Organización por funcionalidades
+
+- Usa Aulas como referencia: app/features/classrooms agrupa vistas, composables, acceso a la API y utilidades propias. Crea solo las carpetas que necesites; usa repositories en plural.
+- Mantén las rutas y sus metadatos en app/pages, los endpoints en server/api y los componentes reutilizables en app/components. Una vista no debe importar código interno de otra funcionalidad. Coloca recursos de uso transversal fuera de las features.
+- Al migrar una funcionalidad, conserva rutas, permisos y contratos. Verifica el flujo existente y las pruebas antes y después; separa los cambios funcionales del refactor.

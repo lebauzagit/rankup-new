@@ -5,7 +5,7 @@ import { test } from 'node:test'
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 test('classrooms list is a table with a keyboard-reachable link for each record', () => {
-  const page = read('../app/pages/classrooms/index.vue')
+  const page = read('../app/features/classrooms/views/ClassroomsList.vue')
   assert.match(page, /<CustomTable/)
   assert.match(page, /:on-row-select="openRoom"/)
   assert.match(page, /<NuxtLink\s+:to="classroomPath\(row.original.id\)"/)
@@ -13,8 +13,8 @@ test('classrooms list is a table with a keyboard-reachable link for each record'
 })
 
 test('classroom detail retains existing management operations behind auth', () => {
-  const detail = read('../app/pages/classrooms/[id].vue')
-  assert.match(detail, /middleware: 'auth'/)
+  const detail = read('../app/features/classrooms/views/ClassroomDetail.vue')
+  assert.match(read('../app/pages/classrooms/[id].vue'), /middleware: 'auth'/)
   assert.match(detail, /item.id === route.params.id/)
   assert.match(detail, /action: 'assign'/)
   assert.match(detail, /action: 'admissions'/)
@@ -23,7 +23,7 @@ test('classroom detail retains existing management operations behind auth', () =
 })
 
 test('keeps classroom summary, reviewer assignment and admissions in separate tabs', () => {
-  const detail = read('../app/pages/classrooms/[id].vue')
+  const detail = read('../app/features/classrooms/views/ClassroomDetail.vue')
   assert.match(detail, /<CustomTabs/)
   assert.match(detail, /ref\('resumen'\)/)
   assert.match(read('../app/components/CustomTabs.vue'), /unmountOnHide: false/)
@@ -41,7 +41,7 @@ test('keeps classroom summary, reviewer assignment and admissions in separate ta
 })
 
 test('the classrooms index puts the create modal at the right of the same tab bar', () => {
-  const page = read('../app/pages/classrooms/index.vue')
+  const page = read('../app/features/classrooms/views/ClassroomsList.vue')
   const layout = read('../app/layouts/dashboard.vue')
   assert.match(page, /<template #actions>\s*<UModal/)
   assert.doesNotMatch(layout, /rankup-classrooms-actions/)
@@ -54,15 +54,15 @@ test('the classrooms index puts the create modal at the right of the same tab ba
 })
 
 test('a confirmed creation refreshes the list and closes the dialog', () => {
-  const page = read('../app/pages/classrooms/index.vue')
-  assert.match(page, /await \$fetch\('\/api\/catalog\/classrooms', \{[\s\S]*?method: 'POST'/)
-  assert.match(page, /await \$fetch\('\/api\/catalog\/classrooms'\)/)
+  const page = read('../app/features/classrooms/composables/useCreateClassroom.ts')
+  assert.match(page, /await updateClassroom\(\{[\s\S]*?action: 'create'/)
+  assert.match(page, /await reloadClassrooms\(\)/)
   assert.match(page, /putClassroomFirst\(updated.classrooms,[\s\S]*?\)/)
   assert.match(page, /createOpen.value = false/)
 })
 
 test('the newest classroom goes first without duplicates or reordering older rows', async () => {
-  const { putClassroomFirst } = await import('../shared/utils/classroom-list.ts')
+  const { putClassroomFirst } = await import('../app/features/classrooms/utils/classroom-list.ts')
   const a = { id: 'a' }
   const b = { id: 'b' }
   const c = { id: 'c' }
@@ -74,7 +74,7 @@ test('the newest classroom goes first without duplicates or reordering older row
 })
 
 test('classrooms card and table use the navbar gutters without an extra inset', () => {
-  const page = read('../app/pages/classrooms/index.vue')
+  const page = read('../app/features/classrooms/views/ClassroomsList.vue')
   const layout = read('../app/layouts/dashboard.vue')
   assert.match(page, /content: 'w-full min-w-0 px-4 pb-5 sm:px-6'/)
   assert.match(page, /trigger: '[^']*ps-0/)
@@ -85,12 +85,12 @@ test('classrooms card and table use the navbar gutters without an extra inset', 
 })
 
 test('RankUp uses Nuxt UI data tables in application views and help examples', () => {
-  for (const path of ['classrooms/index.vue', 'ranking.vue', 'municipal-ranking.vue']) {
-    const page = read('../app/pages/' + path)
+  for (const path of ['features/classrooms/views/ClassroomsList.vue', 'pages/ranking.vue', 'pages/municipal-ranking.vue']) {
+    const page = read('../app/' + path)
     assert.match(page, /<CustomTable[\s\S]*?:data="[\w.]+"/, path)
     assert.doesNotMatch(page, /<(?:table|thead|tbody)\b/i, path)
   }
-  const classes = read('../app/pages/classrooms/index.vue')
+  const classes = read('../app/features/classrooms/views/ClassroomsList.vue')
   assert.match(classes, /navigateTo\(classroomPath\(row.original.id\)\)/)
   assert.doesNotMatch(classes, /event.defaultPrevented/)
   assert.match(read('../app/pages/ranking.vue'), /number.format\(row.original.score\)/)
@@ -103,14 +103,14 @@ test('RankUp uses Nuxt UI data tables in application views and help examples', (
 })
 
 test('the create action belongs to the classrooms list and has no cross-route target', () => {
-  const index = read('../app/pages/classrooms/index.vue')
-  const detail = read('../app/pages/classrooms/[id].vue')
+  const index = read('../app/features/classrooms/views/ClassroomsList.vue')
+  const detail = read('../app/features/classrooms/views/ClassroomDetail.vue')
   assert.doesNotMatch(index, /<Teleport|rankup-classrooms-actions/)
   assert.doesNotMatch(detail, /label="Crear aula"/)
 })
 
 test('the reviewer column renders the Nuxt UI avatar group and a clear empty state', () => {
-  const page = read('../app/pages/classrooms/index.vue')
+  const page = read('../app/features/classrooms/views/ClassroomsList.vue')
   const cell = page.match(/<template #reviewer_count-cell[^>]*>([\s\S]*?)<\/template>/)?.[1] ?? ''
   assert.match(cell, /<UAvatarGroup/)
   assert.match(cell, /:max="4"/)
@@ -121,16 +121,31 @@ test('the reviewer column renders the Nuxt UI avatar group and a clear empty sta
 })
 
 test('open and closed admissions use contrasting semantic badges in list and detail', () => {
-  for (const path of ['index.vue', '[id].vue']) {
-    const page = read('../app/pages/classrooms/' + path)
+  for (const path of ['ClassroomsList.vue', 'ClassroomDetail.vue']) {
+    const page = read('../app/features/classrooms/views/' + path)
     assert.match(page, /<UBadge\s+:color="[^"]+accepting_requests \? 'success' : 'error'"\s+:class="[^"]+accepting_requests \? 'text-success' : 'text-error'"\s+variant="soft"/)
   }
 })
 
 test('the classrooms table shares one header row with its title and actions', () => {
-  const page = read('../app/pages/classrooms/index.vue')
+  const page = read('../app/features/classrooms/views/ClassroomsList.vue')
   const table = read('../app/components/CustomTable.vue')
   assert.match(page, /<CustomTable\s+title="Aulas gestionadas"/)
   assert.doesNotMatch(page, /<template #header>\s*<h2[^>]*>\s*Aulas gestionadas/)
   assert.match(table, /v-if="title \|\| hasTableActions"[\s\S]*?\{\{ title \}\}[\s\S]*?v-if="hasTableActions"[\s\S]*?i-lucide-list-filter[\s\S]*?i-lucide-download[\s\S]*?<UTable/)
+})
+
+test('both Nuxt routes preserve authentication and delegate to the classroom feature', () => {
+  for (const [path, view, mode] of [['index.vue', 'ClassroomsList', 'list'], ['[id].vue', 'ClassroomDetail', 'detail']]) {
+    const route = read('../app/pages/classrooms/' + path)
+    assert.match(route, /definePageMeta\(\{ layout: 'dashboard', middleware: 'auth'/)
+    assert.ok(route.includes('from \'../../features/classrooms/views/' + view + '.vue\''))
+    assert.ok(route.includes('<' + view + ' :catalog="catalog"'))
+    assert.ok(route.includes('await useClassroomCatalog(\'' + mode + '\')'))
+    assert.doesNotMatch(route, /\/api\/catalog\/classrooms|<CustomTable|<UModal/)
+  }
+  assert.match(read('../app/pages/classrooms/[id].vue'), /key: route => route.path/)
+  const repository = read('../app/features/classrooms/repositories/classrooms.ts')
+  assert.match(repository, /useFetch\('\/api\/catalog\/classrooms',/)
+  assert.match(repository, /\$fetch\('\/api\/catalog\/classrooms', \{ method: 'POST', body \}\)/)
 })

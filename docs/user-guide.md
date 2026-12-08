@@ -23,10 +23,10 @@ Una cuenta nueva no muestra las herramientas de supervisión ni las de administr
 ### Solicitar matrícula
 
 1. Abre **Matrícula**. Si tu menú está agrupado por módulos, busca la pestaña en **Mi aprendizaje**.
-2. En **Solicitar un aula**, elige tu aula. Solo aparecen las que reciben solicitudes.
+2. Pulsa **Confirmar mi aula** y elige escuela, grado y aula. Solo aparecen las que reciben solicitudes.
 3. Revisa **Nombre y apellidos**. Si RankUp lo propone a partir de tu cuenta, comprueba que coincida con el registro de tu escuela; corrígelo si hace falta. El supervisor usa este nombre para identificarte. No es el nombre que se muestra en el ranking.
-4. Pulsa **Enviar solicitud**. En **Mis solicitudes** verás si está pendiente, aprobada o rechazada. No puedes tener dos solicitudes pendientes a la vez para el mismo período.
-5. Cuando la aprueben, ya puedes registrar notas. Si tienes una matrícula anterior sin nombre, complétalo desde **Mis solicitudes** con **Guardar nombre**. Si la solicitud fue rechazada, consulta con la escuela antes de volver a intentarlo: la app no permite reenviarla a la misma aula desde esta vista.
+4. Pulsa **Solicitar vinculación** o **Solicitar traslado**, según indique el formulario. En **Mis solicitudes** verás si está pendiente, aprobada o rechazada. No puedes tener dos solicitudes pendientes a la vez para el mismo período.
+5. Cuando la aprueben, ya puedes registrar notas. Si tienes una matrícula anterior sin nombre, abre su fila en **Mis solicitudes**, pulsa **Completar nombre** y luego **Guardar nombre**. Si la solicitud fue rechazada, consulta con la escuela antes de volver a intentarlo: la app no permite reenviarla a la misma aula desde esta vista.
 
 ### Registrar y enviar una nota
 
@@ -41,7 +41,7 @@ Cada evaluación se revisa por separado. No necesitas tener todas las notas para
 
 Solo puedes decidir sobre las aulas que te asignaron. Para comprobar que te asignaron la correcta, revisa el aula que figura junto a cada solicitud o nota.
 
-- **Solicitudes de matrícula**: contrasta el nombre del alumno con el registro escolar. Pulsa **Aprobar** o **Rechazar** y confirma. Si aparece una solicitud de traslado, confirma el destino antes de aprobarla: la matrícula anterior quedará en el historial, no activa al mismo tiempo. Rechazar un traslado no cambia la matrícula anterior.
+- **Solicitudes de matrícula**: contrasta el nombre del alumno con el registro escolar. Abre la fila en **Solicitudes pendientes** y usa el icono **Aprobar solicitud** o **Rechazar solicitud** en la barra superior. Revisa el resumen del diálogo y confirma. Si aparece una solicitud de traslado, confirma el destino antes de aprobarla: la matrícula anterior quedará en el historial, no activa al mismo tiempo. Rechazar un traslado no cambia la matrícula anterior.
 - **Certificar notas**: en **Notas por revisar**, busca el bloque del alumno y comprueba el aula, el examen y el resultado contra tu registro. Pulsa **Certificar** si coincide. Si no coincide, pulsa **Devolver**, indica qué debe corregirse y confirma. Usa **Cargar más notas** si aún quedan envíos por mostrar.
 
 Cuando una decisión se guarda, aparece un aviso y el elemento resuelto sale de la bandeja. Si ves un aviso de error, comprueba si sigue pendiente antes de reintentar. **Nombre no registrado** no significa que el alumno sea anónimo para el supervisor: pídele completar su nombre desde **Mis solicitudes** antes de decidir si no puedes identificarlo con certeza.
@@ -50,8 +50,8 @@ Cuando una decisión se guarda, aparece un aviso y el elemento resuelto sale de 
 
 1. En **Escuelas y municipios**, comprueba que la escuela esté registrada.
 2. En **Planes académicos**, prepara y activa el plan del grado y período. Incluye todas las asignaturas y las evaluaciones previstas. Un plan activado permite crear aulas, pero no publica un ranking.
-3. En **Aulas y revisores**, selecciona el **Plan activado** y la **Escuela**, escribe el **Nombre del aula** y pulsa **Crear aula**. Escribe el correo de una cuenta existente y pulsa **Guardar asignación**. Cuando esté lista, pulsa **Abrir matrícula**.
-4. En **Publicar ranking escolar**, elige las aulas de la misma escuela, grado y período. Pulsa **Guardar borrador** y luego **Vista previa**.
+3. En **Aulas y revisores**, selecciona el **Plan activado** y la **Escuela**, escribe el **Nombre del aula** y pulsa **Crear aula**. Abre el detalle del aula y pulsa **Editar aula**. Abre **Revisor de la escuela**, busca por nombre y pulsa **Guardar asignación** tras seleccionar al revisor. Cuando esté lista, pulsa **Abrir matrícula**.
+4. En **Publicar ranking escolar**, pulsa **Nuevo borrador** y elige las aulas de la misma escuela, grado y período. Pulsa **Guardar borrador** y luego **Vista previa**.
 5. Con al menos tres alumnos elegibles que hayan aceptado participar, marca la confirmación y pulsa **Publicar ranking**. Si cambia el total antes de confirmar, vuelve a abrir la vista previa.
 
 **Vista previa municipal** es solo para administradores. No publica resultados municipales. La guía no da por disponibles rankings provinciales ni nacionales.

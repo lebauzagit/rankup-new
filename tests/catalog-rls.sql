@@ -44,35 +44,39 @@ declare
 begin
   if not public.rankup_catalog_allowed() then raise exception 'admin was denied'; end if;
   begin
-    perform public.rankup_catalog_manage('save','9.º','catalog-qa-existing',correct,0);
+    perform public.rankup_catalog_manage('save','9','catalog-qa-existing',correct,0);
     raise exception 'existing catalog was editable';
   exception when unique_violation then null; end;
   begin
-    perform public.rankup_catalog_manage('save','9.º','catalog-qa-invalid',duplicate_month,0);
+    perform public.rankup_catalog_manage('save','9','catalog-qa-invalid',duplicate_month,0);
     raise exception 'duplicate month was accepted';
   exception when invalid_parameter_value then null; end;
-  perform public.rankup_catalog_manage('save','9.º','catalog-qa-extra',
+  begin
+    perform public.rankup_catalog_manage('save','9no','catalog-qa-noncanonical',correct,0);
+    raise exception 'noncanonical grade was accepted';
+  exception when invalid_parameter_value then null; end;
+  perform public.rankup_catalog_manage('save','9','catalog-qa-extra',
     jsonb_set(correct,'{subjects,0,systematics,0}','2'),0);
   begin
-    perform public.rankup_catalog_manage('activate','9.º','catalog-qa-extra',null,1);
+    perform public.rankup_catalog_manage('activate','9','catalog-qa-extra',null,1);
     raise exception 'A plan with two systematics activated';
   exception when check_violation then null; end;
-  result := public.rankup_catalog_manage('save','9.º','catalog-qa-new',incomplete,0);
+  result := public.rankup_catalog_manage('save','9','catalog-qa-new',incomplete,0);
   if (result->>'revision')::int <> 1 or result->>'activated_at' is not null then raise exception 'save did not return draft'; end if;
   begin
-    perform public.rankup_catalog_manage('activate','9.º','catalog-qa-new',null,1);
+    perform public.rankup_catalog_manage('activate','9','catalog-qa-new',null,1);
     raise exception 'incomplete plan activated';
   exception when check_violation then null; end;
-  result := public.rankup_catalog_manage('save','9.º','catalog-qa-new',correct,1);
+  result := public.rankup_catalog_manage('save','9','catalog-qa-new',correct,1);
   if (result->>'revision')::int <> 2 then raise exception 'update lost track of revision'; end if;
   begin
-    perform public.rankup_catalog_manage('activate','9.º','catalog-qa-new',null,1);
+    perform public.rankup_catalog_manage('activate','9','catalog-qa-new',null,1);
     raise exception 'stale plan activated';
   exception when serialization_failure then null; end;
-  result := public.rankup_catalog_manage('activate','9.º','catalog-qa-new',null,2);
+  result := public.rankup_catalog_manage('activate','9','catalog-qa-new',null,2);
   if result->>'activated_at' is null then raise exception 'complete plan did not activate'; end if;
   begin
-    perform public.rankup_catalog_manage('save','9.º','catalog-qa-new',correct,2);
+    perform public.rankup_catalog_manage('save','9','catalog-qa-new',correct,2);
     raise exception 'active plan remained editable';
   exception when unique_violation then null; end;
   if not exists (select 1 from jsonb_array_elements(public.rankup_catalog_manage('list')) as p

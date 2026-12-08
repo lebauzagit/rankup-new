@@ -1,5 +1,7 @@
 # RankUp: piloto de matrícula
 
+**Alcance de este documento:** comportamiento actual. El próximo flujo y sus criterios de aceptación están en [Vinculación a un aula y traslados](classroom-linking.md). La escuela realiza la matrícula oficial; RankUp verifica el aula asignada.
+
 En **Matrícula** (/enrollment) un alumno autenticado puede elegir un aula
 abierta. Ve sus últimas 20 solicitudes y el estado de cada una: pendiente,
 aprobada o rechazada. El responsable acreditado ve las solicitudes pendientes

@@ -1,49 +1,69 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createInvitation } from '../server/domain/admin-invitations.ts'
-import { invitationToken } from '../shared/utils/invitation.ts'
 
-const origin = 'http://localhost:3305'
-const hash = 'a'.repeat(56)
-const makeLink = async () => ({ hash })
+const origin = 'https://rankup.example.test'
+const schoolId = '00000000-0000-4000-8000-000000000002'
+const accountId = '00000000-0000-4000-8000-000000000003'
+const email = 'new@example.test'
 
-test('rejects a non-admin without calling the invite provider', async () => {
-  let called = false
-  const result = await createInvitation(false, { email: 'new@example.test' }, origin, async () => {
-    called = true
-    return { hash }
-  })
-  assert.deepEqual(result, { status: 403 })
-  assert.equal(called, false)
+function dependencies() {
+  const calls = []
+  return {
+    calls,
+    async validateSchool(...args) { calls.push(['school', ...args]) },
+    async prepare(...args) {
+      calls.push(['prepare', ...args])
+      return { accountId }
+    },
+    async register(...args) { calls.push(['register', ...args]) },
+    async send(...args) {
+      calls.push(['send', ...args])
+      return { sent: true }
+    }
+  }
+}
+
+test('only administrators can request delivery and the server controls the destination', async () => {
+  const deps = dependencies()
+  assert.deepEqual(await createInvitation(false, { email }, origin, deps), { status: 403 })
+  for (const body of [{ email: 'bad' }, { email, role: 'admin' }, { email, redirectTo: 'https://other.test' }, { email, schoolId: 'invalid' }]) {
+    assert.deepEqual(await createInvitation(true, body, origin, deps), { status: 400 })
+  }
+  assert.deepEqual(deps.calls, [])
 })
 
-test('rejects role, target URL, invalid email, and other injected input', async () => {
-  for (const input of [
-    { email: 'invalid' },
-    { email: 'new@example.test', role: 'admin' },
-    { email: 'new@example.test', redirectTo: 'https://example.test/' }
-  ]) {
-    assert.deepEqual(await createInvitation(true, input, origin, () => assert.fail('unexpected provider call')), { status: 400 })
+test('sends a general invitation via Auth without exposing an activation token', async () => {
+  const deps = dependencies()
+  assert.deepEqual(await createInvitation(true, { email: '  NEW@example.test ' }, origin, deps), { status: 200, email, sent: true })
+  assert.deepEqual(deps.calls, [['send', email, origin + '/auth/invite']])
+})
+
+test('binds the reviewer to the canonical school before sending email', async () => {
+  const deps = dependencies()
+  assert.deepEqual(await createInvitation(true, { email, schoolId }, origin, deps), { status: 200, email, sent: true })
+  assert.deepEqual(deps.calls, [
+    ['school', email, schoolId],
+    ['prepare', email],
+    ['register', email, schoolId, accountId],
+    ['send', email, origin + '/auth/invite']
+  ])
+})
+
+test('never sends if the school, account preparation, or registration fails', async () => {
+  for (const key of ['validateSchool', 'prepare', 'register']) {
+    const deps = dependencies()
+    deps[key] = async () => key === 'prepare' ? { error: 'email_exists' } : 'invalid_school'
+    const result = await createInvitation(true, { email, schoolId }, origin, deps)
+    assert.deepEqual(result, { status: key === 'prepare' ? 409 : 422 })
+    assert.ok(!deps.calls.some(([name]) => name === 'send'))
   }
 })
 
-test('returns only the one-time activation link at the configured origin', async () => {
-  const result = await createInvitation(true, { email: '  NEW@example.test ' }, origin, async (email) => {
-    assert.equal(email, 'new@example.test')
-    return { hash }
-  })
-  assert.deepEqual(result, { status: 200, url: origin + '/auth/invite#token_hash=' + hash, email: 'new@example.test' })
-  assert.equal(invitationToken(new URL(result.url).hash), hash)
-})
-
-test('handles existing accounts, provider errors, and invalid provider responses without leaking data', async () => {
-  for (const [provider, status] of [
-    [async () => ({ error: 'email_exists' }), 409],
-    [async () => ({ error: 'unavailable' }), 503],
-    [async () => ({ error: 'rate_limited' }), 429],
-    [async () => ({ hash: 'unexpected' }), 503]
-  ]) {
-    assert.deepEqual(await createInvitation(true, { email: 'new@example.test' }, origin, provider), { status })
+test('does not announce success after provider rejection and does not return provider details', async () => {
+  for (const [error, status] of [['rate_limited', 429], ['email_exists', 409], ['delivery_failed', 502], ['unavailable', 503]]) {
+    const deps = dependencies()
+    deps.send = async () => ({ error, detail: 'internal' })
+    assert.deepEqual(await createInvitation(true, { email, schoolId }, origin, deps), { status })
   }
-  assert.equal((await createInvitation(true, { email: 'new@example.test' }, origin, makeLink)).status, 200)
 })

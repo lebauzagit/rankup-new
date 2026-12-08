@@ -42,7 +42,7 @@ test('CustomTable composes Nuxt UI controls and replaces per-view toolbars', () 
   }
   assert.match(custom, /:items-per-page="TABLE_PAGE_SIZE"/)
   assert.match(custom, /seleccionadas/)
-  for (const path of ['../app/features/classrooms/views/ClassroomsList.vue', '../app/pages/ranking.vue', '../app/pages/municipal-ranking.vue', '../app/components/content/HelpDataTable.vue']) {
+  for (const path of ['../app/features/classrooms/views/ClassroomsList.vue', '../app/features/ranking/views/OfficialRankingView.vue', '../app/features/ranking/views/MunicipalRankingView.vue', '../app/components/content/HelpDataTable.vue']) {
     assert.match(read(path), /<CustomTable/, path)
     assert.doesNotMatch(read(path), /<UTable|<RankUpTableToolbar/, path)
   }

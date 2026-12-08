@@ -22,7 +22,8 @@ end $test$;
 select set_config('request.jwt.claim.sub',md5('territory-admin')::uuid::text,true);
 do $test$
 declare
-  a uuid; b uuid; sa uuid; sb uuid; wrong uuid; room uuid;
+  a uuid; b uuid; sa uuid; sb uuid; wrong uuid; room uuid; alias_room uuid;
+  verification jsonb;
   v jsonb; p text := 'territory-qa';
   fields jsonb := '{"country":"cu","regionCode":"p1","region":"Provincia A","municipalityCode":"m1","name":"Municipio de prueba","source":"Registro ficticio QA"}';
 begin
@@ -63,7 +64,21 @@ begin
     perform public.rankup_manage_territorial_catalog('link',jsonb_build_object('classroomId',room,'schoolId',sb,'confirmed',true));
     raise exception 'Existing explicit link overwritten';
   exception when unique_violation then null; end;
+  alias_room := (public.rankup_manage_classrooms('create','9',p,'Esc. Pba.','B')->>'id')::uuid;
+  verification := jsonb_build_object('schoolCode','ESC-1','municipalityId',a);
+  begin
+    perform public.rankup_manage_territorial_catalog('link', jsonb_build_object(
+      'classroomId',alias_room,'schoolId',sa,'confirmed',true,
+      'verifiedSchool',jsonb_build_object('schoolCode','ESC-1','municipalityId',b)));
+    raise exception 'Verification for another municipality accepted';
+  exception when check_violation then null; end;
+  perform public.rankup_manage_territorial_catalog('link', jsonb_build_object(
+    'classroomId',alias_room,'schoolId',sa,'confirmed',true,'verifiedSchool',verification));
   v:=public.rankup_manage_territorial_catalog('list');
+  if not exists(select 1 from jsonb_array_elements(v->'classrooms') x
+    where x->>'id'=alias_room::text and x->>'school_id'=sa::text and x->>'school_name'='Esc. Pba.') then
+    raise exception 'Explicitly verified legacy name did not preserve the original classroom';
+  end if;
   if not exists(select 1 from jsonb_array_elements(v->'classrooms') x where x->>'id'=room::text and x->>'school_id'=sa::text) then
     raise exception 'Expected exact canonical school ID';
   end if;

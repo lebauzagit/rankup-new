@@ -27,7 +27,8 @@ const tabsUi = computed<TabsProps<T>['ui']>(() => ({
   root: ['min-w-0', props.inline ? 'gap-0' : 'gap-[40px]', props.ui?.root].filter(Boolean).join(' '),
   list: [
     'min-w-0 items-center overflow-x-auto overflow-y-hidden',
-    !props.inline && 'sticky top-0 z-10 mb-0 min-h-12 bg-default pb-px',
+    !props.inline && 'gap-x-3 sm:gap-x-4',
+    !props.inline && 'sticky top-0 z-10 rankup-sticky-tabs mb-0 min-h-12 bg-default pb-px',
     props.dashboardAligned && 'px-4 sm:px-6',
     props.ui?.list
   ].filter(Boolean).join(' '),

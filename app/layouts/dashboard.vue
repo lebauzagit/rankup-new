@@ -5,7 +5,9 @@ import { homeAccessPaths } from '../../shared/utils/dashboard-home'
 
 const route = useRoute()
 const isClassroomDetail = computed(() => route.path.startsWith('/classrooms/'))
-const usesAlignedTabs = computed(() => route.path === '/account' || route.path === '/classrooms' || isClassroomDetail.value)
+const isSchoolDetail = computed(() => route.path.startsWith('/territorial-catalog/escuelas/'))
+const rankingPaths = new Set(['/ranking', '/municipal-ranking', '/school-rankings'])
+const usesAlignedTabs = computed(() => route.path === '/account' || route.path === '/classrooms' || route.path === '/enrollment' || route.path === '/territorial-catalog' || isClassroomDetail.value || isSchoolDetail.value || rankingPaths.has(route.path))
 const open = ref(false)
 const signingOut = ref(false)
 const toast = useToast()
@@ -29,19 +31,23 @@ const sections = computed(() => {
   const access = homeAccessPaths(role)
   return [
     { label: 'Inicio', icon: 'i-lucide-house', to: '/dashboard' },
-    { label: role === 'reviewer' ? 'Solicitudes de matrícula' : 'Matrícula', icon: 'i-lucide-school', to: '/enrollment' },
-    { label: role === 'reviewer' ? 'Certificar notas' : 'Notas', icon: 'i-lucide-clipboard-check', to: '/grades' },
-    { label: 'Ranking oficial', icon: 'i-lucide-trophy', to: '/ranking' },
+    { label: 'Escuelas y municipios', icon: 'i-lucide-map-pin', to: '/territorial-catalog' },
     { label: 'Planes académicos', icon: 'i-lucide-calendar-range', to: '/catalog' },
     { label: 'Aulas y revisores', icon: 'i-lucide-users-round', to: '/classrooms' },
+    { label: role === 'reviewer' ? 'Solicitudes de aula' : 'Mi aula', icon: 'i-lucide-school', to: '/enrollment' },
+    { label: role === 'reviewer' ? 'Certificar notas' : 'Notas', icon: 'i-lucide-clipboard-check', to: '/grades' },
     { label: 'Publicar ranking escolar', icon: 'i-lucide-megaphone', to: '/school-rankings' },
-    { label: 'Escuelas y municipios', icon: 'i-lucide-map-pin', to: '/territorial-catalog' },
-    { label: 'Vista previa municipal', icon: 'i-lucide-map', to: '/municipal-ranking' }
+    { label: 'Vista previa municipal', icon: 'i-lucide-map', to: '/municipal-ranking' },
+    { label: 'Ranking oficial', icon: 'i-lucide-trophy', to: '/ranking' }
   ].filter(section => access.includes(section.to))
 })
 const title = computed(() => route.path === '/account'
   ? 'Mi cuenta'
-  : isClassroomDetail.value ? 'Detalle del aula' : sections.value.find(section => section.to === route.path)?.label ?? 'RankUp')
+  : route.path === '/academic-subjects'
+    ? 'Catálogo de asignaturas'
+    : isClassroomDetail.value
+      ? 'Detalle del aula'
+      : isSchoolDetail.value ? 'Detalle de la escuela' : sections.value.find(section => section.to === route.path)?.label ?? 'RankUp')
 const links = computed<NavigationMenuItem[]>(() => sections.value.map(section => ({
   ...section,
   exact: true,

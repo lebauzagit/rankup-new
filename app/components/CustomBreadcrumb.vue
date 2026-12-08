@@ -21,7 +21,7 @@ const navigation = computed(() => [
 
 <template>
   <div
-    class="flex min-h-11 min-w-0 items-center justify-between gap-2 border-b border-default px-4 sm:px-6"
+    class="sticky top-0 z-20 flex h-(--rankup-detail-breadcrumb-height) min-w-0 items-center justify-between gap-2 border-b border-default bg-default px-4 sm:px-6"
     data-detail-breadcrumb
   >
     <UBreadcrumb

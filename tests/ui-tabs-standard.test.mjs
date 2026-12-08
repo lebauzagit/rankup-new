@@ -20,3 +20,13 @@ test('shared tabs keep Nuxt UI keyboard navigation, named panels and optional tr
   assert.match(tabs, /:name="items\[index\]\?\.slot \?\? 'content'"/)
   assert.match(tabs, /sticky top-0/)
 })
+
+test('the detail breadcrumb and tabs stick at distinct offsets', () => {
+  const breadcrumb = read('components/CustomBreadcrumb.vue')
+  const tabs = read('components/CustomTabs.vue')
+  const css = read('assets/css/main.css')
+  assert.match(breadcrumb, /sticky top-0 z-20/)
+  assert.match(breadcrumb, /h-\(--rankup-detail-breadcrumb-height\)/)
+  assert.match(tabs, /!props\.inline && 'sticky top-0 z-10 rankup-sticky-tabs/)
+  assert.match(css, /\[data-detail-breadcrumb\] ~ \* \.rankup-sticky-tabs\s*\{\s*top: var\(--rankup-detail-breadcrumb-height\)/)
+})

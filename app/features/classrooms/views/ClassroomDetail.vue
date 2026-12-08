@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ChangeClassroom, ClassroomCatalog } from '../repositories/classrooms'
-import { updateClassroom } from '../repositories/classrooms'
+import { fetchSchoolReviewers, updateClassroom } from '../repositories/classrooms'
+import ClassroomReviewerAvatars from '../components/ClassroomReviewerAvatars.vue'
 import { useClassroomNavigation } from '../composables/useClassroomNavigation'
 import { classroomTopbarOperation } from '../utils/classroom-list'
 import { classroomNeighbors, classroomPath } from '../utils/classroom-navigation'
@@ -17,7 +18,7 @@ const neighbors = computed(() => classroomNeighbors(
 ))
 const tabs = [
   { label: 'Resumen', value: 'resumen', slot: 'resumen', icon: 'i-lucide-layout-list' },
-  { label: 'Revisores', value: 'revisores', slot: 'revisores', icon: 'i-lucide-users-round' },
+
   { label: 'Matrícula', value: 'matricula', slot: 'matricula', icon: 'i-lucide-clipboard-list' }
 ]
 const editOpen = ref(false)
@@ -26,10 +27,45 @@ const topbarOperation = computed(() => room.value ? classroomTopbarOperation(roo
 const availabilityHint = computed(() => topbarOperation.value?.enabled
   ? topbarOperation.value.label
   : 'La gestión del estado requiere actualizar la base de datos.')
-const editing = ref('')
-const reviewer = ref('')
+
+const reviewer = ref<string>()
+const schoolLinked = ref(true)
+const reviewerOptions = ref<{ value: string, label: string }[]>([])
+const reviewerStatus = ref<'idle' | 'loading' | 'error' | 'ready'>('idle')
+const reviewerRetry = ref(0)
 const toast = useToast()
 const busy = ref(false)
+
+watch([editOpen, () => room.value?.id, reviewerRetry], async ([open, id], _, onCleanup) => {
+  reviewer.value = undefined
+  reviewerOptions.value = []
+  reviewerStatus.value = 'idle'
+  if (!open || !id) return
+  const controller = new AbortController()
+  onCleanup(() => controller.abort())
+  reviewerStatus.value = 'loading'
+  try {
+    const result = await fetchSchoolReviewers(id, controller.signal)
+    if (controller.signal.aborted) return
+    schoolLinked.value = result.schoolLinked
+    const names = new Map<string, number>()
+    for (const item of result.reviewers) {
+      if (item.name) names.set(item.name, (names.get(item.name) ?? 0) + 1)
+    }
+    reviewerOptions.value = result.reviewers.map(item => ({
+      value: item.id,
+      label: item.name && names.get(item.name) === 1
+        ? item.name
+        : `${item.name || 'Revisor sin nombre'} (…${item.id.slice(-6)})`
+    }))
+    reviewerStatus.value = 'ready'
+  } catch {
+    if (!controller.signal.aborted) reviewerStatus.value = 'error'
+  }
+})
+watch(activeTab, (tab) => {
+  if (tab !== 'resumen' && tab !== 'matricula') activeTab.value = 'resumen'
+}, { immediate: true })
 const breadcrumbs = computed(() => [
   { label: 'Aulas y revisores', to: '/classrooms', disabled: busy.value },
   { label: room.value ? 'Aula ' + room.value.classroom_label : 'Detalle del aula', active: true }
@@ -40,9 +76,8 @@ async function submit(body: ChangeClassroom) {
   busy.value = true
   try {
     await updateClassroom(body)
-    if (body.action === 'assign') {
-      reviewer.value = ''
-      editing.value = ''
+    if (body.action === 'assign-reviewer') {
+      editOpen.value = false
       toast.add({ title: 'Revisor asignado a esta aula.', color: 'success' })
     } else if (body.action === 'availability') {
       availabilityOpen.value = false
@@ -65,8 +100,9 @@ async function submit(body: ChangeClassroom) {
     else if (status === 422 && reason === 'classroom-disabled') {
       toast.add({ title: 'Reactiva el aula antes de abrir la matrícula.', color: 'error' })
     } else if (status === 422) toast.add({ title: 'Asigna primero un revisor activo.', color: 'error' })
-    else if (status === 404 && body.action === 'assign') {
-      toast.add({ title: 'No pude asignarlo. Verifica el correo de una cuenta activa y confirmada, distinta de la tuya.', color: 'error' })
+    else if (status === 404 && body.action === 'assign-reviewer') {
+      toast.add({ title: 'Ese revisor ya no está disponible para esta aula. Elige otro.', color: 'error' })
+      reviewerRetry.value++
     } else if (status === 403) toast.add({ title: 'Tu cuenta no tiene permiso para hacer ese cambio.', color: 'error' })
     else if (status === 400) toast.add({ title: 'Revisa los datos antes de guardar.', color: 'error' })
     else toast.add({ title: 'No se pudo completar la operación. Intenta de nuevo.', color: 'error' })
@@ -77,22 +113,6 @@ async function submit(body: ChangeClassroom) {
 
 function submitTopbarOperation() {
   if (topbarOperation.value?.enabled) void submit(topbarOperation.value.body)
-}
-
-function edit(id: string) {
-  editing.value = id
-  reviewer.value = ''
-}
-
-function openReviewerEdit(id: string) {
-  editOpen.value = false
-  activeTab.value = 'revisores'
-  edit(id)
-}
-
-function openAdmissionsEdit() {
-  editOpen.value = false
-  activeTab.value = 'matricula'
 }
 </script>
 
@@ -136,7 +156,10 @@ function openAdmissionsEdit() {
           <UModal
             v-model:open="editOpen"
             title="Editar aula"
-            description="Elige qué quieres gestionar en esta aula."
+            description="Asigna un revisor a esta aula."
+            :ui="{ content: 'max-w-2xl', body: 'min-w-0' }"
+            :dismissible="!busy"
+            :close="!busy"
           >
             <UTooltip text="Editar aula">
               <UButton
@@ -148,19 +171,107 @@ function openAdmissionsEdit() {
               />
             </UTooltip>
             <template #body>
-              <div class="flex flex-wrap gap-2">
-                <UButton
-                  label="Asignar revisor"
-                  color="neutral"
-                  variant="outline"
-                  @click="openReviewerEdit(room.id)"
-                />
-                <UButton
-                  label="Gestionar matrícula"
-                  color="neutral"
-                  variant="outline"
-                  @click="openAdmissionsEdit"
-                />
+              <div class="space-y-4">
+                <section
+                  aria-label="Revisores actuales"
+                  class="space-y-2"
+                >
+                  <p class="font-medium">
+                    Revisores actuales ({{ room.reviewer_count }})
+                  </p>
+                  <ul
+                    v-if="room.reviewers?.length"
+                    class="list-disc space-y-1 pl-5 text-sm wrap-anywhere text-muted"
+                  >
+                    <li
+                      v-for="assigned in room.reviewers"
+                      :key="assigned.id"
+                    >
+                      {{ assigned.name || 'Revisor sin nombre' }}
+                    </li>
+                  </ul>
+                  <p
+                    v-else-if="!room.reviewer_count"
+                    class="text-sm text-muted"
+                  >
+                    Esta aula no tiene revisores.
+                  </p>
+                </section>
+                <form
+                  class="space-y-4"
+                  @submit.prevent="reviewer && submit({ action: 'assign-reviewer', classroomId: room.id, reviewerId: reviewer })"
+                >
+                  <p
+                    v-if="reviewerStatus === 'loading'"
+                    role="status"
+                    class="text-sm text-muted"
+                  >
+                    Cargando revisores de la escuela…
+                  </p>
+                  <div
+                    v-else-if="reviewerStatus === 'error'"
+                    class="space-y-2"
+                  >
+                    <UAlert
+                      color="warning"
+                      variant="subtle"
+                      title="No se pudo cargar la lista de revisores."
+                    />
+                    <UButton
+                      type="button"
+                      label="Reintentar"
+                      variant="outline"
+                      @click="reviewerRetry++"
+                    />
+                  </div>
+                  <UAlert
+                    v-else-if="!schoolLinked"
+                    color="warning"
+                    variant="subtle"
+                    title="Vincula el aula a una escuela del catálogo"
+                    description="Completa la vinculación en Escuelas y municipios para tener un listado fiable."
+                  />
+                  <UAlert
+                    v-else-if="!reviewerOptions.length"
+                    color="neutral"
+                    variant="subtle"
+                    title="No hay revisores disponibles de esta escuela"
+                    description="Solo aparecen revisores activos de la escuela que aún no están asignados a esta aula."
+                  />
+                  <UFormField
+                    v-else
+                    label="Revisor de la escuela"
+                    name="reviewer"
+                    required
+                  >
+                    <USelectMenu
+                      v-model="reviewer"
+                      value-key="value"
+                      :items="reviewerOptions"
+                      :search-input="{ placeholder: 'Buscar por nombre…' }"
+                      placeholder="Selecciona un revisor"
+                      :disabled="busy"
+                      :ui="{ value: 'min-w-0 whitespace-normal wrap-anywhere text-start', itemLabel: 'whitespace-normal wrap-anywhere' }"
+                      class="w-full min-w-0"
+                    />
+                  </UFormField>
+                  <div class="flex flex-wrap justify-end gap-2">
+                    <UButton
+                      type="button"
+                      label="Cancelar"
+                      color="neutral"
+                      variant="outline"
+                      :disabled="busy"
+                      @click="editOpen = false"
+                    />
+                    <UButton
+                      type="submit"
+                      label="Guardar asignación"
+                      :loading="busy"
+                      :disabled="busy || !reviewer || reviewerStatus !== 'ready'"
+                    />
+                  </div>
+                </form>
               </div>
             </template>
           </UModal>
@@ -252,7 +363,12 @@ function openAdmissionsEdit() {
                 <dt class="text-sm text-muted">
                   Revisores activos
                 </dt>
-                <dd>{{ room.reviewer_count }}</dd>
+                <dd class="mt-1">
+                  <ClassroomReviewerAvatars
+                    :reviewers="room.reviewers"
+                    :reviewer-count="room.reviewer_count"
+                  />
+                </dd>
               </div>
               <div>
                 <dt class="text-sm text-muted">
@@ -269,61 +385,6 @@ function openAdmissionsEdit() {
                 </dd>
               </div>
             </dl>
-          </UCard>
-        </template>
-        <template #revisores>
-          <UCard>
-            <template #header>
-              <h2 class="font-semibold">
-                Revisores del aula
-              </h2>
-            </template>
-            <div class="space-y-4">
-              <p class="text-sm text-muted">
-                {{ room.reviewer_count }} {{ room.reviewer_count === 1 ? 'revisor activo' : 'revisores activos' }}
-              </p>
-              <UButton
-                v-if="editing !== room.id"
-                :disabled="busy"
-                variant="outline"
-                @click="edit(room.id)"
-              >
-                Asignar revisor
-              </UButton>
-              <form
-                v-else
-                class="flex flex-wrap items-end gap-2"
-                @submit.prevent="submit({ action: 'assign', classroomId: room.id, email: reviewer.trim() })"
-              >
-                <UFormField
-                  label="Correo de una cuenta existente"
-                  required
-                >
-                  <UInput
-                    v-model="reviewer"
-                    type="email"
-                    maxlength="254"
-                    required
-                  />
-                </UFormField>
-                <UButton
-                  type="submit"
-                  :loading="busy"
-                  :disabled="busy || !reviewer.trim()"
-                >
-                  Guardar asignación
-                </UButton>
-                <UButton
-                  type="button"
-                  :disabled="busy"
-                  color="neutral"
-                  variant="ghost"
-                  @click="editing = ''"
-                >
-                  Cancelar
-                </UButton>
-              </form>
-            </div>
           </UCard>
         </template>
         <template #matricula>
@@ -359,9 +420,10 @@ function openAdmissionsEdit() {
                 </p>
                 <UButton
                   color="neutral"
-                  @click="activeTab = 'revisores'"
+                  :disabled="busy"
+                  @click="editOpen = true"
                 >
-                  Ir a Revisores
+                  Asignar revisor
                 </UButton>
               </div>
               <UButton

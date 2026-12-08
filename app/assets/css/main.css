@@ -25,3 +25,12 @@
   --ui-bg-elevated: var(--ui-color-neutral-900);
   --ui-bg-accented: var(--ui-color-neutral-800);
 }
+
+:root {
+  --rankup-detail-breadcrumb-height: calc(var(--spacing) * 11);
+}
+
+/* Detail tabs sit below the sticky breadcrumb without changing tabs on list pages. */
+[data-detail-breadcrumb] ~ * .rankup-sticky-tabs {
+  top: var(--rankup-detail-breadcrumb-height);
+}

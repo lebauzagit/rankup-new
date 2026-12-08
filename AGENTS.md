@@ -22,6 +22,10 @@
 - Usa `CustomTabs` para paneles de navegación de vistas y de diálogos. El componente reutiliza `UTabs`, centraliza altura, desplazamiento horizontal, navegación por teclado y barra fija de las vistas. Los selectores segmentados que no cambian de panel, como la frecuencia de precios, pueden usar `UTabs` directamente.
 - Usa `#actions` de `CustomTabs` para la acción principal de la vista, alineada a la derecha de las pestañas. No crees otra fila ni uses Teleport para ubicar el botón. La tabla conserva sus propios filtros y exportaciones junto a su título.
 
+## Creación y edición de registros
+
+- Abre los formularios de creación y edición en un modal desde el listado o la ficha. No conviertas la ficha en un formulario editable ni navegues a otra página para crear. Usa Aulas y Planes académicos como referencia; los registros activados que no se pueden editar no ofrecen esa acción.
+
 ## Organización por funcionalidades
 
 - Usa Aulas como referencia: app/features/classrooms agrupa vistas, composables, acceso a la API y utilidades propias. Crea solo las carpetas que necesites; usa repositories en plural.
@@ -30,5 +34,5 @@
 
 
 - En Perfil, listado y detalle de Aulas, usa el modo dashboard-aligned de CustomTabs. El centro del primer icono debe coincidir con el del botón que colapsa la barra lateral en ambos estados. No ajustes por separado el margen de cada vista.
-- En las barras de acciones del detalle, usa iconos sin texto visible, con tooltip y nombre accesible. En detalles, usa CustomBreadcrumb justo debajo de la barra superior. El enlace del breadcrumb reemplaza el botón Atrás y devuelve al mismo filtro y página de origen. A la derecha, anterior y siguiente siguen ese orden, incluso entre páginas, y se desactivan en los extremos.
+- En las barras de acciones del detalle, usa iconos sin texto visible, con tooltip y nombre accesible. En detalles, usa CustomBreadcrumb justo debajo de la barra superior. El breadcrumb y las pestañas quedan visibles al desplazar el contenido, sin superponerse. El enlace del breadcrumb reemplaza el botón Atrás y devuelve al mismo filtro y página de origen. A la derecha, anterior y siguiente siguen ese orden, incluso entre páginas, y se desactivan en los extremos.
 - En el detalle de Aulas, pon Editar y la acción de estado en el extremo derecho de la barra superior. Con matrícula abierta, la acción es Cerrar matrícula; deshabilitar solo se ofrece si ya está cerrada. El breadcrumb y anterior/siguiente mantienen su fila debajo; deshabilitar requiere confirmación y no borra datos.

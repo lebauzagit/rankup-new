@@ -1,5 +1,5 @@
 import type { ClassroomCatalog } from '../repositories/classrooms'
-import { reloadClassrooms, updateClassroom } from '../repositories/classrooms'
+import { fetchClassroomSchools, reloadClassrooms, updateClassroom } from '../repositories/classrooms'
 import { putClassroomFirst } from '../utils/classroom-list'
 
 export function useCreateClassroom(data: ClassroomCatalog['data']) {
@@ -12,16 +12,40 @@ export function useCreateClassroom(data: ClassroomCatalog['data']) {
     plan
   })))
   const planKey = ref('')
-  const school = ref('')
+  const schoolId = ref<string>()
+  const schoolOptions = ref<{ label: string, value: string, name: string }[]>([])
+  const selectedSchool = computed(() => schoolOptions.value.find(school => school.value === schoolId.value))
+  const schoolStatus = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
+
+  async function loadSchools() {
+    schoolStatus.value = 'loading'
+    try {
+      const { schools, municipalities } = await fetchClassroomSchools()
+      const locations = new Map(municipalities.map(place => [place.id, place.name + ', ' + place.region_name]))
+      schoolOptions.value = schools.map(school => ({
+        label: [school.name, school.school_code, locations.get(school.municipality_id)].filter(Boolean).join(' · '),
+        value: school.id,
+        name: school.name
+      }))
+      if (!selectedSchool.value) schoolId.value = undefined
+      schoolStatus.value = 'ready'
+    } catch {
+      schoolStatus.value = 'error'
+    }
+  }
+
+  watch(createOpen, (open) => {
+    if (open) void loadSchools()
+  })
   const label = ref('')
   const selected = computed(() => options.value.find(item => item.value === planKey.value)?.plan)
   const toast = useToast()
   const busy = ref(false)
 
   async function create() {
-    if (busy.value || !data.value || !selected.value || !school.value.trim() || !label.value.trim()) return
+    if (busy.value || !data.value || !selected.value || schoolStatus.value !== 'ready' || !selectedSchool.value || !label.value.trim()) return
     const plan = selected.value
-    const schoolName = school.value.trim()
+    const school = selectedSchool.value
     const roomLabel = label.value.trim()
     busy.value = true
     try {
@@ -29,12 +53,12 @@ export function useCreateClassroom(data: ClassroomCatalog['data']) {
         action: 'create',
         grade: plan.grade_label,
         period: plan.period_key,
-        school: schoolName,
+        schoolId: school.value,
         label: roomLabel
       })
       const saved = {
         id: result.id,
-        school_name: schoolName,
+        school_name: school.name,
         classroom_label: roomLabel,
         grade_label: plan.grade_label,
         period_key: plan.period_key,
@@ -43,7 +67,7 @@ export function useCreateClassroom(data: ClassroomCatalog['data']) {
       }
       data.value = { ...data.value, classrooms: putClassroomFirst(data.value.classrooms, saved) }
       planKey.value = ''
-      school.value = ''
+      schoolId.value = undefined
       label.value = ''
       lastCreatedId.value = result.id
       createOpen.value = false
@@ -56,6 +80,11 @@ export function useCreateClassroom(data: ClassroomCatalog['data']) {
       }
     } catch (e) {
       const status = (e as { statusCode?: number }).statusCode
+      if (status === 404) {
+        toast.add({ title: 'Esa escuela ya no está disponible. Elige otra.', color: 'error' })
+        await loadSchools()
+        return
+      }
       const title = status === 409
         ? 'Ya existe un aula con ese nombre en esa escuela, grado y período.'
         : status === 422
@@ -71,5 +100,5 @@ export function useCreateClassroom(data: ClassroomCatalog['data']) {
     }
   }
 
-  return { busy, create, createOpen, label, lastCreatedId, options, planKey, school, selected }
+  return { busy, create, createOpen, label, lastCreatedId, options, planKey, schoolId, schoolOptions, schoolStatus, selectedSchool, loadSchools, selected }
 }

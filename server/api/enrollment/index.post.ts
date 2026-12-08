@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 403, statusMessage: 'Reviewer accounts cannot enroll', data: { reason: 'academic-role' } })
     }
     if (error?.code === '23505') throw createError({ statusCode: 409, statusMessage: 'Enrollment already exists' })
+    if (error?.code === '23514') throw createError({ statusCode: 409, statusMessage: 'Classroom links require review', data: { reason: 'classroom-links' } })
     if (error?.code === '42501' || error?.code === '23503') {
       throw createError({ statusCode: 403, statusMessage: 'Classroom unavailable' })
     }
@@ -44,6 +45,9 @@ export default defineEventHandler(async (event) => {
   })
   if (data === 'confirmation_required') {
     throw createError({ statusCode: 409, statusMessage: 'Transfer confirmation required' })
+  }
+  if (error?.code === '23514') {
+    throw createError({ statusCode: 409, statusMessage: 'Classroom links require review', data: { reason: 'classroom-links' } })
   }
   if (data === 'stale' || error?.code === '23505') {
     throw createError({ statusCode: 409, statusMessage: 'Active enrollment changed' })

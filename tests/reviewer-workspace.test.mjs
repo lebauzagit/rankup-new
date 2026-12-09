@@ -4,16 +4,18 @@ import assert from 'node:assert/strict'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 
-test('the two review queues share reviewer-only navigation without changing student pages', () => {
+test('the sidebar presents independent reviewer queues in order and preserves student access', () => {
+  const layout = read('app/layouts/dashboard.vue')
   const grades = read('app/pages/grades.vue')
   const enrollment = read('app/features/enrollment/views/EnrollmentView.vue')
+  assert.match(layout, /'Solicitudes de aula'[^\n]*to: '\/enrollment'[^\n]*\n[^\n]*'Notas por revisar'[^\n]*to: '\/grades'/)
   assert.match(grades, /<GradeReviewQueue v-if="data\?\.isReviewer"/)
-  assert.match(enrollment, /data\.canReview \? reviewerWorkspaceTabs/)
   assert.match(enrollment, /v-if="!data\.canReview"/)
+  assert.doesNotMatch(enrollment, /reviewerWorkspaceTabs|navigateTo\('\/grades'\)/)
 })
 
 test('the grade queue has a student list, bounded detail navigation and single-grade decisions', () => {
-  const view = read('app/features/reviewer-workspace/views/GradeReviewQueue.vue')
+  const view = read('app/features/grade-review/views/GradeReviewQueue.vue')
   assert.match(view, /<CustomBreadcrumb/)
   assert.match(view, /adjacentListItems/)
   assert.match(view, /<CustomTable[\s\S]*?:data="groups"/)

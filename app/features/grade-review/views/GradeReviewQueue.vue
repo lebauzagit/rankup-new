@@ -2,7 +2,6 @@
 import type { TableColumn, TableRow } from '@nuxt/ui'
 import type { TableViewContext } from '~~/shared/utils/table-tools'
 import { adjacentListItems } from '~~/shared/utils/list-navigation'
-import { reviewerWorkspaceTabs } from '~/utils/reviewer-workspace-tabs'
 import type { GradeReviewItem } from '~~/shared/types/certification'
 import { resolveGradeReview } from '~~/shared/utils/grade-review-feedback'
 import { groupGradeReviews } from '~~/shared/utils/grade-review-groups'
@@ -58,9 +57,6 @@ function gradeDetail(key: string) {
 }
 function openStudent(_: Event, row: TableRow<StudentGroup>) {
   if (!busy.value) void navigateTo(gradeDetail(row.original.key))
-}
-function switchWorkTab(value: string | number) {
-  if (value === 'solicitudes' && !busy.value) void navigateTo('/enrollment')
 }
 onBeforeRouteLeave(() => !busy.value)
 onBeforeRouteUpdate(() => !busy.value)
@@ -138,11 +134,10 @@ async function decide() {
       :busy="busy"
     />
     <CustomTabs
-      model-value="notas"
+      default-value="notas"
       dashboard-aligned
-      :items="reviewerWorkspaceTabs"
+      :items="[{ label: 'Notas por revisar', value: 'notas', slot: 'notas', icon: 'i-lucide-clipboard-check' }]"
       :ui="{ content: 'w-full min-w-0 space-y-3 px-4 pb-5 sm:px-6' }"
-      @update:model-value="switchWorkTab"
     >
       <template #actions>
         <UTooltip text="Actualizar bandeja">

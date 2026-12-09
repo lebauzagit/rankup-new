@@ -17,6 +17,8 @@
 - El botón de filtros abre un modal: una pestaña por filtro aplicable, con borrador hasta que se pulse **Aplicar filtros**. Si se cancela, no cambia el filtro aplicado.
 - El botón de exportar abre un modal para descargar Excel (`.xlsx`) o PDF (`.pdf`). Exporta la selección o, si no hay selección, toda la consulta filtrada ya cargada, no solo la página. No añadas consultas, datos ocultos, identificadores internos ni fórmulas. Conserva los permisos y límites existentes.
 
+- No pongas acciones destructivas en las filas de una tabla. Ofrécelas en la ficha del registro, con icono, tooltip, nombre accesible y confirmación.
+
 ## Paneles de pestañas
 
 - Usa `CustomTabs` para paneles de navegación de vistas y de diálogos. El componente reutiliza `UTabs`, centraliza altura, desplazamiento horizontal, navegación por teclado y barra fija de las vistas. Los selectores segmentados que no cambian de panel, como la frecuencia de precios, pueden usar `UTabs` directamente.

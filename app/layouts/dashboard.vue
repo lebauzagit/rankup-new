@@ -38,7 +38,7 @@ const sections = computed(() => {
     { label: 'Gestión de revisores', icon: 'i-lucide-user-round-check', to: '/reviewers' },
     { label: 'Invitaciones generales', icon: 'i-lucide-mail-plus', to: '/account-invitations' },
     { label: role === 'reviewer' ? 'Solicitudes de aula' : 'Mi aula', icon: 'i-lucide-school', to: '/enrollment' },
-    { label: role === 'reviewer' ? 'Certificar notas' : 'Notas', icon: 'i-lucide-clipboard-check', to: '/grades' },
+    { label: role === 'reviewer' ? 'Notas por revisar' : 'Notas', icon: 'i-lucide-clipboard-check', to: '/grades' },
     { label: 'Publicar ranking escolar', icon: 'i-lucide-megaphone', to: '/school-rankings' },
     { label: 'Vista previa municipal', icon: 'i-lucide-map', to: '/municipal-ranking' },
     { label: 'Ranking oficial', icon: 'i-lucide-trophy', to: '/ranking' }

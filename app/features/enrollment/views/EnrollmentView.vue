@@ -3,7 +3,6 @@ import type { TableColumn, TableRow } from '@nuxt/ui'
 import type { EnrollmentRow } from '~~/shared/types/enrollment'
 import type { TableViewContext } from '~~/shared/utils/table-tools'
 import { adjacentListItems } from '~~/shared/utils/list-navigation'
-import { reviewerWorkspaceTabs } from '~/utils/reviewer-workspace-tabs'
 import EnrollmentRequestModal from '../components/EnrollmentRequestModal.vue'
 import { useEnrollment } from '../composables/useEnrollment'
 import { enrollmentDetail, enrollmentPath, enrollmentStatus } from '../utils/enrollment-display'
@@ -18,7 +17,6 @@ const route = useRoute()
 const requestOpen = ref(false)
 const editNameOpen = ref(false)
 const tableContext = ref<TableViewContext>({ filters: {}, page: 1 })
-const listTab = ref<string | number>('solicitudes')
 const detailTab = ref<string | number>('resumen')
 const columns = computed<TableColumn<EnrollmentRow>[]>(() => [
   ...(data.value?.canReview ? [{ accessorKey: 'student_name', header: 'Alumno' } as const] : []),
@@ -47,11 +45,6 @@ watch(requestId, () => {
   detailTab.value = 'resumen'
   editNameOpen.value = false
 })
-
-function switchWorkTab(value: string | number) {
-  if (data.value?.canReview && value === 'notas' && !busy.value) void navigateTo('/grades')
-  else if (value === 'solicitudes') listTab.value = value
-}
 
 function openDetail(_: Event, row: TableRow<EnrollmentRow>) {
   return navigateTo(enrollmentDetail(row.original.id))
@@ -111,11 +104,10 @@ async function saveDecision() {
       />
       <CustomTabs
         v-if="!requestId"
-        :model-value="listTab"
+        default-value="solicitudes"
         dashboard-aligned
-        :items="data.canReview ? reviewerWorkspaceTabs : [{ label: listLabel, value: 'solicitudes', slot: 'solicitudes', icon: 'i-lucide-clipboard-list' }]"
+        :items="[{ label: data.canReview ? 'Solicitudes de aula' : listLabel, value: 'solicitudes', slot: 'solicitudes', icon: 'i-lucide-clipboard-list' }]"
         :ui="{ content: 'w-full min-w-0 space-y-4 px-4 pb-5 sm:px-6' }"
-        @update:model-value="switchWorkTab"
       >
         <template
           v-if="!data.canReview"

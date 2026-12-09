@@ -10,7 +10,7 @@ const route = useRoute()
 const schoolId = computed(() => typeof route.query.escuela === 'string' ? route.query.escuela : undefined)
 const reviewerId = computed(() => typeof route.params.id === 'string' ? route.params.id : undefined)
 const inviteOpen = ref(false)
-const activeTab = ref<string | number>('reviewers')
+const activeTab = ref<string | number>(!reviewerId.value && route.query.tab === 'invitaciones' ? 'invitations' : 'reviewers')
 const invitationsVersion = ref(0)
 const revokeOpen = ref(false)
 const revoking = ref(false)
@@ -112,39 +112,12 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
       previous-label="Revisor anterior"
       next-label="Revisor siguiente"
     />
-    <CustomTabs
-      v-model="activeTab"
-      unmount-on-hide
-      dashboard-aligned
-      :items="tabs"
-      :ui="{ content: 'w-full min-w-0 space-y-4 px-4 pb-5 sm:px-6' }"
-    >
-      <template
-        v-if="(!reviewerId && territory) || (current && selectedSchool)"
-        #actions
+    <ClientOnly v-if="reviewerId && current && selectedSchool">
+      <Teleport
+        defer
+        to="#rankup-dashboard-page-actions"
       >
         <UModal
-          v-if="!reviewerId"
-          v-model:open="inviteOpen"
-          title="Invitar revisor"
-          description="Envía una invitación de RankUp vinculada a una escuela."
-        >
-          <UButton
-            label="Invitar revisor"
-            icon="i-lucide-user-plus"
-            size="sm"
-          />
-          <template #body>
-            <AdminInvitation
-              :key="schoolId ?? 'no-school'"
-              reviewer-only
-              :initial-school-id="selectedSchool?.value"
-              @sent="invitationSent"
-            />
-          </template>
-        </UModal>
-        <UModal
-          v-else
           v-model:open="revokeOpen"
           title="Retirar acceso a la escuela"
           :description="'El revisor perderá todas sus asignaciones en ' + selectedSchool?.label + '. Sus decisiones, su cuenta y su acceso en otras escuelas se conservan.'"
@@ -172,6 +145,38 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
               color="error"
               :loading="revoking"
               @click="revokeAccess"
+            />
+          </template>
+        </UModal>
+      </Teleport>
+    </ClientOnly>
+    <CustomTabs
+      v-model="activeTab"
+      unmount-on-hide
+      dashboard-aligned
+      :items="tabs"
+      :ui="{ content: 'w-full min-w-0 space-y-4 px-4 pb-5 sm:px-6' }"
+    >
+      <template
+        v-if="!reviewerId && territory"
+        #actions
+      >
+        <UModal
+          v-model:open="inviteOpen"
+          title="Invitar revisor"
+          description="Envía una invitación de RankUp vinculada a una escuela."
+        >
+          <UButton
+            label="Invitar revisor"
+            icon="i-lucide-user-plus"
+            size="sm"
+          />
+          <template #body>
+            <AdminInvitation
+              :key="schoolId ?? 'no-school'"
+              reviewer-only
+              :initial-school-id="selectedSchool?.value"
+              @sent="invitationSent"
             />
           </template>
         </UModal>

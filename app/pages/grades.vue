@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import GradeReviewQueue from '~/features/reviewer-workspace/views/GradeReviewQueue.vue'
+import GradeReviewQueue from '~/features/grade-review/views/GradeReviewQueue.vue'
 import type { GradeExam } from '../../shared/types/grades'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })

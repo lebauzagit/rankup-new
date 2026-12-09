@@ -18,3 +18,13 @@ test('Reviewer management uses a school-scoped invitation tab and explicit acces
   assert.match(view, /Retirar acceso a la escuela/)
   assert.match(read('app/features/reviewer-management/views/PendingReviewerInvitations.vue'), /Cancelar invitación/)
 })
+
+test('Destructive actions are reachable only from their details, not from table cells', () => {
+  const invitation = read('app/features/reviewer-management/views/PendingReviewerInvitations.vue')
+  const directory = read('app/features/reviewer-management/views/ReviewerDirectoryView.vue')
+  assert.doesNotMatch(invitation, /#actions-cell|id: 'actions'/)
+  assert.match(invitation, /<NuxtLink[\s\S]*:to="detailPath\(row\.original\.id\)"/)
+  assert.match(invitation, /<ClientOnly v-if="invitationId && target && !error">[\s\S]*to="#rankup-dashboard-page-actions"[\s\S]*aria-label="Cancelar invitación"/)
+  assert.match(directory, /<ClientOnly v-if="reviewerId && current && selectedSchool">[\s\S]*to="#rankup-dashboard-page-actions"[\s\S]*aria-label="Retirar acceso a la escuela"/)
+  assert.match(read('nuxt.config.ts'), /'\/reviewers\/invitations\/\*':[^\n]+private, no-store/)
+})

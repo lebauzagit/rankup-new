@@ -199,7 +199,7 @@ const roleCopy = {
             variant="outline"
             color="neutral"
           >
-            Certificar notas
+            Notas por revisar
           </UButton>
         </div>
       </UCard>

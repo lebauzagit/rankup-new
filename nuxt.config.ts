@@ -58,6 +58,7 @@ export default defineNuxtConfig({
     '/account-invitations': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
     '/reviewers': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
     '/reviewers/*': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/reviewers/invitations/*': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
     '/classrooms/*': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
     '/municipal-ranking': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
     '/school-rankings': { prerender: false, headers: { 'cache-control': 'private, no-store' } },

@@ -5,9 +5,10 @@ import { homeAccessPaths } from '../../shared/utils/dashboard-home'
 
 const route = useRoute()
 const isClassroomDetail = computed(() => route.path.startsWith('/classrooms/'))
+const isReviewerDirectory = computed(() => route.path === '/reviewers' || route.path.startsWith('/reviewers/'))
 const isSchoolDetail = computed(() => route.path.startsWith('/territorial-catalog/escuelas/'))
 const rankingPaths = new Set(['/ranking', '/municipal-ranking', '/school-rankings'])
-const usesAlignedTabs = computed(() => route.path === '/account' || route.path === '/classrooms' || route.path === '/enrollment' || (route.path === '/grades' && profileRoles.value?.homeRole === 'reviewer') || route.path === '/territorial-catalog' || isClassroomDetail.value || isSchoolDetail.value || rankingPaths.has(route.path))
+const usesAlignedTabs = computed(() => route.path === '/account' || route.path === '/classrooms' || route.path === '/enrollment' || (route.path === '/grades' && profileRoles.value?.homeRole === 'reviewer') || route.path === '/territorial-catalog' || isClassroomDetail.value || isSchoolDetail.value || isReviewerDirectory.value || rankingPaths.has(route.path))
 const open = ref(false)
 const signingOut = ref(false)
 const toast = useToast()
@@ -34,6 +35,7 @@ const sections = computed(() => {
     { label: 'Escuelas y municipios', icon: 'i-lucide-map-pin', to: '/territorial-catalog' },
     { label: 'Planes académicos', icon: 'i-lucide-calendar-range', to: '/catalog' },
     { label: 'Aulas y revisores', icon: 'i-lucide-users-round', to: '/classrooms' },
+    { label: 'Gestión de revisores', icon: 'i-lucide-user-round-check', to: '/reviewers' },
     { label: role === 'reviewer' ? 'Solicitudes de aula' : 'Mi aula', icon: 'i-lucide-school', to: '/enrollment' },
     { label: role === 'reviewer' ? 'Certificar notas' : 'Notas', icon: 'i-lucide-clipboard-check', to: '/grades' },
     { label: 'Publicar ranking escolar', icon: 'i-lucide-megaphone', to: '/school-rankings' },
@@ -47,10 +49,10 @@ const title = computed(() => route.path === '/account'
     ? 'Catálogo de asignaturas'
     : isClassroomDetail.value
       ? 'Detalle del aula'
-      : isSchoolDetail.value ? 'Detalle de la escuela' : sections.value.find(section => section.to === route.path)?.label ?? 'RankUp')
+      : isSchoolDetail.value ? 'Detalle de la escuela' : isReviewerDirectory.value ? 'Gestión de revisores' : sections.value.find(section => section.to === route.path)?.label ?? 'RankUp')
 const links = computed<NavigationMenuItem[]>(() => sections.value.map(section => ({
   ...section,
-  exact: true,
+  exact: section.to !== '/reviewers',
   onSelect: () => { open.value = false }
 })))
 

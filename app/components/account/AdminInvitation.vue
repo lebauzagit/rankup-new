@@ -2,6 +2,9 @@
 import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 
+const props = defineProps<{ reviewerOnly?: boolean, initialSchoolId?: string }>()
+const emit = defineEmits<{ sent: [] }>()
+
 const invitationTypes = [
   { label: 'Cuenta general', value: 'general' as const },
   { label: 'Revisor de escuela', value: 'reviewer' as const }
@@ -10,8 +13,8 @@ const schema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('general'), email: z.string().trim().pipe(z.email('Introduce un correo válido').max(254)), schoolId: z.string().optional() }),
   z.object({ kind: z.literal('reviewer'), email: z.string().trim().pipe(z.email('Introduce un correo válido').max(254)), schoolId: z.uuid('Selecciona una escuela') })
 ])
-const state = reactive<{ kind: 'general' | 'reviewer', email: string, schoolId?: string }>({ kind: 'general', email: '' })
-const { data: territory, status: schoolsStatus, execute: loadSchools } = useFetch('/api/catalog/territory', { immediate: false, server: false })
+const state = reactive<{ kind: 'general' | 'reviewer', email: string, schoolId?: string }>({ kind: props.reviewerOnly ? 'reviewer' : 'general', email: '', schoolId: props.initialSchoolId })
+const { data: territory, status: schoolsStatus, execute: loadSchools } = useFetch('/api/catalog/territory', { immediate: props.reviewerOnly === true, server: false })
 const schoolOptions = computed(() => (territory.value?.schools ?? []).map((school) => {
   const municipality = territory.value?.municipalities.find(item => item.id === school.municipality_id)
   return {
@@ -36,6 +39,7 @@ async function submit(event: FormSubmitEvent<z.output<typeof schema>>) {
       : { email: event.data.email }
     await $fetch('/api/account/invitations', { method: 'POST', body })
     toast.add({ title: 'Invitación enviada', description: event.data.email, color: 'success' })
+    emit('sent')
   } catch (cause) {
     const status = (cause as { statusCode?: number }).statusCode
     const errors: Record<number, string> = {
@@ -53,8 +57,11 @@ async function submit(event: FormSubmitEvent<z.output<typeof schema>>) {
 </script>
 
 <template>
-  <UCard class="mt-6">
-    <template #header>
+  <UCard :class="{ 'mt-6': !reviewerOnly }">
+    <template
+      v-if="!reviewerOnly"
+      #header
+    >
       <h2 class="text-xl font-semibold">
         Invitar a RankUp
       </h2>
@@ -67,6 +74,7 @@ async function submit(event: FormSubmitEvent<z.output<typeof schema>>) {
       @submit="submit"
     >
       <UFormField
+        v-if="!reviewerOnly"
         label="Tipo de invitación"
         name="kind"
       >

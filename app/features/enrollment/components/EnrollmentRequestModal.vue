@@ -2,6 +2,7 @@
 import type { EnrollmentClassroom } from '~~/shared/types/enrollment'
 
 const props = defineProps<{
+  triggerLabel?: string
   schools: { label: string, value: string }[]
   grades: string[]
   classroomOptions: { label: string, value: string }[]
@@ -36,7 +37,7 @@ function request() {
   >
     <UButton
       icon="i-lucide-plus"
-      label="Confirmar mi aula"
+      :label="triggerLabel ?? 'Confirmar mi aula'"
       size="sm"
     />
     <template #body>

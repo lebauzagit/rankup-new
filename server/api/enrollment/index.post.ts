@@ -28,6 +28,16 @@ export default defineEventHandler(async (event) => {
     return { ok: true }
   }
 
+  if (input.data.action === 'withdraw') {
+    const { data, error } = await client.rpc('rankup_withdraw_enrollment', {
+      p_id: input.data.enrollmentId
+    })
+    if (data === 'stale') throw createError({ statusCode: 409, statusMessage: 'Enrollment no longer pending' })
+    if (data === 'unavailable') throw createError({ statusCode: 404, statusMessage: 'Request not available for withdrawal' })
+    if (error || data !== 'withdrawn') throw enrollmentUnavailable()
+    return { ok: true }
+  }
+
   if (input.data.action === 'add-name') {
     const { data, error } = await client.rpc('rankup_add_enrollment_student_name', {
       p_enrollment: input.data.enrollmentId,

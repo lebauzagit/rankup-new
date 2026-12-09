@@ -236,7 +236,6 @@ async function changePassword() {
             </form>
           </UCard>
         </section>
-        <AccountAdminInvitation v-if="profileRoles?.canInvite && activeTab === 'perfil'" />
       </template>
 
       <template #academico>

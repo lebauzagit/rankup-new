@@ -15,7 +15,7 @@ test('shows catalog setup before classroom management and ranking publication', 
   const menu = layout.split('const sections =')[1].split('].filter')[0]
   const paths = [...menu.matchAll(/to: '([^']+)'/g)].map(match => match[1])
   assert.deepEqual(paths.filter(path => !['/enrollment', '/grades', '/ranking'].includes(path)), [
-    '/dashboard', '/territorial-catalog', '/catalog', '/classrooms', '/reviewers', '/school-rankings', '/municipal-ranking'
+    '/dashboard', '/territorial-catalog', '/catalog', '/classrooms', '/reviewers', '/account-invitations', '/school-rankings', '/municipal-ranking'
   ])
   assert.deepEqual(paths.filter(path => ['/dashboard', '/enrollment', '/grades', '/ranking'].includes(path)), [
     '/dashboard', '/enrollment', '/grades', '/ranking'

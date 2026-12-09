@@ -8,7 +8,7 @@ export function resolveHomeRole(academic: unknown, admin: boolean): HomeRole {
 export function homeAccessPaths(role?: HomeRole): readonly string[] {
   switch (role) {
     case 'admin':
-      return ['/dashboard', '/catalog', '/classrooms', '/reviewers', '/school-rankings', '/territorial-catalog', '/municipal-ranking']
+      return ['/dashboard', '/catalog', '/classrooms', '/reviewers', '/account-invitations', '/school-rankings', '/territorial-catalog', '/municipal-ranking']
     case 'reviewer':
       return ['/dashboard', '/enrollment', '/grades']
     case 'student':

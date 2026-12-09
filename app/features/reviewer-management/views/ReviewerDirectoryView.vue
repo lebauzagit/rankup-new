@@ -3,13 +3,22 @@ import type { TableColumn, TableRow } from '@nuxt/ui'
 import { adjacentListItems } from '~~/shared/utils/list-navigation'
 import type { TableViewContext } from '~~/shared/utils/table-tools'
 import AdminInvitation from '~/components/account/AdminInvitation.vue'
+import PendingReviewerInvitations from './PendingReviewerInvitations.vue'
 import { useReviewerDirectory } from '../repositories/directory'
 
 const route = useRoute()
 const schoolId = computed(() => typeof route.query.escuela === 'string' ? route.query.escuela : undefined)
 const reviewerId = computed(() => typeof route.params.id === 'string' ? route.params.id : undefined)
 const inviteOpen = ref(false)
-const tabs = [{ label: 'Revisores', value: 'reviewers', slot: 'reviewers', icon: 'i-lucide-users-round' }]
+const activeTab = ref<string | number>('reviewers')
+const invitationsVersion = ref(0)
+const revokeOpen = ref(false)
+const revoking = ref(false)
+const toast = useToast()
+const tabs = computed(() => [
+  { label: 'Revisores', value: 'reviewers', slot: 'reviewers', icon: 'i-lucide-users-round' },
+  ...(reviewerId.value ? [] : [{ label: 'Invitaciones pendientes', value: 'invitations', slot: 'invitations', icon: 'i-lucide-mails' }])
+])
 const tableContexts = useState<Record<string, TableViewContext>>('rankup-reviewer-directory-contexts', () => ({}))
 const tableContext = computed({
   get: () => tableContexts.value[schoolId.value ?? ''] ?? { filters: {}, page: 1 },
@@ -50,6 +59,44 @@ const crumbs = computed(() => [
 function selectSchool(school: string | undefined) {
   void navigateTo({ path: '/reviewers', query: school ? { escuela: school } : {} })
 }
+async function invitationSent(school?: string) {
+  inviteOpen.value = false
+  if (school && school !== schoolId.value) {
+    await navigateTo({ path: '/reviewers', query: { escuela: school } })
+  }
+  invitationsVersion.value++
+  activeTab.value = 'invitations'
+}
+
+async function revokeAccess() {
+  const school = schoolId.value
+  const account = current.value
+  if (!school || !account || revoking.value) return
+  revoking.value = true
+  try {
+    await $fetch('/api/catalog/reviewer-access', {
+      method: 'PATCH',
+      body: { schoolId: school, accountId: account.id, action: 'remove' }
+    })
+    revokeOpen.value = false
+    toast.add({ title: 'Acceso a la escuela retirado', color: 'success' })
+    await refresh()
+    await navigateTo(listPath.value)
+  } catch (cause) {
+    const changed = (cause as { statusCode?: number }).statusCode === 409
+    toast.add({
+      title: changed ? 'El acceso ya cambió. Se actualizó el listado.' : 'No se pudo retirar el acceso a la escuela.',
+      color: 'error'
+    })
+    if (changed) {
+      revokeOpen.value = false
+      await refresh()
+    }
+  } finally {
+    revoking.value = false
+  }
+}
+
 function openReviewer(_: Event, row: TableRow<Reviewer>) {
   void navigateTo(detailPath(row.original.id))
 }
@@ -66,16 +113,18 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
       next-label="Revisor siguiente"
     />
     <CustomTabs
-      default-value="reviewers"
+      v-model="activeTab"
+      unmount-on-hide
       dashboard-aligned
       :items="tabs"
       :ui="{ content: 'w-full min-w-0 space-y-4 px-4 pb-5 sm:px-6' }"
     >
       <template
-        v-if="!reviewerId && territory"
+        v-if="(!reviewerId && territory) || (current && selectedSchool)"
         #actions
       >
         <UModal
+          v-if="!reviewerId"
           v-model:open="inviteOpen"
           title="Invitar revisor"
           description="Envía una invitación de RankUp vinculada a una escuela."
@@ -90,12 +139,44 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
               :key="schoolId ?? 'no-school'"
               reviewer-only
               :initial-school-id="selectedSchool?.value"
-              @sent="inviteOpen = false"
+              @sent="invitationSent"
+            />
+          </template>
+        </UModal>
+        <UModal
+          v-else
+          v-model:open="revokeOpen"
+          title="Retirar acceso a la escuela"
+          :description="'El revisor perderá todas sus asignaciones en ' + selectedSchool?.label + '. Sus decisiones, su cuenta y su acceso en otras escuelas se conservan.'"
+          :dismissible="!revoking"
+        >
+          <UTooltip text="Retirar acceso a la escuela">
+            <UButton
+              icon="i-lucide-user-round-x"
+              variant="ghost"
+              color="error"
+              aria-label="Retirar acceso a la escuela"
+              @click="revokeOpen = true"
+            />
+          </UTooltip>
+          <template #footer>
+            <UButton
+              label="Volver"
+              color="neutral"
+              variant="ghost"
+              :disabled="revoking"
+              @click="revokeOpen = false"
+            />
+            <UButton
+              label="Retirar acceso"
+              color="error"
+              :loading="revoking"
+              @click="revokeAccess"
             />
           </template>
         </UModal>
       </template>
-      <template #reviewers>
+      <template #panel-heading>
         <UAlert
           v-if="territoryError"
           color="error"
@@ -124,7 +205,7 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
           <UFormField
             v-if="!reviewerId"
             label="Escuela"
-            help="Elige una escuela para ver sus revisores."
+            help="Elige una escuela para ver sus revisores e invitaciones."
             class="max-w-xl"
             name="school"
           >
@@ -144,8 +225,19 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
             color="neutral"
             :title="options.length ? 'Selecciona una escuela del catálogo.' : 'No hay escuelas registradas.'"
           />
+        </template>
+      </template>
+      <template #invitations>
+        <PendingReviewerInvitations
+          v-if="selectedSchool"
+          :key="selectedSchool.value + ':' + invitationsVersion"
+          :school-id="selectedSchool.value"
+        />
+      </template>
+      <template #reviewers>
+        <template v-if="selectedSchool">
           <UAlert
-            v-else-if="error"
+            v-if="error"
             color="error"
             title="No se pudieron cargar los revisores."
           >

@@ -2,8 +2,8 @@
 import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 
-const props = defineProps<{ reviewerOnly?: boolean, initialSchoolId?: string }>()
-const emit = defineEmits<{ sent: [] }>()
+const props = defineProps<{ reviewerOnly?: boolean, generalOnly?: boolean, initialSchoolId?: string }>()
+const emit = defineEmits<{ sent: [schoolId?: string] }>()
 
 const invitationTypes = [
   { label: 'Cuenta general', value: 'general' as const },
@@ -39,7 +39,7 @@ async function submit(event: FormSubmitEvent<z.output<typeof schema>>) {
       : { email: event.data.email }
     await $fetch('/api/account/invitations', { method: 'POST', body })
     toast.add({ title: 'Invitación enviada', description: event.data.email, color: 'success' })
-    emit('sent')
+    emit('sent', event.data.kind === 'reviewer' ? event.data.schoolId : undefined)
   } catch (cause) {
     const status = (cause as { statusCode?: number }).statusCode
     const errors: Record<number, string> = {
@@ -57,9 +57,9 @@ async function submit(event: FormSubmitEvent<z.output<typeof schema>>) {
 </script>
 
 <template>
-  <UCard :class="{ 'mt-6': !reviewerOnly }">
+  <UCard :class="{ 'mt-6': !reviewerOnly && !generalOnly }">
     <template
-      v-if="!reviewerOnly"
+      v-if="!reviewerOnly && !generalOnly"
       #header
     >
       <h2 class="text-xl font-semibold">
@@ -74,7 +74,7 @@ async function submit(event: FormSubmitEvent<z.output<typeof schema>>) {
       @submit="submit"
     >
       <UFormField
-        v-if="!reviewerOnly"
+        v-if="!reviewerOnly && !generalOnly"
         label="Tipo de invitación"
         name="kind"
       >

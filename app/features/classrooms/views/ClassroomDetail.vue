@@ -156,7 +156,7 @@ function submitTopbarOperation() {
           <UModal
             v-model:open="editOpen"
             title="Editar aula"
-            description="Asigna un revisor a esta aula."
+            description="Consulta quién revisa esta aula o añade otro revisor."
             :ui="{ content: 'max-w-2xl', body: 'min-w-0' }"
             :dismissible="!busy"
             :close="!busy"
@@ -196,13 +196,26 @@ function submitTopbarOperation() {
                   >
                     Esta aula no tiene revisores.
                   </p>
+                  <p
+                    v-else
+                    class="text-sm text-muted"
+                  >
+                    Hay asignaciones, pero no se pudieron mostrar sus nombres.
+                  </p>
                 </section>
                 <form
                   class="space-y-4"
+                  aria-labelledby="add-classroom-reviewer"
                   @submit.prevent="reviewer && submit({ action: 'assign-reviewer', classroomId: room.id, reviewerId: reviewer })"
                 >
+                  <h3
+                    id="add-classroom-reviewer"
+                    class="font-medium"
+                  >
+                    {{ room.reviewer_count ? 'Añadir otro revisor' : 'Asignar revisor' }}
+                  </h3>
                   <p
-                    v-if="reviewerStatus === 'loading'"
+                    v-if="reviewerStatus === 'idle' || reviewerStatus === 'loading'"
                     role="status"
                     class="text-sm text-muted"
                   >
@@ -235,12 +248,12 @@ function submitTopbarOperation() {
                     v-else-if="!reviewerOptions.length"
                     color="neutral"
                     variant="subtle"
-                    title="No hay revisores disponibles de esta escuela"
-                    description="Solo aparecen revisores activos de la escuela que aún no están asignados a esta aula."
+                    :title="room.reviewer_count ? 'No hay otros revisores para añadir' : 'No hay revisores activos para asignar'"
+                    description="Para añadir a alguien nuevo, envíale una invitación desde Gestión de revisores y espera a que la acepte."
                   />
                   <UFormField
                     v-else
-                    label="Revisor de la escuela"
+                    label="Revisor disponible de la escuela"
                     name="reviewer"
                     required
                   >
@@ -258,13 +271,14 @@ function submitTopbarOperation() {
                   <div class="flex flex-wrap justify-end gap-2">
                     <UButton
                       type="button"
-                      label="Cancelar"
+                      :label="reviewerOptions.length ? 'Cancelar' : 'Cerrar'"
                       color="neutral"
                       variant="outline"
                       :disabled="busy"
                       @click="editOpen = false"
                     />
                     <UButton
+                      v-if="reviewerOptions.length"
                       type="submit"
                       label="Guardar asignación"
                       :loading="busy"

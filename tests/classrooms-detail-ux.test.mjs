@@ -105,3 +105,13 @@ test('admissions tabs partition classrooms without mixing disabled and open reco
   const context = read('app/features/classrooms/composables/useClassroomNavigation.ts')
   assert.match(context, /listContexts.value\[listTab.value\]/)
 })
+
+test('classroom editing separates assigned reviewers from eligible additions', () => {
+  const modal = read('app/features/classrooms/views/ClassroomDetail.vue')
+  assert.match(modal, /aria-label="Revisores actuales"[\s\S]*?v-for="assigned in room.reviewers"/)
+  assert.match(modal, /aria-labelledby="add-classroom-reviewer"[\s\S]*?Añadir otro revisor/)
+  assert.match(modal, /v-else-if="!reviewerOptions.length"[\s\S]*?No hay otros revisores para añadir/)
+  assert.match(modal, /No hay revisores activos para asignar/)
+  assert.match(modal, /v-if="reviewerStatus === 'idle' \|\| reviewerStatus === 'loading'"/)
+  assert.doesNotMatch(modal, /No hay revisores disponibles de esta escuela/)
+})

@@ -7,6 +7,7 @@ export type EnrollmentDecision = {
 
 export type EnrollmentAction = EnrollmentDecision
   | { action: 'request', classroomId: string, studentName: string }
+  | { action: 'withdraw', enrollmentId: string }
   | { action: 'add-name', enrollmentId: string, studentName: string }
 
 export function useEnrollmentData() {

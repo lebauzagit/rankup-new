@@ -10,12 +10,13 @@ import { enrollmentDetail, enrollmentPath, enrollmentStatus } from '../utils/enr
 const {
   data, error, status, refresh, selected, studentName, legacyNames, legacyName, busy,
   choice, modalOpen, reviewQueue, selectedReview, school, grade, schools, grades,
-  classroomOptions, selectedClassroom, activeLink, pendingLink, yearOrPeriod, review, submit
+  classroomOptions, selectedClassroom, activeLink, pendingLink, latestPendingRequest, canOpenRequest, yearOrPeriod, review, submit
 } = useEnrollment()
 
 const route = useRoute()
 const requestOpen = ref(false)
 const editNameOpen = ref(false)
+const withdrawOpen = ref(false)
 const tableContext = ref<TableViewContext>({ filters: {}, page: 1 })
 const detailTab = ref<string | number>('resumen')
 const columns = computed<TableColumn<EnrollmentRow>[]>(() => [
@@ -44,6 +45,10 @@ const canAddName = computed(() => !!item.value && !data.value?.canReview && !ite
 watch(requestId, () => {
   detailTab.value = 'resumen'
   editNameOpen.value = false
+  withdrawOpen.value = false
+})
+watch(() => item.value?.status, (status) => {
+  if (status !== 'pending') withdrawOpen.value = false
 })
 
 function openDetail(_: Event, row: TableRow<EnrollmentRow>) {
@@ -59,6 +64,10 @@ async function request(classroomId: string, name: string) {
 
 async function saveName(id: string) {
   if (await submit({ action: 'add-name', enrollmentId: id, studentName: legacyName(id) })) editNameOpen.value = false
+}
+
+async function withdrawRequest(id: string) {
+  if (await submit({ action: 'withdraw', enrollmentId: id })) withdrawOpen.value = false
 }
 
 async function saveDecision() {
@@ -113,12 +122,21 @@ async function saveDecision() {
           v-if="!data.canReview"
           #actions
         >
+          <UButton
+            v-if="latestPendingRequest"
+            :to="enrollmentDetail(latestPendingRequest.id)"
+            icon="i-lucide-clipboard-list"
+            label="Ver mi solicitud"
+            size="sm"
+          />
           <EnrollmentRequestModal
+            v-if="canOpenRequest"
             v-model:open="requestOpen"
             v-model:school="school"
             v-model:grade="grade"
             v-model:selected="selected"
             v-model:student-name="studentName"
+            :trigger-label="latestPendingRequest ? 'Confirmar aula de otro curso' : undefined"
             :schools="schools"
             :grades="grades"
             :classroom-options="classroomOptions"
@@ -269,6 +287,41 @@ async function saveDecision() {
                   form="rankup-complete-enrollment-name"
                   :loading="busy"
                   :disabled="busy || legacyName(item.id).trim().length < 2"
+                />
+              </template>
+            </UModal>
+            <UModal
+              v-if="!data.canReview && item.status === 'pending'"
+              v-model:open="withdrawOpen"
+              title="Retirar solicitud"
+              :description="item.is_transfer
+                ? 'El supervisor ya no revisará esta solicitud de traslado. Tu aula actual no cambia.'
+                : 'El supervisor ya no revisará esta solicitud. Podrás enviar otra si la necesitas.'"
+              :dismissible="!busy"
+              :close="!busy"
+            >
+              <UTooltip text="Retirar solicitud">
+                <UButton
+                  icon="i-lucide-circle-x"
+                  aria-label="Retirar solicitud"
+                  color="error"
+                  variant="soft"
+                  :disabled="busy"
+                />
+              </UTooltip>
+              <template #footer>
+                <UButton
+                  label="Volver"
+                  color="neutral"
+                  variant="outline"
+                  :disabled="busy"
+                  @click="withdrawOpen = false"
+                />
+                <UButton
+                  label="Retirar solicitud"
+                  color="error"
+                  :loading="busy"
+                  @click="withdrawRequest(item.id)"
                 />
               </template>
             </UModal>

@@ -17,7 +17,7 @@ export interface EnrollmentCatalog {
   annualPeriods: Record<string, number>
 }
 
-export type EnrollmentStatus = 'pending' | 'approved' | 'rejected' | 'transferred'
+export type EnrollmentStatus = 'pending' | 'approved' | 'rejected' | 'transferred' | 'withdrawn'
 
 export interface EnrollmentRow {
   student_name: string | null

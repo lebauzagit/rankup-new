@@ -46,6 +46,15 @@ export function useEnrollment() {
     return data.value?.own.find(item => item.status === 'pending' && sameScope(item.period_key, target.period_key))
   })
 
+  const latestPendingRequest = computed(() => data.value?.own.find(item => item.status === 'pending'))
+  const canOpenRequest = computed(() => {
+    if (!latestPendingRequest.value) return true
+    const own = data.value?.own ?? []
+    return openClassrooms.value.some(classroom =>
+      !own.some(item => item.status === 'pending' && sameScope(item.period_key, classroom.period_key))
+    )
+  })
+
   function yearOrPeriod(period: string) {
     const year = data.value?.annualPeriods[period]
     return year ? `Curso ${year}–${year + 1}` : `Período: ${period}`
@@ -86,7 +95,7 @@ export function useEnrollment() {
         ? 'Solicitud enviada.'
         : body.action === 'add-name'
           ? 'Nombre guardado.'
-          : body.decision === 'rejected' ? 'Solicitud rechazada.' : body.confirmTransfer ? 'Traslado aprobado.' : 'Vinculación aprobada.'
+          : body.action === 'withdraw' ? 'Solicitud retirada.' : body.decision === 'rejected' ? 'Solicitud rechazada.' : body.confirmTransfer ? 'Traslado aprobado.' : 'Vinculación aprobada.'
       toast.add({ color: 'success', title })
       await refresh()
       return true
@@ -102,9 +111,11 @@ export function useEnrollment() {
       const title = code === 409
         ? body.action === 'add-name'
           ? 'Esta solicitud ya no admite agregar el nombre.'
-          : body.action === 'decide'
-            ? 'La vinculación o el traslado cambió. Revisa la solicitud antes de decidir.'
-            : 'Ya estás en esta aula, ya solicitaste este destino o tienes una solicitud pendiente.'
+          : body.action === 'withdraw'
+            ? 'La solicitud ya no está pendiente. Verás su estado actualizado.'
+            : body.action === 'decide'
+              ? 'La vinculación o el traslado cambió. Revisa la solicitud antes de decidir.'
+              : 'Ya estás en esta aula, ya solicitaste este destino o tienes una solicitud pendiente.'
         : code === 403 || code === 404
           ? 'El aula o la solicitud ya no está disponible para esta acción.'
           : 'No se pudo guardar el cambio. Intenta de nuevo.'
@@ -119,6 +130,6 @@ export function useEnrollment() {
   return {
     data, error, status, refresh, selected, studentName, legacyNames, legacyName, busy,
     choice, modalOpen, reviewQueue, selectedReview, school, grade, schools, grades,
-    classroomOptions, selectedClassroom, activeLink, pendingLink, yearOrPeriod, review, submit
+    classroomOptions, selectedClassroom, activeLink, pendingLink, latestPendingRequest, canOpenRequest, yearOrPeriod, review, submit
   }
 }

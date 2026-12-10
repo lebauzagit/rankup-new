@@ -18,6 +18,14 @@ test('enrollment uses the authenticated route and private master-detail view', (
   assert.doesNotMatch(view, /export-columns/)
 })
 
+test('classroom request actions fit within narrow tab headers', () => {
+  const view = read('features/enrollment/views/EnrollmentView.vue')
+  const tabs = read('components/CustomTabs.vue')
+  assert.match(view, /<CustomTabs[^>]+responsive-actions/)
+  assert.match(tabs, /props\.responsiveActions && slots\.actions && 'w-full max-w-full flex-wrap gap-y-1'/)
+  assert.match(tabs, /responsiveActions \? 'min-w-0 max-w-full flex-wrap justify-end/)
+})
+
 test('student request and reviewer confirmation retain separate guarded operations', () => {
   const view = read('features/enrollment/views/EnrollmentView.vue')
   const modal = read('features/enrollment/components/EnrollmentRequestModal.vue')

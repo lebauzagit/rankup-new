@@ -37,7 +37,7 @@ una matrícula pendiente ni usar exámenes de otro grado o período.
 
 La pantalla Notas resume las evaluaciones cargadas para la matrícula: certificadas, en revisión y por hacer. «Por hacer» incluye evaluaciones sin nota, borradores y notas devueltas. El resumen no cambia al filtrar.
 
-Selecciona una asignatura para ver solo sus evaluaciones. En escritorio se usa el índice lateral; en pantallas estrechas, el selector Asignatura. El filtro Mostrar acota el detalle sin ocultar otras asignaturas del índice. El contador de cada materia indica cuántas evaluaciones están certificadas. Guardar un borrador y enviarlo a revisión siguen siendo acciones separadas; la cola del revisor no cambia.
+Selecciona una asignatura para ver solo sus evaluaciones. En escritorio se usa el índice lateral; en pantallas estrechas, el selector Asignatura. El filtro Mostrar acota el detalle sin ocultar otras asignaturas del índice. El contador de cada materia indica cuántas evaluaciones están certificadas. Guardar un borrador y enviarlo a revisión siguen siendo acciones separadas; la cola del supervisor no cambia.
 
 Guardar y enviar a revisión admiten los identificadores UUID canónicos que
 PostgreSQL entrega, incluidos los del lote demo. El formato de las notas y los

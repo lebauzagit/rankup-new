@@ -56,7 +56,7 @@ watch([editOpen, () => room.value?.id, reviewerRetry], async ([open, id], _, onC
       value: item.id,
       label: item.name && names.get(item.name) === 1
         ? item.name
-        : `${item.name || 'Revisor sin nombre'} (…${item.id.slice(-6)})`
+        : `${item.name || 'Supervisor sin nombre'} (…${item.id.slice(-6)})`
     }))
     reviewerStatus.value = 'ready'
   } catch {
@@ -67,7 +67,7 @@ watch(activeTab, (tab) => {
   if (tab !== 'resumen' && tab !== 'matricula') activeTab.value = 'resumen'
 }, { immediate: true })
 const breadcrumbs = computed(() => [
-  { label: 'Aulas y revisores', to: '/classrooms', disabled: busy.value },
+  { label: 'Aulas y supervisores', to: '/classrooms', disabled: busy.value },
   { label: room.value ? 'Aula ' + room.value.classroom_label : 'Detalle del aula', active: true }
 ])
 
@@ -78,7 +78,7 @@ async function submit(body: ChangeClassroom) {
     await updateClassroom(body)
     if (body.action === 'assign-reviewer') {
       editOpen.value = false
-      toast.add({ title: 'Revisor asignado a esta aula.', color: 'success' })
+      toast.add({ title: 'Supervisor asignado a esta aula.', color: 'success' })
     } else if (body.action === 'availability') {
       availabilityOpen.value = false
       toast.add({
@@ -99,9 +99,9 @@ async function submit(body: ChangeClassroom) {
     } else if (status === 409) toast.add({ title: 'Ya existe un aula con ese nombre en esa escuela, grado y período.', color: 'error' })
     else if (status === 422 && reason === 'classroom-disabled') {
       toast.add({ title: 'Reactiva el aula antes de abrir la matrícula.', color: 'error' })
-    } else if (status === 422) toast.add({ title: 'Asigna primero un revisor activo.', color: 'error' })
+    } else if (status === 422) toast.add({ title: 'Asigna primero un supervisor activo.', color: 'error' })
     else if (status === 404 && body.action === 'assign-reviewer') {
-      toast.add({ title: 'Ese revisor ya no está disponible para esta aula. Elige otro.', color: 'error' })
+      toast.add({ title: 'Ese supervisor ya no está disponible para esta aula. Elige otro.', color: 'error' })
       reviewerRetry.value++
     } else if (status === 403) toast.add({ title: 'Tu cuenta no tiene permiso para hacer ese cambio.', color: 'error' })
     else if (status === 400) toast.add({ title: 'Revisa los datos antes de guardar.', color: 'error' })
@@ -156,7 +156,7 @@ function submitTopbarOperation() {
           <UModal
             v-model:open="editOpen"
             title="Editar aula"
-            description="Consulta quién revisa esta aula o añade otro revisor."
+            description="Consulta quién revisa esta aula o añade otro supervisor."
             :ui="{ content: 'max-w-2xl', body: 'min-w-0' }"
             :dismissible="!busy"
             :close="!busy"
@@ -173,11 +173,11 @@ function submitTopbarOperation() {
             <template #body>
               <div class="space-y-4">
                 <section
-                  aria-label="Revisores actuales"
+                  aria-label="Supervisores actuales"
                   class="space-y-2"
                 >
                   <p class="font-medium">
-                    Revisores actuales ({{ room.reviewer_count }})
+                    Supervisores actuales ({{ room.reviewer_count }})
                   </p>
                   <ul
                     v-if="room.reviewers?.length"
@@ -187,14 +187,14 @@ function submitTopbarOperation() {
                       v-for="assigned in room.reviewers"
                       :key="assigned.id"
                     >
-                      {{ assigned.name || 'Revisor sin nombre' }}
+                      {{ assigned.name || 'Supervisor sin nombre' }}
                     </li>
                   </ul>
                   <p
                     v-else-if="!room.reviewer_count"
                     class="text-sm text-muted"
                   >
-                    Esta aula no tiene revisores.
+                    Esta aula no tiene supervisores.
                   </p>
                   <p
                     v-else
@@ -212,14 +212,14 @@ function submitTopbarOperation() {
                     id="add-classroom-reviewer"
                     class="font-medium"
                   >
-                    {{ room.reviewer_count ? 'Añadir otro revisor' : 'Asignar revisor' }}
+                    {{ room.reviewer_count ? 'Añadir otro supervisor' : 'Asignar supervisor' }}
                   </h3>
                   <p
                     v-if="reviewerStatus === 'idle' || reviewerStatus === 'loading'"
                     role="status"
                     class="text-sm text-muted"
                   >
-                    Cargando revisores de la escuela…
+                    Cargando supervisores de la escuela…
                   </p>
                   <div
                     v-else-if="reviewerStatus === 'error'"
@@ -228,7 +228,7 @@ function submitTopbarOperation() {
                     <UAlert
                       color="warning"
                       variant="subtle"
-                      title="No se pudo cargar la lista de revisores."
+                      title="No se pudo cargar la lista de supervisores."
                     />
                     <UButton
                       type="button"
@@ -248,12 +248,12 @@ function submitTopbarOperation() {
                     v-else-if="!reviewerOptions.length"
                     color="neutral"
                     variant="subtle"
-                    :title="room.reviewer_count ? 'No hay otros revisores para añadir' : 'No hay revisores activos para asignar'"
-                    description="Para añadir a alguien nuevo, envíale una invitación desde Gestión de revisores y espera a que la acepte."
+                    :title="room.reviewer_count ? 'No hay otros supervisores para añadir' : 'No hay supervisores activos para asignar'"
+                    description="Para añadir a alguien nuevo, envíale una invitación desde Gestión de supervisores y espera a que la acepte."
                   />
                   <UFormField
                     v-else
-                    label="Revisor disponible de la escuela"
+                    label="Supervisor disponible de la escuela"
                     name="reviewer"
                     required
                   >
@@ -262,7 +262,7 @@ function submitTopbarOperation() {
                       value-key="value"
                       :items="reviewerOptions"
                       :search-input="{ placeholder: 'Buscar por nombre…' }"
-                      placeholder="Selecciona un revisor"
+                      placeholder="Selecciona un supervisor"
                       :disabled="busy"
                       :ui="{ value: 'min-w-0 whitespace-normal wrap-anywhere text-start', itemLabel: 'whitespace-normal wrap-anywhere' }"
                       class="w-full min-w-0"
@@ -375,7 +375,7 @@ function submitTopbarOperation() {
               </div>
               <div>
                 <dt class="text-sm text-muted">
-                  Revisores activos
+                  Supervisores activos
                 </dt>
                 <dd class="mt-1">
                   <ClassroomReviewerAvatars
@@ -430,14 +430,14 @@ function submitTopbarOperation() {
                 class="space-y-2"
               >
                 <p class="text-sm">
-                  Asigna al menos un revisor activo para abrir la matrícula.
+                  Asigna al menos un supervisor activo para abrir la matrícula.
                 </p>
                 <UButton
                   color="neutral"
                   :disabled="busy"
                   @click="editOpen = true"
                 >
-                  Asignar revisor
+                  Asignar supervisor
                 </UButton>
               </div>
               <UButton

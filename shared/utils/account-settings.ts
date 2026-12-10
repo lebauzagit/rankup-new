@@ -20,6 +20,6 @@ export function profileRoleLabels(academicRole: unknown, catalogAdmin: boolean):
   const roles: string[] = []
   if (catalogAdmin) roles.push('Administrador')
   if (academicRole === 'student') roles.push('Alumno')
-  if (academicRole === 'reviewer') roles.push('Revisor')
+  if (academicRole === 'reviewer') roles.push('Supervisor')
   return roles
 }

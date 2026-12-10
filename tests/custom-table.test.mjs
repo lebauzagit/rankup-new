@@ -11,7 +11,7 @@ const rows = [
 const filters = [
   { id: 'school', label: 'Escuela', kind: 'text', values: row => [row.school] },
   { id: 'grade', label: 'Grado', kind: 'choice', value: row => row.grade },
-  { id: 'reviewers', label: 'Revisores', kind: 'choice', value: row => String(row.reviewers) },
+  { id: 'reviewers', label: 'Supervisores', kind: 'choice', value: row => String(row.reviewers) },
   { id: 'admissions', label: 'Matrícula', kind: 'choice', value: row => String(row.enrolled) }
 ]
 

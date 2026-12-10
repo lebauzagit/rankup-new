@@ -22,7 +22,7 @@ type ClassroomRow = NonNullable<typeof data.value>['classrooms'][number]
 const filters: TableFilter<ClassroomRow>[] = [
   { id: 'school', label: 'Escuela', kind: 'choice', value: room => room.school_name },
   { id: 'grade', label: 'Grado', kind: 'choice', value: room => room.grade_label },
-  { id: 'reviewers', label: 'Revisores', kind: 'choice', value: room => String(room.reviewer_count) },
+  { id: 'reviewers', label: 'Supervisores', kind: 'choice', value: room => String(room.reviewer_count) },
   { id: 'admissions', label: 'Matrícula', kind: 'choice', value: room => room.disabled ? 'disabled' : room.accepting_requests ? 'open' : 'closed',
     options: [{ label: 'Abierta', value: 'open' }, { label: 'Cerrada', value: 'closed' }, { label: 'Deshabilitada', value: 'disabled' }] }
 ]
@@ -31,7 +31,7 @@ const exportColumns: TableExportColumn<ClassroomRow>[] = [
   { header: 'Escuela', value: room => room.school_name },
   { header: 'Grado', value: room => room.grade_label },
   { header: 'Período', value: room => room.period_key },
-  { header: 'Revisores', value: room => room.reviewer_count },
+  { header: 'Supervisores', value: room => room.reviewer_count },
   { header: 'Matrícula', value: room => room.disabled ? 'Deshabilitada' : room.accepting_requests ? 'Abierta' : 'Cerrada' }
 ]
 
@@ -39,7 +39,7 @@ const columns: TableColumn<ClassroomRow>[] = [
   { accessorKey: 'classroom_label', header: 'Aula', enableHiding: false },
   { accessorKey: 'school_name', header: 'Escuela' },
   { id: 'plan', accessorFn: room => room.grade_label + ' · ' + room.period_key, header: 'Grado y período' },
-  { accessorKey: 'reviewer_count', header: 'Revisores' },
+  { accessorKey: 'reviewer_count', header: 'Supervisores' },
   { accessorKey: 'accepting_requests', header: 'Matrícula' }
 ]
 
@@ -78,7 +78,7 @@ function openRoom(event: Event, row: TableRow<ClassroomRow>) {
 <template>
   <div class="relative w-full min-w-0">
     <h1 class="sr-only">
-      Aulas y revisores
+      Aulas y supervisores
     </h1>
     <UAlert
       v-if="error?.statusCode === 403"

@@ -3,7 +3,7 @@ import { useClassroomCatalog } from '../../features/classrooms/repositories/clas
 import ClassroomsList from '../../features/classrooms/views/ClassroomsList.vue'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
-useSeoMeta({ title: 'Aulas y revisores' })
+useSeoMeta({ title: 'Aulas y supervisores' })
 
 const catalog = await useClassroomCatalog('list')
 </script>

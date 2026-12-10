@@ -19,7 +19,7 @@ tema cambia la captura sin recargar y que el texto basta para seguir los pasos.
 ## Casos ficticios coherentes
 
 Para el recorrido de aula, usa Mirador del Alba, 7.º, curso 2026–2027, con
-dos aulas ficticias (A y B), un alumno de ejemplo y un revisor asignado. En
+dos aulas ficticias (A y B), un alumno de ejemplo y un supervisor asignado. En
 las imágenes públicas de cuenta no se escribe ningún dato ni se envían correos.
 
 - Alumno: muestra la bienvenida sin aula, la solicitud, el panel con el aula

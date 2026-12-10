@@ -16,7 +16,7 @@ const revokeOpen = ref(false)
 const revoking = ref(false)
 const toast = useToast()
 const tabs = computed(() => [
-  { label: 'Revisores', value: 'reviewers', slot: 'reviewers', icon: 'i-lucide-users-round' },
+  { label: 'Supervisores', value: 'reviewers', slot: 'reviewers', icon: 'i-lucide-users-round' },
   ...(reviewerId.value ? [] : [{ label: 'Invitaciones pendientes', value: 'invitations', slot: 'invitations', icon: 'i-lucide-mails' }])
 ])
 const tableContexts = useState<Record<string, TableViewContext>>('rankup-reviewer-directory-contexts', () => ({}))
@@ -36,7 +36,7 @@ type Reviewer = (typeof rows.value)[number]
 type Classroom = Reviewer['classrooms'][number]
 const current = computed(() => rows.value.find(row => row.id === reviewerId.value))
 const columns: TableColumn<Reviewer>[] = [
-  { id: 'name', header: 'Revisor' },
+  { id: 'name', header: 'Supervisor' },
   { id: 'assigned', header: 'Aulas asignadas', accessorFn: row => row.classrooms.length }
 ]
 const classroomColumns: TableColumn<Classroom>[] = [
@@ -53,8 +53,8 @@ const neighbors = computed(() => {
   return adjacentListItems(ids, current.value?.id ?? '', new Set(ids))
 })
 const crumbs = computed(() => [
-  { label: 'Gestión de revisores', to: listPath.value },
-  { label: current.value?.name ?? 'Ficha del revisor', active: true }
+  { label: 'Gestión de supervisores', to: listPath.value },
+  { label: current.value?.name ?? 'Ficha del supervisor', active: true }
 ])
 function selectSchool(school: string | undefined) {
   void navigateTo({ path: '/reviewers', query: school ? { escuela: school } : {} })
@@ -109,8 +109,8 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
       :items="crumbs"
       :previous-to="neighbors.previous ? detailPath(neighbors.previous) : undefined"
       :next-to="neighbors.next ? detailPath(neighbors.next) : undefined"
-      previous-label="Revisor anterior"
-      next-label="Revisor siguiente"
+      previous-label="Supervisor anterior"
+      next-label="Supervisor siguiente"
     />
     <ClientOnly v-if="reviewerId && current && selectedSchool">
       <Teleport
@@ -120,7 +120,7 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
         <UModal
           v-model:open="revokeOpen"
           title="Retirar acceso a la escuela"
-          :description="'El revisor perderá todas sus asignaciones en ' + selectedSchool?.label + '. Sus decisiones, su cuenta y su acceso en otras escuelas se conservan.'"
+          :description="'El supervisor perderá todas sus asignaciones en ' + selectedSchool?.label + '. Sus decisiones, su cuenta y su acceso en otras escuelas se conservan.'"
           :dismissible="!revoking"
         >
           <UTooltip text="Retirar acceso a la escuela">
@@ -163,11 +163,11 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
       >
         <UModal
           v-model:open="inviteOpen"
-          title="Invitar revisor"
+          title="Invitar supervisor"
           description="Envía una invitación de RankUp vinculada a una escuela."
         >
           <UButton
-            label="Invitar revisor"
+            label="Invitar supervisor"
             icon="i-lucide-user-plus"
             size="sm"
           />
@@ -185,7 +185,7 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
         <UAlert
           v-if="territoryError"
           color="error"
-          title="No se pudo abrir la gestión de revisores."
+          title="No se pudo abrir la gestión de supervisores."
           :description="territoryError.statusCode === 403 ? 'Solo los administradores del catálogo pueden acceder.' : 'Reintenta la carga de escuelas.'"
         >
           <template
@@ -210,7 +210,7 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
           <UFormField
             v-if="!reviewerId"
             label="Escuela"
-            help="Elige una escuela para ver sus revisores e invitaciones."
+            help="Elige una escuela para ver sus supervisores e invitaciones."
             class="max-w-xl"
             name="school"
           >
@@ -244,7 +244,7 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
           <UAlert
             v-if="error"
             color="error"
-            title="No se pudieron cargar los revisores."
+            title="No se pudieron cargar los supervisores."
           >
             <template #actions>
               <UButton
@@ -259,7 +259,7 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
             role="status"
             class="text-muted"
           >
-            Cargando revisores…
+            Cargando supervisores…
           </p>
           <template v-else-if="!reviewerId">
             <UCard :ui="{ body: 'p-0 sm:p-0' }">
@@ -270,9 +270,9 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
                 :row-key="row => row.id"
                 :on-row-select="openReviewer"
                 :ui="{ tr: 'data-[selectable=true]:cursor-pointer' }"
-                title="Revisores de la escuela"
-                caption="Directorio de revisores de la escuela"
-                empty="Esta escuela aún no tiene revisores activos."
+                title="Supervisores de la escuela"
+                caption="Directorio de supervisores de la escuela"
+                empty="Esta escuela aún no tiene supervisores activos."
                 readonly
               >
                 <template #name-cell="{ row }">
@@ -290,13 +290,13 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
               v-if="data?.more"
               class="text-sm text-muted"
             >
-              Se muestran los primeros 100 revisores de esta escuela.
+              Se muestran los primeros 100 supervisores de esta escuela.
             </p>
           </template>
           <UAlert
             v-else-if="!current"
             color="neutral"
-            title="El revisor no está disponible para esta escuela."
+            title="El supervisor no está disponible para esta escuela."
           />
           <template v-else>
             <h2 class="text-lg font-semibold">
@@ -311,8 +311,8 @@ function openReviewer(_: Event, row: TableRow<Reviewer>) {
                 :columns="classroomColumns"
                 :row-key="row => row.id"
                 title="Aulas asignadas"
-                caption="Aulas asignadas al revisor en esta escuela"
-                empty="El revisor todavía no tiene aulas asignadas en esta escuela."
+                caption="Aulas asignadas al supervisor en esta escuela"
+                empty="El supervisor todavía no tiene aulas asignadas en esta escuela."
                 readonly
               >
                 <template #label-cell="{ row }">

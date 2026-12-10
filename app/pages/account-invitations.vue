@@ -26,11 +26,11 @@ const open = ref(false)
         </h2>
       </template>
       <p class="mb-4 text-sm text-muted">
-        Invita a alguien a crear una cuenta sin asignarle un rol. Para invitar a un revisor, ve a
+        Invita a alguien a crear una cuenta sin asignarle un rol. Para invitar a un supervisor, ve a
         <NuxtLink
           to="/reviewers"
           class="text-primary underline"
-        >Gestión de revisores</NuxtLink>.
+        >Gestión de supervisores</NuxtLink>.
       </p>
       <UModal
         v-model:open="open"

@@ -58,7 +58,7 @@ async function cancel() {
     const changed = (cause as { statusCode?: number }).statusCode === 409
     toast.add({
       title: changed ? 'La invitación ya cambió de estado.' : 'No se pudo cancelar la invitación.',
-      description: changed ? 'Si ya se aceptó, abre la ficha del revisor para retirar su acceso.' : undefined,
+      description: changed ? 'Si ya se aceptó, abre la ficha del supervisor para retirar su acceso.' : undefined,
       color: 'error'
     })
     if (changed) {
@@ -126,7 +126,7 @@ onMounted(() => {
       <UModal
         v-model:open="open"
         title="Cancelar invitación"
-        :description="'La invitación a ' + target.email + ' dejará de dar acceso de revisor a esta escuela.'"
+        :description="'La invitación a ' + target.email + ' dejará de dar acceso de supervisor a esta escuela.'"
         :dismissible="!busy"
       >
         <UTooltip text="Cancelar invitación">
@@ -234,7 +234,7 @@ onMounted(() => {
         :on-row-select="openInvitation"
         :ui="{ tr: 'data-[selectable=true]:cursor-pointer' }"
         title="Invitaciones de la escuela"
-        caption="Invitaciones de revisor sin aceptar en la escuela seleccionada"
+        caption="Invitaciones de supervisor sin aceptar en la escuela seleccionada"
         empty="No hay invitaciones por aceptar en esta escuela."
         readonly
       >

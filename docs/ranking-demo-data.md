@@ -11,7 +11,7 @@ de RankUp; la distribución de notas no es una estadística escolar.
 - Un plan compartido de Matemáticas, Español e Historia: dos sistemáticas por mes
   durante cuatro meses y una prueba final por materia. Español tiene un parcial;
   Matemáticas e Historia, dos. Son 32 evaluaciones por alumno.
-- 16 matrículas ficticias: 14 aprobadas, una pendiente y una rechazada. El revisor
+- 16 matrículas ficticias: 14 aprobadas, una pendiente y una rechazada. El supervisor
   demo existente tiene acceso solo mediante sus asignaciones; la carga le asigna
   las cuatro aulas nuevas, sin modificar sus asignaciones previas.
 - Nueve alumnos elegibles. Quedan fuera los casos de matrícula pendiente o
@@ -35,14 +35,14 @@ el empate comparte la segunda posición y no existe una tercera.
    [Ranking escolar](http://localhost:3305/ranking). Elige el período
    `qa-ranking-2026-s1-v1` para comparar las dos escuelas. Solo se muestran
    posición, alias generado y puntaje.
-2. Para ver el caso pendiente de notas, entra con la cuenta demo de revisor y busca
+2. Para ver el caso pendiente de notas, entra con la cuenta demo de supervisor y busca
    el aula **A** de **[DEMO] Escuela Mirador del Alba** en ese período. Hay una
    **Prueba final** de **Historia** pendiente. Si la certificas, aparecerá un
    sexto participante en esa escuela, en quinto lugar con **77,62**. La tabla anterior describe el estado
    inicial, antes de esa prueba manual.
 3. Si quieres probar matrícula desde cero, en la cuenta demo de alumno solicita
    un aula de este período. Luego revisa la nueva solicitud con la cuenta demo
-   de revisor. Ninguna matrícula del alumno demo se modifica al cargar el lote.
+   de supervisor. Ninguna matrícula del alumno demo se modifica al cargar el lote.
 
 ## Carga y precauciones
 

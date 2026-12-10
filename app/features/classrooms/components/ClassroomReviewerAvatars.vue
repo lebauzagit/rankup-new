@@ -14,7 +14,7 @@ defineProps<{
     v-if="reviewers?.length"
     as="span"
     role="group"
-    :aria-label="reviewers.map(reviewer => reviewer.name || 'Revisor').join(', ')"
+    :aria-label="reviewers.map(reviewer => reviewer.name || 'Supervisor').join(', ')"
     :max="4"
     size="sm"
   >
@@ -23,8 +23,8 @@ defineProps<{
       :key="reviewer.id"
       :as="{ img: 'img' }"
       :src="reviewer.has_avatar ? '/api/catalog/reviewer-avatar/' + reviewer.id : undefined"
-      :alt="reviewer.name || 'Revisor'"
-      :title="reviewer.name || 'Revisor'"
+      :alt="reviewer.name || 'Supervisor'"
+      :title="reviewer.name || 'Supervisor'"
       :icon="reviewer.name ? undefined : 'i-lucide-user'"
     />
   </UAvatarGroup>
@@ -35,5 +35,5 @@ defineProps<{
   <span
     v-else
     class="text-muted"
-  >Sin revisores</span>
+  >Sin supervisores</span>
 </template>

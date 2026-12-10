@@ -26,7 +26,7 @@ const invitationId = computed(() => String(route.params.id))
     />
     <UButton
       to="/reviewers"
-      label="Ir a Gestión de revisores"
+      label="Ir a Gestión de supervisores"
       variant="outline"
     />
   </div>

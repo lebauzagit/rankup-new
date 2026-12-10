@@ -16,24 +16,24 @@ rutas, una descripción alt de los controles importantes, las dimensiones
 reales y, si hace falta, una leyenda. Comprueba desde la guía que el botón de
 tema cambia la captura sin recargar y que el texto basta para seguir los pasos.
 
-## Un solo caso ficticio
+## Casos ficticios coherentes
 
-Usa el lote de desarrollo qa-ranking-2026-s1-v1 y la escuela ficticia
-Mirador del Alba, 9.º, aula A. Identifica a la misma persona como
-«Estudiante demo A» en las vistas privadas y solo por su alias en el ranking.
+Para el recorrido de aula, usa Mirador del Alba, 7.º, curso 2026–2027, con
+dos aulas ficticias (A y B), un alumno de ejemplo y un revisor asignado. En
+las imágenes públicas de cuenta no se escribe ningún dato ni se envían correos.
 
-- Alumno: mostrar la solicitud de esa aula y la evaluación de Español con
-  una nota de ejemplo de 17,25 sobre 20.
-- Supervisor: mostrar esa misma solicitud o la misma evaluación en revisión;
-  no certificar ni devolver una nota solo para fotografiarla.
-- Administrador: mostrar el plan del mismo grado y período, y el aula
-  asignada. La vista previa del ranking no equivale a publicarlo.
-- Ranking: mostrar el período y la escuela del ejemplo. Usar solo alias y
-  puntajes ficticios ya disponibles; no inventar una posición para una nota
-  que todavía está en revisión.
-- Traslados: mostrar, con una matrícula demo distinta en el mismo período,
-  cómo se reconoce una certificación al pasar del aula A a la B. No usar la
-  misma matrícula como activa en las dos aulas.
+- Alumno: muestra la bienvenida sin aula, la solicitud, el panel con el aula
+  vinculada y las notas con una certificada y otra pendiente.
+- Supervisor: muestra la misma solicitud y la nota pendiente del mismo alumno
+  en sus bandejas respectivas.
+- Administrador: muestra el resumen, el perfil y las ventanas de invitación,
+  plan anual y creación de aula. No guardes formularios del piloto para obtener
+  una captura.
+- Ranking: usa un tablero ficticio identificado como demo. Mantén el ejemplo
+  histórico de Mirador del Alba de 9.º separado del recorrido anual de 7.º.
+  Solo deben aparecer alias y puntajes ficticios.
+- Traslados: en la base aislada, confirma un traslado de A a B y muestra una
+  certificación reconocida. El aula de origen debe quedar en el historial.
 
-Si no existe un estado de ejemplo en una sesión autorizada, la captura se deja
-pendiente. No se modifica la base de datos real ni se usa una cuenta personal.
+Las pruebas y capturas se pueden preparar en la nube con un servicio de datos
+local y cuentas ficticias. No conectes el piloto ni uses cuentas personales.

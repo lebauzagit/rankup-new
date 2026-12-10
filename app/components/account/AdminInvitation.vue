@@ -38,7 +38,7 @@ async function submit(event: FormSubmitEvent<z.output<typeof schema>>) {
       ? { email: event.data.email, schoolId: event.data.schoolId }
       : { email: event.data.email }
     await $fetch('/api/account/invitations', { method: 'POST', body })
-    toast.add({ title: 'Invitación enviada', description: event.data.email, color: 'success' })
+    toast.add({ title: 'Invitación enviada', description: `${event.data.email}. Si la persona no la encuentra en Recibidos, pídele que revise Spam o Correo no deseado.`, color: 'success' })
     emit('sent', event.data.kind === 'reviewer' ? event.data.schoolId : undefined)
   } catch (cause) {
     const { statusCode: status, data } = cause as { statusCode?: number, data?: { data?: { reason?: string } } }

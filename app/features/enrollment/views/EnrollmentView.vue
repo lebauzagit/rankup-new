@@ -115,6 +115,7 @@ async function saveDecision() {
         v-if="!requestId"
         default-value="solicitudes"
         dashboard-aligned
+        responsive-actions
         :items="[{ label: data.canReview ? 'Solicitudes de aula' : listLabel, value: 'solicitudes', slot: 'solicitudes', icon: 'i-lucide-clipboard-list' }]"
         :ui="{ content: 'w-full min-w-0 space-y-4 px-4 pb-5 sm:px-6' }"
       >

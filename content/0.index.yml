@@ -17,11 +17,11 @@ roles:
   description: Cada rol tiene su espacio y sus propias tareas.
   items:
     - title: Alumno
-      description: Solicita matrícula, registra tus notas y sigue su revisión. El ranking es opcional.
+      description: Confirma el aula que te asignó tu escuela, registra tus notas y sigue su revisión. El ranking es opcional.
       icon: i-lucide-graduation-cap
       to: /docs/getting-started/alumno
     - title: Supervisor
-      description: Revisa matrículas y certifica o devuelve notas de las aulas que supervisas.
+      description: Revisa solicitudes de aula y certifica o devuelve notas de tus aulas asignadas.
       icon: i-lucide-clipboard-check
       to: /docs/getting-started/supervisor
     - title: Administrador

@@ -41,7 +41,11 @@ async function submit(event: FormSubmitEvent<z.output<typeof schema>>) {
     toast.add({ title: 'Invitación enviada', description: event.data.email, color: 'success' })
     emit('sent', event.data.kind === 'reviewer' ? event.data.schoolId : undefined)
   } catch (cause) {
-    const status = (cause as { statusCode?: number }).statusCode
+    const { statusCode: status, data } = cause as { statusCode?: number, data?: { data?: { reason?: string } } }
+    if (data?.data?.reason === 'pending') {
+      toast.add({ title: 'Ya hay una invitación pendiente', description: 'Desde su ficha puedes reenviarla si hace falta.', color: 'warning' })
+      return
+    }
     const errors: Record<number, string> = {
       409: 'Ese correo ya tiene una cuenta activa.',
       422: 'La escuela no está disponible o ese correo tiene una invitación pendiente para otra escuela.',

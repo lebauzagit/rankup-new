@@ -1,4 +1,28 @@
-<h2>Te invitamos a RankUp</h2>
-<p>Activa tu cuenta y crea tu contraseña para entrar.</p>
-<p><a href="{{ .SiteURL }}/auth/invite#token_hash={{ .TokenHash }}">Activar mi cuenta</a></p>
-<p>Si no esperabas esta invitación, puedes ignorar este correo.</p>
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Invitación a RankUp</title>
+<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
+<style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .email-bg { background-color: #111827 !important; color: #e5e7eb !important; }
+  .email-card { background-color: #192337 !important; border-color: #475569 !important; }
+  .email-rule { border-color: #475569 !important; }
+  .email-brand { color: #f8fafc !important; }
+  .email-accent { color: #c7d2fe !important; }
+  .email-muted { color: #cbd5e1 !important; }
+  .email-notice { background-color: #253249 !important; color: #e2e8f0 !important; }
+}
+</style></head>
+<body class="email-bg" style="margin:0;padding:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#172033;">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">Has recibido una invitación para unirte a RankUp.</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="email-bg" bgcolor="#f1f5f9"><tr><td align="center" style="padding:32px 12px;">
+<!--[if mso]><table role="presentation" width="560"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="email-card" style="max-width:560px;background:#ffffff;border:1px solid #dbe3ed;border-radius:16px;">
+<tr><td class="email-rule" style="padding:28px 28px 22px;border-bottom:1px solid #e2e8f0;"><span class="email-brand" style="font-size:26px;font-weight:bold;color:#0f172a;">Rank<span class="email-accent" style="color:#4f46e5;">Up</span></span><p class="email-muted" style="margin:8px 0 0;font-size:12px;color:#64748b;">PLATAFORMA ACADÉMICA</p></td></tr>
+<tr><td style="padding:30px 28px;"><p class="email-accent" style="margin:0 0 12px;color:#4f46e5;font-size:12px;font-weight:bold;letter-spacing:1px;">INVITACIÓN A LA PLATAFORMA</p><h1 class="email-brand" style="margin:0 0 20px;font-size:28px;line-height:1.2;color:#0f172a;">Te damos la bienvenida a RankUp</h1><p style="font-size:16px;line-height:1.65;margin:0 0 24px;">Hola,<br>Has recibido una invitación para formar parte de RankUp, nuestra plataforma de gestión y seguimiento académico. Acepta la invitación para configurar tu cuenta y comenzar.</p>
+<table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="#4338ca" style="border-radius:8px;"><a href="{{ .SiteURL }}/auth/invite#token_hash={{ .TokenHash }}" style="display:inline-block;padding:15px 22px;border:1px solid #4338ca;border-radius:8px;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;mso-padding-alt:0;">Aceptar invitación</a></td></tr></table>
+<p class="email-muted" style="margin:24px 0 8px;font-size:13px;line-height:1.6;color:#475569;">Si el botón no funciona, copia y pega este enlace en tu navegador:</p><p style="margin:0;word-break:break-all;overflow-wrap:anywhere;font-size:12px;line-height:1.5;"><a class="email-accent" style="color:#4338ca;" href="{{ .SiteURL }}/auth/invite#token_hash={{ .TokenHash }}">{{ .SiteURL }}/auth/invite#token_hash={{ .TokenHash }}</a></p>
+<p class="email-notice" style="margin:24px 0 0;padding:16px;background:#f1f5f9;border-radius:8px;font-size:13px;line-height:1.6;color:#334155;">Si no esperabas esta invitación, puedes ignorar este mensaje. Por seguridad, no compartas este enlace. Su validez es limitada.</p></td></tr>
+<tr><td class="email-rule email-muted" style="padding:22px 28px;border-top:1px solid #e2e8f0;font-size:12px;line-height:1.6;color:#64748b;">Equipo de RankUp<br>Este es un correo automático. No necesitas responder.</td></tr></table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table></body></html>

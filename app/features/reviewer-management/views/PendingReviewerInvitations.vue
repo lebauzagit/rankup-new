@@ -70,6 +70,29 @@ async function cancel() {
   }
 }
 
+async function resend() {
+  if (!target.value || busy.value) return
+  busy.value = true
+  try {
+    await $fetch('/api/account/invitations', {
+      method: 'POST',
+      body: { email: target.value.email, schoolId: props.schoolId, resendId: target.value.id }
+    })
+    toast.add({ title: 'Invitación reenviada', color: 'success' })
+  } catch (cause) {
+    const status = (cause as { statusCode?: number }).statusCode
+    toast.add({
+      title: status === 409
+        ? 'No se puede reenviar en este momento. Revisa el estado de la invitación.'
+        : 'No se pudo reenviar la invitación.',
+      color: 'error'
+    })
+  } finally {
+    busy.value = false
+    await refresh()
+  }
+}
+
 onMounted(() => {
   if (data.value) void refresh()
 })
@@ -90,6 +113,16 @@ onMounted(() => {
       defer
       to="#rankup-dashboard-page-actions"
     >
+      <UTooltip text="Reenviar invitación">
+        <UButton
+          icon="i-lucide-mail-plus"
+          color="neutral"
+          variant="ghost"
+          aria-label="Reenviar invitación"
+          :disabled="busy"
+          @click="resend"
+        />
+      </UTooltip>
       <UModal
         v-model:open="open"
         title="Cancelar invitación"

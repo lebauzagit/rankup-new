@@ -5,6 +5,7 @@ export interface RankingBoard {
   period_key: string
   minimum_participants: number
   is_demo: boolean
+  active_cycle_id?: string | null
 }
 
 export interface RankingRow {

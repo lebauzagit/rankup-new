@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RankingCycleManager from '../components/RankingCycleManager.vue'
 import type { TableColumn, TableRow } from '@nuxt/ui'
 import type { SchoolRankingChange } from '../repositories/ranking'
 import { saveSchoolRanking, useSchoolRankings } from '../repositories/ranking'
@@ -11,15 +12,15 @@ const tabs = [
   { label: 'Publicados', value: 'published', slot: 'boards', icon: 'i-lucide-megaphone' }
 ]
 const columns: TableColumn<Board>[] = [
-  { accessorKey: 'school_label', header: 'Escuela' },
+  { accessorKey: 'school_label', header: 'Escuela', enableHiding: false },
   { accessorKey: 'grade_label', header: 'Grado' },
   { accessorKey: 'period_key', header: 'Período' },
-  { accessorKey: 'published', header: 'Estado' },
-  { id: 'preview', header: 'Vista previa' }
+  { accessorKey: 'published', header: 'Estado' }
 ]
 const boards = computed(() => (data.value?.boards ?? []).filter(board => board.published === (tab.value === 'published')))
 const createOpen = ref(false)
 const previewOpen = ref(false)
+const cycleBoard = ref<Board>()
 
 type Preview = {
   id: string
@@ -91,13 +92,22 @@ async function change(body: SchoolRankingChange) {
 }
 
 function openPreview(_: Event, row: TableRow<Board>) {
-  void change({ action: 'preview', boardId: row.original.id })
+  cycleBoard.value = row.original
+  if (row.original.managed) void change({ action: 'preview', boardId: row.original.id })
+  else {
+    current.value = null
+    previewOpen.value = true
+  }
 }
 
 function publish() {
   const item = current.value
   if (!item || item.published || item.eligible < item.minimum || !confirmed.value) return
   return change({ action: 'publish', boardId: item.id, eligible: item.eligible, confirmed: true })
+}
+function cyclePublished(context: { boardId: string, eligible: number, minimum: number }) {
+  if (data.value) data.value = { ...data.value, boards: data.value.boards.map(board => board.id === context.boardId ? { ...board, published: true } : board) }
+  if (current.value?.id === context.boardId) current.value = { ...current.value, published: true, eligible: context.eligible, minimum: context.minimum }
 }
 </script>
 
@@ -217,17 +227,12 @@ function publish() {
                 {{ row.original.published ? 'Publicado' : 'Borrador' }}
               </UBadge>
             </template>
-            <template #preview-cell="{ row }">
-              <UTooltip text="Vista previa">
-                <UButton
-                  icon="i-lucide-eye"
-                  :aria-label="'Vista previa: ' + row.original.school_label"
-                  color="neutral"
-                  variant="ghost"
-                  :disabled="busy"
-                  @click.stop="change({ action: 'preview', boardId: row.original.id })"
-                />
-              </UTooltip>
+            <template #school_label-cell="{ row }">
+              <a
+                href="#ranking-cycles"
+                class="font-medium text-primary underline"
+                @click.prevent="openPreview($event, row)"
+              >{{ row.original.school_label }}</a>
             </template>
           </CustomTable>
         </UCard>
@@ -237,41 +242,46 @@ function publish() {
       v-model:open="previewOpen"
       title="Vista previa del ranking"
       description="Revisa los requisitos antes de publicar."
-      :ui="{ content: 'max-w-2xl' }"
+      :ui="{ content: 'max-w-5xl' }"
     >
-      <template
-        v-if="current"
-        #body
-      >
-        <div class="space-y-3">
-          <p
-            v-if="previewBoard"
-            class="font-medium"
-          >
-            {{ previewBoard.school_label }} · Grado {{ previewBoard.grade_label }} · {{ previewBoard.period_key }}
-          </p>
-          <p>Aulas vinculadas: {{ current.classrooms.map(room => room.label).join(', ') }}.</p>
-          <p><strong>{{ current.eligible }}</strong> estudiantes cumplen los requisitos. Mínimo: {{ current.minimum }}.</p>
-          <p class="text-sm text-muted">
-            Solo cuentan las matrículas aprobadas con todos los exámenes certificados y participación aceptada.
-            No se muestran nombres ni notas individuales en esta vista.
-          </p>
-          <template v-if="!current.published && current.eligible >= current.minimum">
-            <UCheckbox
-              v-model="confirmed"
-              label="Confirmo que quiero mostrar este ranking a los usuarios con sesión iniciada."
+      <template #body>
+        <RankingCycleManager
+          v-if="cycleBoard"
+          :board-id="cycleBoard.id"
+          :board-label="[cycleBoard.school_label, cycleBoard.grade_label, cycleBoard.period_key].join(' · ')"
+          @published="cyclePublished"
+        />
+        <div v-if="current">
+          <div class="space-y-3">
+            <p
+              v-if="previewBoard"
+              class="font-medium"
+            >
+              {{ previewBoard.school_label }} · Grado {{ previewBoard.grade_label }} · {{ previewBoard.period_key }}
+            </p>
+            <p>Aulas vinculadas: {{ current.classrooms.map(room => room.label).join(', ') }}.</p>
+            <p><strong>{{ current.eligible }}</strong> estudiantes cumplen los requisitos. Mínimo: {{ current.minimum }}.</p>
+            <p class="text-sm text-muted">
+              Solo cuentan las matrículas aprobadas con las certificaciones del ciclo activo y participación aceptada; sin ciclos se exige el período completo.
+              No se muestran nombres ni notas individuales en esta vista.
+            </p>
+            <template v-if="!current.published && current.eligible >= current.minimum">
+              <UCheckbox
+                v-model="confirmed"
+                label="Confirmo que quiero mostrar este ranking a los usuarios con sesión iniciada."
+              />
+              <UButton
+                label="Publicar ranking"
+                :disabled="!confirmed || busy"
+                @click="publish"
+              />
+            </template>
+            <UAlert
+              v-else-if="current.eligible < current.minimum"
+              color="warning"
+              title="Aún no se alcanza el mínimo de participantes."
             />
-            <UButton
-              label="Publicar ranking"
-              :disabled="!confirmed || busy"
-              @click="publish"
-            />
-          </template>
-          <UAlert
-            v-else-if="current.eligible < current.minimum"
-            color="warning"
-            title="Aún no se alcanza el mínimo de participantes."
-          />
+          </div>
         </div>
       </template>
     </UModal>

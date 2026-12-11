@@ -1,12 +1,12 @@
-export function useOfficialRanking(selected: Ref<string | undefined>) {
+export function useOfficialRanking(selected: Ref<string | undefined>, cycle: Ref<string | undefined>) {
   return useFetch('/api/ranking', {
     server: false,
-    query: computed(() => selected.value ? { board: selected.value } : {})
+    query: computed(() => ({ ...(selected.value ? { board: selected.value } : {}), ...(cycle.value ? { cycle: cycle.value } : {}) }))
   })
 }
 
-export function saveRankingParticipation(enrollmentId: string, optedIn: boolean) {
-  return $fetch('/api/ranking/preferences', { method: 'POST', body: { enrollmentId, optedIn } })
+export function saveRankingParticipation(enrollmentId: string, optedIn: boolean, boardId?: string, cycleId?: string) {
+  return $fetch('/api/ranking/preferences', { method: 'POST', body: { enrollmentId, optedIn, boardId, cycleId } })
 }
 
 export function useMunicipalRankingCatalog() {

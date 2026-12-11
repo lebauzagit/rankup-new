@@ -156,8 +156,9 @@ callbacks land here; /account still handles the current session. The sidebar
 only links to available pages. Academic cards describe future
 capabilities without demo numbers or student data. When implementing those
 modules, start with enrollment approval and scope access by role. Never
-publish real names or email addresses in rankings; include a student only
-once all exams in the period have been certified.
+publish real names or email addresses in rankings. For a published closed cycle,
+include a student once its entire exam set is certified; future exams do not
+exclude them. Legacy boards without cycles still require the complete period.
 
 ### Matrícula
 

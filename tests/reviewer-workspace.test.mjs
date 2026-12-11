@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { dashboardModules } from '../shared/utils/dashboard-modules.ts'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 
@@ -8,8 +9,11 @@ test('the sidebar presents independent reviewer queues in order and preserves st
   const layout = read('app/layouts/dashboard.vue')
   const grades = read('app/pages/grades.vue')
   const enrollment = read('app/features/enrollment/views/EnrollmentView.vue')
-  assert.match(layout, /'Solicitudes de aula'[^\n]*to: '\/enrollment'[^\n]*\n[^\n]*'Notas por revisar'[^\n]*to: '\/grades'/)
-  assert.match(grades, /<GradeReviewQueue v-if="data\?\.isReviewer"/)
+  assert.deepEqual(dashboardModules('reviewer').find(module => module.id === 'review').links.map(link => link.to), ['/enrollment', '/grades'])
+  assert.match(layout, /dashboardModules/)
+  assert.match(grades, /<GradeReviewQueue/)
+  assert.match(grades, /<GradeReviewWorkspace/)
+  assert.match(read('app/features/student-grades/views/StudentGradesView.vue'), /v-if="data\?\.isReviewer"/)
   assert.match(enrollment, /v-if="!data\.canReview"/)
   assert.doesNotMatch(enrollment, /reviewerWorkspaceTabs|navigateTo\('\/grades'\)/)
 })

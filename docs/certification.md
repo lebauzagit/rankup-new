@@ -1,72 +1,63 @@
 # Certificación de notas
 
-El alumno guarda su nota como borrador privado. Al pulsar **Enviar a revisión**,
-RankUp guarda una copia de la nota y del máximo del examen. Cambiar el borrador
-no cambia esa copia. El alumno ve el estado **En revisión** y no puede enviar
-otra vez mientras esté pendiente ni después de certificada.
+El alumno envía una copia de su nota y del máximo de la evaluación. Cambiar un
+borrador no altera esa copia. Cada intento conserva su historial y cada decisión
+registra autor y fecha. Una certificación no se edita desde este flujo.
 
-El responsable acreditado ve las solicitudes de su aula en **Notas por revisar**.
-La tarjeta muestra el nombre declarado y la referencia de matrícula. Ninguno sustituye la comprobación con el registro escolar. El responsable puede
-**certificar** o **devolver para corregir** con un motivo obligatorio. Una devolución
-permite al alumno guardar una corrección y reenviar. Cada envío conserva su copia
-y cada decisión registra autor y fecha. La nota certificada no tiene edición en
-este flujo. La corrección administrativa de una certificación queda fuera del piloto.
+## Bandeja del supervisor
 
-La base aplica los permisos aunque se haga una petición directa a la API.
-Un estudiante no puede certificar, un responsable no decide sobre su propio
-resultado y las otras aulas no pueden ver ni resolver el envío. El borrador
-original nunca se comparte. El ranking oficial usa únicamente notas certificadas de **todos** los exámenes del período y muestra alias, no nombres ni correos.
+La vista de `app/features/grade-review/` muestra únicamente solicitudes de las
+aulas asignadas. Se cargan primero las más antiguas, en páginas de 20. **Cargar
+más notas** amplía los datos disponibles y conserva la selección. Los filtros
+actúan sobre las notas cargadas, no sobre pendientes que aún no se han descargado.
 
-## Cómo probar
+Filtra por alumno/aula/evaluación, ciclo y asignatura. El filtro de ciclo respeta
+la escuela y las aulas asignadas, aunque otras escuelas compartan catálogo.
+Comprueba el nombre declarado, escuela, grado, aula, período y referencia de
+matrícula contra el registro escolar. Los homónimos no sustituyen esa referencia.
 
-1. Con una matrícula aprobada, guarda una nota de un examen y envíala a revisión.
-2. Con el responsable de esa aula, abre Notas y actualiza la bandeja.
-3. Devuelve la nota con motivo. Como alumno, recarga, corrige, guarda y reenvía.
-4. Certifica el nuevo envío y comprueba como alumno la nota certificada.
-5. Deja otro examen sin enviar para comprobar que no se publica ningún resultado.
-   El segundo examen no es requisito para certificar el primero, pero sí lo será
-   para ingresar al ranking oficial.
+Las filas solo contienen selección e información. El panel **Revisar selección**
+recoge las notas elegidas, limitadas al filtro aplicado. El
+contexto escolar y la referencia aparecen igualmente en la confirmación.
 
-La prueba `tests/certification-rls.mjs` usa PGlite en una base aislada.
-Ejecutarla con las tres migraciones de matrícula, borradores y certificación
-en orden. Comprueba acceso por aula, copia inmutable, devolución, reenvío,
-bloqueo de duplicados y registro de la decisión. No utiliza cuentas reales.
+- **Certificar selección** abre una única confirmación del conjunto. Cada nota
+  conserva su propia auditoría, aunque se resuelvan hasta 100 en una operación.
+- Para devolver, escribe el motivo en el panel y pulsa **Devolver para corregir**.
+  Ese motivo se aplica a todas las notas seleccionadas y es obligatorio.
+- La devolución permite al alumno corregir y reenviar. No modifica certificaciones.
 
-Piloto en navegador: se devolvió una nota de 16 sobre 20, el alumno corrigió y reenvió 17,25 y el responsable certificó el segundo envío. Se comprobó el estado Certificada como alumno y se verificaron en Supabase ambos intentos y su auditoría.
+`POST /api/grades/review-batch` usa `rankup_review_grade_batch`, con permisos del
+supervisor y triggers de auditoría. Si una nota ya no está pendiente o pertenece
+a otra aula, se revierte toda la selección. Ante conflicto hay que actualizar y
+volver a comprobarla. Un fallo temporal conserva la selección para reintentar.
 
+Tras el éxito solo se retiran las notas resueltas; no se vuelve a descargar toda
+la bandeja ni se reemplaza la pantalla por un spinner. **Actualizar bandeja**
+es explícito. Si la respuesta es incierta no se anuncia éxito.
 
-## Identificar al alumno al certificar
+## Permisos y ranking
 
-La tarjeta de revisión y su confirmación muestran el nombre declarado en Matrícula, el aula, la evaluación y la nota. El acceso sigue limitado al supervisor acreditado para esa aula. Si una matrícula antigua no tiene nombre, se conserva la referencia como respaldo; el alumno puede completar el nombre en Mis solicitudes. El ranking sigue usando solo el alias.
+Los borradores privados nunca se comparten. Un estudiante no certifica, un
+supervisor no decide sobre su propio resultado y otras aulas no leen ni resuelven
+solicitudes ajenas. Los roles académicos continúan siendo excluyentes. Una cuenta
+administradora del catálogo no obtiene por ello acceso a borradores.
 
+En rankings con ciclos se requieren todas las certificaciones del conjunto cerrado
+y publicado; las evaluaciones futuras no bloquean la participación. Certificar
+una nota después del cierre permite completar ese corte. No hace falta esperar a
+toda el aula. Las tablas tradicionales sin ciclos requieren el período completo.
 
-La API de revisión admite el formato canónico de los identificadores almacenados,
-incluidos los deterministas del lote de demostración. Esto no cambia qué supervisor
-puede actuar ni los estados permitidos. La prueba `tests/grade-review-input.test.mjs`
-verifica ambos tipos de identificador y las reglas del motivo de devolución.
+## Verificación
 
+`tests/progressive-grades-rls.mjs` comprueba decisiones atómicas, permisos por aula,
+registro individual, ciclos, puntuación y privacidad con PGlite aislado.
+`tests/certification-rls.mjs` conserva la cobertura del flujo individual original.
+`tests/grade-review-input.test.mjs`, `grade-review-feedback.test.mjs` y
+`grade-review-groups.test.mjs` cubren los contratos y utilidades existentes.
 
-## Revisar notas agrupadas
+Probar guardar/enviar como alumno, devolver con motivo como supervisor, corregir,
+reenviar y certificar una selección. Comprobar que una nota futura ausente no
+excluye un ciclo completo, pero una nota del propio ciclo sin certificar sí.
+La corrección administrativa de certificaciones queda fuera de este cambio.
 
-En **Notas por revisar**, cada alumno tiene un solo bloque. Si aparece en más de
-un aula o período, cada matrícula se muestra por separado dentro del bloque.
-Los homónimos no se mezclan, y cada nota conserva su propia decisión y auditoría.
-La bandeja empieza por los envíos más antiguos; **Cargar más notas** incorpora
-más pendientes a los bloques existentes sin tener que resolver las anteriores.
-
-
-En Notas, guardar un borrador, enviar, certificar y devolver muestran el resultado
-en un aviso emergente. Tras una certificación o devolución exitosa, solo se retira
-la nota resuelta de la bandeja; los intentos permanecen en el historial del alumno.
-Si la operación falla de forma temporal, la nota sigue visible para reintentar.
-
-
-## Roles académicos excluyentes
-
-La primera solicitud de matrícula identifica la cuenta como alumno, y la primera
-asignación a un aula la identifica como supervisor. Una cuenta no combina ambos
-roles. Se conservan las matrículas y la auditoría existentes; para cambiar de
-función se usa otra cuenta. Ser supervisor no amplía el acceso a aulas no asignadas.
-
-En desarrollo, `tests/exclusive-academic-roles.sql` verifica la exclusión en ambos
-sentidos y revierte sus datos ficticios.
+La pestaña Por alumno conserva el listado, breadcrumb y navegación entre alumnos. Sus acciones se muestran en un detalle exterior. Certificar selección usa `CustomTable`, filtros con borrador y páginas de diez; cargar más conserva las notas seleccionadas que sigan en el filtro.

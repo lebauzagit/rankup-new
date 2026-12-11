@@ -8,9 +8,12 @@ import { groupGradeReviews } from '~~/shared/utils/grade-review-groups'
 
 const { data, status, error, refresh } = useFetch('/api/grades/review', { server: false })
 const selected = ref<GradeReviewItem>()
+const detail = ref<GradeReviewItem>()
 const decision = ref<'certified' | 'returned'>('certified')
 const reason = ref('')
+const emit = defineEmits<{ busy: [value: boolean], resolved: [ids: string[]] }>()
 const busy = ref(false)
+watch(busy, value => emit('busy', value), { flush: 'sync' })
 const open = ref(false)
 const toast = useToast()
 
@@ -32,6 +35,11 @@ const route = useRoute()
 type StudentGroup = ReturnType<typeof groupGradeReviews>[number]
 const listContext = ref<TableViewContext>({ filters: {}, page: 1 })
 const selectedKey = computed(() => typeof route.query.alumno === 'string' ? route.query.alumno : undefined)
+watch(selectedKey, () => {
+  detail.value = undefined
+  selected.value = undefined
+  open.value = false
+})
 const currentStudent = computed(() => groups.value.find(group => group.key === selectedKey.value))
 const neighbors = computed(() => {
   const keys = groups.value.map(group => group.key)
@@ -49,8 +57,7 @@ const studentColumns: TableColumn<StudentGroup>[] = [
 const gradeColumns: TableColumn<GradeReviewItem>[] = [
   { id: 'subject', header: 'Asignatura', accessorFn: item => item.exam?.subject_label ?? 'Sin asignatura' },
   { id: 'exam', header: 'Evaluación', accessorFn: item => item.exam?.exam_label ?? 'Evaluación no disponible' },
-  { id: 'score', header: 'Nota' },
-  { id: 'actions', header: 'Acciones' }
+  { id: 'score', header: 'Nota' }
 ]
 function gradeDetail(key: string) {
   return '/grades?alumno=' + encodeURIComponent(key)
@@ -65,6 +72,9 @@ async function refreshQueue() {
   if (loadingMore.value || busy.value) return
   await refresh()
   if (error.value) return
+  detail.value = undefined
+  selected.value = undefined
+  open.value = false
   pages.value = []
   nextPage.value = undefined
   removed.value = new Set()
@@ -113,6 +123,7 @@ async function decide() {
     }))
     if (result.remove) {
       removed.value.add(item.id)
+      emit('resolved', [item.id])
       open.value = false
     }
     toast.add(result.toast)
@@ -120,6 +131,11 @@ async function decide() {
     busy.value = false
   }
 }
+function resolve(ids: string[]) {
+  ids.forEach(id => removed.value.add(id))
+  if (selected.value && ids.includes(selected.value.id)) open.value = false
+}
+defineExpose({ resolve })
 </script>
 
 <template>
@@ -231,33 +247,38 @@ async function decide() {
               <template #score-cell="{ row }">
                 <span class="tabular-nums">{{ number.format(row.original.score) }} / {{ number.format(row.original.max_score) }}</span>
               </template>
-              <template #actions-cell="{ row }">
-                <div class="flex gap-1">
-                  <UTooltip text="Certificar">
-                    <UButton
-                      icon="i-lucide-check"
-                      aria-label="Certificar"
-                      color="success"
-                      variant="ghost"
-                      :disabled="busy || loadingMore || status === 'pending'"
-                      @click="select(row.original, 'certified')"
-                    />
-                  </UTooltip>
-                  <UTooltip text="Devolver">
-                    <UButton
-                      icon="i-lucide-undo-2"
-                      aria-label="Devolver"
-                      color="warning"
-                      variant="ghost"
-                      :disabled="busy || loadingMore || status === 'pending'"
-                      @click="select(row.original, 'returned')"
-                    />
-                  </UTooltip>
-                </div>
+              <template #exam-cell="{ row }">
+                <a
+                  href="#grade-review-detail"
+                  class="text-primary underline"
+                  @click.prevent="detail = row.original"
+                >{{ row.original.exam.exam_label }}</a>
               </template>
             </CustomTable>
           </UCard>
         </template>
+        <UCard
+          v-if="detail && !removed.has(detail.id)"
+          id="grade-review-detail"
+        >
+          <p>{{ detail.exam.subject_label }} · {{ detail.exam.exam_label }}: {{ number.format(detail.score) }} / {{ number.format(detail.max_score) }}</p><div class="mt-3 flex gap-2">
+            <UButton
+              icon="i-lucide-check"
+              :disabled="busy || loadingMore"
+              @click="select(detail, 'certified')"
+            >
+              Certificar
+            </UButton><UButton
+              icon="i-lucide-undo-2"
+              color="neutral"
+              variant="outline"
+              :disabled="busy || loadingMore"
+              @click="select(detail, 'returned')"
+            >
+              Devolver
+            </UButton>
+          </div>
+        </UCard>
         <UButton
           v-if="data?.canReview && nextCursor"
           color="neutral"

@@ -28,3 +28,6 @@ logs
 
 # Local Supabase CLI metadata
 /supabase/.temp/
+
+# Local workflow plans and QA artifacts
+/.superpowers/

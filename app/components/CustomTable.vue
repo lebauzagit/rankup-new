@@ -17,6 +17,8 @@ const props = defineProps<{
   exportColumns?: TableExportColumn<T>[]
   fileName?: string
   selectionScope?: string | number
+  selectable?: (row: T) => boolean
+  selectionDisabled?: boolean
   readonly?: boolean
   columnChooser?: boolean
   ui?: TableProps<T>['ui']
@@ -31,7 +33,7 @@ const format = ref<'xlsx' | 'pdf'>('xlsx')
 const tableContext = defineModel<TableViewContext>('viewContext', { default: () => ({ filters: {}, page: 1 }) })
 const applied = computed(() => tableContext.value.filters)
 const draft = ref<TableFilterValues>({})
-const selected = shallowRef(new Set<string>())
+const selected = defineModel<Set<string>>('selection', { default: () => new Set<string>() })
 const page = computed({
   get: () => tableContext.value.page,
   set: (page) => {
@@ -83,7 +85,7 @@ watch(visible, (rows) => {
 function setSelected(rows: T[], checked: boolean) {
   const next = new Set(selected.value)
   for (const row of rows) {
-    if (checked) next.add(key(row))
+    if (checked && !props.selectionDisabled && (props.selectable?.(row) ?? true)) next.add(key(row))
     else next.delete(key(row))
   }
   selected.value = next
@@ -94,12 +96,13 @@ const selectionColumn: TableColumn<T> = {
   meta: { class: { th: 'w-10', td: 'w-10' } },
   header: () => h(UCheckbox, {
     'modelValue': pageSelectedCount.value === 0 ? false : pageSelectedCount.value === paginated.value.rows.length ? true : 'indeterminate',
-    'disabled': !paginated.value.rows.length,
+    'disabled': props.selectionDisabled || !paginated.value.rows.some(row => props.selectable?.(row) ?? true),
     'aria-label': 'Seleccionar todas las filas de esta página',
     'onUpdate:modelValue': value => setSelected(paginated.value.rows, value === true)
   }),
   cell: ({ row }) => h(UCheckbox, {
     'modelValue': selected.value.has(key(row.original)),
+    'disabled': props.selectionDisabled || !(props.selectable?.(row.original) ?? true),
     'aria-label': 'Seleccionar ' + (props.rowLabel?.(row.original) ?? 'fila ' + (paginated.value.first + row.index)),
     'onUpdate:modelValue': value => setSelected([row.original], value === true)
   })

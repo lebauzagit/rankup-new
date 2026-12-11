@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
 import type { RankUpAccount } from '../../shared/types/account'
-import { homeAccessPaths } from '../../shared/utils/dashboard-home'
+import { activeDashboardModule, activeDashboardTabPanel, dashboardModules, dashboardTabPanels } from '../../shared/utils/dashboard-modules'
 
 const route = useRoute()
 const isClassroomDetail = computed(() => route.path.startsWith('/classrooms/'))
@@ -27,31 +27,21 @@ const { data: profileRoles, refresh: refreshRoles } = useFetch('/api/account/rol
 watch(() => route.path, () => {
   void refreshRoles()
 })
-const sections = computed(() => {
-  const role = profileRoles.value?.homeRole
-  const access = homeAccessPaths(role)
-  return [
-    { label: 'Inicio', icon: 'i-lucide-house', to: '/dashboard' },
-    { label: 'Escuelas y municipios', icon: 'i-lucide-map-pin', to: '/territorial-catalog' },
-    { label: 'Planes académicos', icon: 'i-lucide-calendar-range', to: '/catalog' },
-    { label: 'Aulas y supervisores', icon: 'i-lucide-users-round', to: '/classrooms' },
-    { label: 'Gestión de supervisores', icon: 'i-lucide-user-round-check', to: '/reviewers' },
-    { label: 'Invitaciones generales', icon: 'i-lucide-mail-plus', to: '/account-invitations' },
-    { label: role === 'reviewer' ? 'Solicitudes de aula' : 'Mi aula', icon: 'i-lucide-school', to: '/enrollment' },
-    { label: role === 'reviewer' ? 'Notas por revisar' : 'Notas', icon: 'i-lucide-clipboard-check', to: '/grades' },
-    { label: 'Publicar ranking escolar', icon: 'i-lucide-megaphone', to: '/school-rankings' },
-    { label: 'Vista previa municipal', icon: 'i-lucide-map', to: '/municipal-ranking' },
-    { label: 'Ranking oficial', icon: 'i-lucide-trophy', to: '/ranking' }
-  ].filter(section => access.includes(section.to))
-})
+const modules = computed(() => dashboardModules(profileRoles.value?.homeRole))
+const activeModule = computed(() => activeDashboardModule(modules.value, route.path))
+const tabPanels = computed(() => dashboardTabPanels(profileRoles.value?.homeRole))
+const tabPanel = computed(() => activeDashboardTabPanel(tabPanels.value, route.path))
 const title = computed(() => route.path === '/account'
   ? 'Mi cuenta'
-  : route.path === '/academic-subjects'
-    ? 'Catálogo de asignaturas'
-    : isClassroomDetail.value
-      ? 'Detalle del aula'
-      : isSchoolDetail.value ? 'Detalle de la escuela' : isReviewerDirectory.value ? 'Gestión de supervisores' : sections.value.find(section => section.to === route.path)?.label ?? 'RankUp')
-const links = computed<NavigationMenuItem[]>(() => sections.value.map(section => ({
+  : tabPanel.value?.label ?? activeModule.value?.links.find(link => link.to === route.path.replace(/\/+$/, ''))?.label ?? 'RankUp')
+const sidebarSections = computed(() => {
+  const panel = tabPanel.value
+  const firstTab = panel?.tabs[0]
+  return panel && firstTab
+    ? [{ label: panel.label, icon: panel.icon, to: firstTab.value, active: true }]
+    : activeModule.value?.links ?? []
+})
+const links = computed<NavigationMenuItem[]>(() => sidebarSections.value.map(section => ({
   ...section,
   exact: section.to !== '/reviewers',
   onSelect: () => { open.value = false }
@@ -130,7 +120,7 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
       v-model:open="open"
       collapsible
       :default-size="16"
-      :ui="{ header: 'h-(--ui-header-height) border-b border-default' }"
+      :ui="{ header: 'h-(--ui-header-height) border-b border-default', body: 'min-h-0 gap-0 overflow-hidden p-0 sm:px-0' }"
     >
       <template #header="{ collapsed }">
         <NuxtLink
@@ -147,12 +137,21 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
         </NuxtLink>
       </template>
       <template #default="{ collapsed }">
-        <UNavigationMenu
-          aria-label="Navegación privada"
-          orientation="vertical"
+        <DashboardModuleSelector
+          v-if="activeModule"
+          :modules="modules"
+          :active="activeModule"
           :collapsed="collapsed"
-          :items="links"
+          @navigate="open = false"
         />
+        <div class="min-h-0 flex-1 overflow-y-auto px-4 py-2 sm:px-6 lg:px-4">
+          <UNavigationMenu
+            aria-label="Navegación privada"
+            orientation="vertical"
+            :collapsed="collapsed"
+            :items="links"
+          />
+        </div>
       </template>
       <template #footer="{ collapsed }">
         <UDropdownMenu
@@ -179,7 +178,7 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
 
     <UDashboardPanel
       id="rankup-private-panel"
-      :ui="usesAlignedTabs ? { body: 'p-0 sm:p-0 [scrollbar-gutter:stable]' } : undefined"
+      :ui="usesAlignedTabs || tabPanel ? { body: 'p-0 sm:p-0 [scrollbar-gutter:stable]' } : undefined"
     >
       <template #header>
         <UDashboardNavbar
@@ -201,7 +200,14 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
         </UDashboardNavbar>
       </template>
       <template #body>
-        <slot />
+        <DashboardModuleTabs
+          v-if="tabPanel"
+          :active-tab="tabPanel.value"
+          :tabs="tabPanel.tabs"
+        >
+          <slot />
+        </DashboardModuleTabs>
+        <slot v-else />
       </template>
     </UDashboardPanel>
   </UDashboardGroup>

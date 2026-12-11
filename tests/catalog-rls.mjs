@@ -102,6 +102,9 @@ try {
   const subjects = await readFile(new URL('subject-catalog-rls.sql', import.meta.url), 'utf8')
   await db.exec('begin;\n' + subjects + '\nrollback;')
   console.log('Subject catalog: role checks, official models, aliases and concurrent edits passed.')
+} catch (error) {
+  console.error(error.message)
+  process.exitCode = 1
 } finally {
   await db.close()
 }

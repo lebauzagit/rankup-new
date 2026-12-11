@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "project": "rankup-new",
+  "baseBranch": "dev",
+  "branchPrefix": "agent/",
+  "architectureDocs": [
+    "docs/development-workflow.md",
+    "README.md",
+    "docs/grades.md",
+    "docs/certification.md",
+    "docs/ranking.md"
+  ],
+  "localSkills": [],
+  "codeRoots": ["app/", "server/", "shared/", "tests/", ".agents/"],
+  "testMirrors": [
+    { "source": "app/features/", "patterns": ["{dir}/{stem}.test.mjs", "tests/{stem}.test.mjs"] },
+    { "source": "server/", "patterns": ["tests/{stem}.test.mjs", "{dir}/{stem}.test.mjs"] },
+    { "source": "shared/", "patterns": ["tests/{stem}.test.mjs", "{dir}/{stem}.test.mjs"] }
+  ],
+  "testInclude": ["tests/**/*.test.mjs", "app/features/**/*.test.mjs", "server/**/*.test.mjs", "shared/**/*.test.mjs"],
+  "commands": {
+    "bootstrap": "pnpm install --frozen-lockfile",
+    "lint": "pnpm exec eslint --no-warn-ignored {code_files}",
+    "test": "bash .agents/run-node-tests.sh {test_files}",
+    "gradesDatabase": "node tests/grades-rls.mjs supabase/migrations/20261205221934_rankup_enrollment.sql supabase/migrations/20261205223717_rankup_grade_drafts.sql",
+    "certificationDatabase": "node tests/certification-rls.mjs supabase/migrations/20261205221934_rankup_enrollment.sql supabase/migrations/20261205223717_rankup_grade_drafts.sql supabase/migrations/20261205232211_rankup_grade_certification.sql",
+    "rankingDatabase": "node tests/ranking-rls.mjs supabase/migrations/20261205221934_rankup_enrollment.sql supabase/migrations/20261205223717_rankup_grade_drafts.sql supabase/migrations/20261205232211_rankup_grade_certification.sql supabase/migrations/20261205234223_rankup_school_ranking.sql",
+    "catalogDatabase": "node tests/catalog-rls.mjs",
+    "progressiveDatabase": "node tests/progressive-grades-rls.mjs"
+  },
+  "rules": [
+    { "id": "deps", "when": ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"], "run": ["bootstrap"] },
+    { "id": "code", "when": ["app/**", "server/**", "shared/**", "tests/**"], "run": ["lint", "test"] },
+    { "id": "grade-permissions", "when": ["supabase/migrations/**", "server/api/grades/index.post.ts", "tests/grades-rls.mjs"], "run": ["gradesDatabase"] },
+    { "id": "certification-permissions", "when": ["supabase/migrations/**", "server/api/grades/review.post.ts", "server/api/grades/submissions.post.ts", "tests/certification-rls.mjs"], "run": ["certificationDatabase"] },
+    { "id": "ranking-calculation", "when": ["supabase/migrations/**", "server/api/ranking/**", "tests/ranking-rls.mjs"], "run": ["rankingDatabase"] },
+    { "id": "catalog-publication", "when": ["supabase/migrations/**", "server/api/catalog/**", "tests/catalog-rls.mjs", "tests/*-rls.sql"], "run": ["catalogDatabase"] },
+    { "id": "progressive-grades", "when": ["supabase/migrations/**", "server/features/student-grades/**", "server/features/grade-review/**", "server/features/ranking/**", "server/api/grades/batch.post.ts", "server/api/grades/review-batch.post.ts", "tests/progressive-grades-rls.*"], "run": ["progressiveDatabase"] }
+  ],
+  "globalChecks": [
+    {
+      "name": "typecheck",
+      "command": "pnpm run typecheck",
+      "when": ["app/**", "server/**", "shared/**", "tsconfig.json", "nuxt.config.ts", "content.config.ts", "package.json", "pnpm-lock.yaml"],
+      "reason": "Nuxt typecheck comprueba el proyecto completo; no se copia la autorización de otro repositorio."
+    },
+    {
+      "name": "build",
+      "command": "pnpm run build",
+      "when": ["nuxt.config.ts", "content.config.ts", "app/app.vue", "app/layouts/**", "app/assets/**", "content/**", "package.json", "pnpm-lock.yaml"],
+      "reason": "El build completo verifica la integración Nuxt, el contenido y la generación de páginas."
+    }
+  ],
+  "designSystem": {
+    "docs": ["docs/ui-conventions.md"],
+    "forbidden": [
+      {
+        "id": "raw-color",
+        "pattern": "\\[#[0-9a-fA-F]{3,8}\\]|(?:color|background|border|fill|stroke)[\\w-]*\\s*[:=]\\s*[\"']?#[0-9a-fA-F]{3,8}\\b|\\b(?i:rgba?|hsla?)\\(",
+        "paths": ["app/**/*.vue"],
+        "severity": "error",
+        "message": "Usa los colores semánticos de Nuxt UI y los tokens existentes."
+      },
+      {
+        "id": "table-action-slot",
+        "pattern": "#(?:actions?|operations?)-cell\\b|#cell\\(actions?\\)",
+        "paths": ["app/features/**/*.vue", "app/pages/**/*.vue"],
+        "severity": "error",
+        "message": "Las acciones van en el detalle o la barra externa, no en columnas de tabla. Revisa también tablas nativas y slots con otros nombres."
+      },
+      {
+        "id": "feature-route-boundary",
+        "pattern": "(?:useFetch|useAsyncData|\\$fetch)\\s*\\(",
+        "paths": ["app/pages/grades.vue", "app/pages/ranking.vue", "app/pages/classrooms.vue"],
+        "severity": "warn",
+        "message": "Al migrar el módulo, deja la ruta como adaptador y mueve datos y lógica a app/features/<feature>/."
+      },
+      {
+        "id": "tw-arbitrary",
+        "pattern": "\\b[a-z][\\w-]*-\\[[^\\]\\s]+\\]",
+        "paths": ["app/**/*.vue"],
+        "severity": "warn",
+        "message": "Prefiere escalas y tokens existentes; justifica valores arbitrarios necesarios."
+      }
+    ],
+    "companions": [
+      { "when": ["app/features/student-grades/**", "app/pages/grades.vue"], "requires": ["docs/grades.md"], "message": "Documenta captura, envío, estados y conservación de foco y valores." },
+      { "when": ["app/features/grade-review/**", "app/components/GradeReviewQueue.vue", "server/api/grades/review.post.ts"], "requires": ["docs/certification.md"], "message": "Documenta decisiones, confirmaciones y auditoría." },
+      { "when": ["app/features/ranking/**", "app/pages/ranking.vue", "server/api/ranking/**"], "requires": ["docs/ranking.md"], "message": "Documenta elegibilidad, ciclos, puntuación y privacidad." },
+      { "when": ["app/features/classrooms/**", "app/pages/classrooms.vue"], "requires": ["docs/classrooms.md"], "message": "Mantén la documentación del feature Aulas." },
+      { "when": ["app/assets/css/main.css", "app/app.config.ts"], "requires": ["docs/ui-conventions.md"], "message": "Documenta cambios de tokens y convenciones compartidas." }
+    ]
+  },
+  "visualQa": {
+    "when": ["app/**/*.vue", "app/assets/**", "app/app.config.ts"],
+    "devCommand": "pnpm dev --host localhost --port 3305",
+    "url": "http://localhost:3305",
+    "notes": "Comparar escritorio 1440x900 y móvil 390x844 con Aulas; comprobar foco, scroll, navegación por teclado y peticiones de red al guardar/enviar. Fijar destinos locales o Dev autorizados en el proceso servidor; no leer .env ni usar producción. Las rutas privadas requieren sesión y fixtures aislados."
+  },
+  "ci": {
+    "workingTree": ".github/workflows/ci.yml: on push, Ubuntu, Node 24, instalación pnpm, lint, typecheck, tests Node, build y smoke del servidor.",
+    "originDev": "La referencia local origin/dev añade node --test tests/*.test.mjs, build y smoke del servidor. Es contexto de lectura; verificar el workflow efectivo antes de publicar."
+  },
+  "protected": [
+    { "action": "fusionar PRs o hacer push a ramas protegidas", "effect": "Modifica ramas compartidas; las fusiones las hace el usuario. No se asume autorización de despliegue." },
+    { "action": "publicar o desplegar la aplicación y ejecutar workflows de despliegue", "effect": "Puede modificar servicios externos; verificar las integraciones antes de cada publicación." },
+    { "action": "aplicar migraciones, fixtures o escrituras en Supabase remoto", "effect": "Modifica datos o permisos externos. Requiere destino Dev y autorización explícitos; nunca producción por defecto." },
+    { "action": "enviar invitaciones, correos o mensajes externos", "effect": "Contacta otras personas; requiere autorización explícita." }
+  ],
+  "notes": [
+    "Perfil propio de RankUp: no usa Vitest, GeneralModal, GenericTable ni herramientas de AI Move.",
+    "Runtime: CI usa Node 24; packageManager exige pnpm 12.23.0. Antes de pnpm, anteponer CODEX_PRIMARY_RUNTIME_ROOT/dependencies/bin al PATH si el runtime existe; si falta, informar sin inventar una ruta.",
+    "Los comandos y versiones se contrastaron con origin/dev; la integración autorizada conserva su CI y dependencias.",
+    "Los comandos nuevos requieren aprobación según vue-app-workflow; no hay preautorizaciones globales copiadas.",
+    "Los tests unitarios usan Node Test Runner. El wrapper Bash conserva las rutas y evita ejecutar toda la suite cuando la selección está vacía.",
+    "Los tests *-rls.mjs usan PGlite aislado y requieren RANKUP_TEST_PGLITE. No instalarlo silenciosamente ni apuntar estos tests a una base remota.",
+    "Los tests SQL se ejecutan mediante su runner o en una base desechable; no se pasan directamente a node --test. Revisar explícitamente traslados, perfiles y roles cuando estén afectados.",
+    "testMirrors no descubre todas las relaciones semánticas entre fuentes y tests: ampliar la selección según consumidores y permisos; justificar los avisos sin espejo.",
+    "Los cambios de documentación se revisan por contenido, enlaces y coherencia; no existe un linter Markdown instalado.",
+    "La adopción feature-first es incremental. Notas, certificación y ranking usan sus propias features; el resto conserva la estructura integrada de dev."
+  ]
+}

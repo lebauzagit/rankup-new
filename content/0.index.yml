@@ -30,7 +30,7 @@ roles:
       to: /docs/getting-started/administrador
 cta:
   title: Tu progreso va primero
-  description: Puedes seguir tus notas sin competir. Si decides participar, aparecerás con un alias cuando todas tus evaluaciones del período estén certificadas y tu escuela haya publicado el ranking.
+  description: Puedes seguir tus notas sin competir. Si decides participar, aparecerás con un alias cuando certifiques las evaluaciones de un ciclo cerrado y tu escuela lo publique. Las evaluaciones futuras no bloquean ese corte.
   links:
     - label: Crear cuenta
       to: /signup

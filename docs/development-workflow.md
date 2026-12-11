@@ -89,10 +89,7 @@ La base configurada es `dev` y el prefijo es `agent/`. Respetar la tabla de rama
 de `agent-workflow-core` y preservar los cambios existentes. Leer otro repositorio
 como referencia no autoriza a sincronizarlo, cambiar sus ramas o reindexarlo.
 
-La CI del checkout actual ejecuta instalación, lint y typecheck en cada push.
-La referencia local `origin/dev` contiene además tests, build y smoke; revisar el
-workflow de la rama que realmente se publicará. No atribuir a la CI local checks
-que solo existen en otra revisión. Las integraciones de despliegue externas no se
+La CI integrada de `dev` ejecuta instalación, lint, typecheck, tests Node, build y smoke del servidor en cada push. Los runners PostgreSQL siguen siendo comprobaciones locales con PGlite; no los ejecuta esa CI. Las integraciones de despliegue externas no se
 pueden deducir únicamente de estos archivos.
 
 Crear este perfil no autoriza commits, push, PR, merge, despliegues, escrituras

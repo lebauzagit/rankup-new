@@ -98,7 +98,7 @@
     "notes": "Comparar escritorio 1440x900 y móvil 390x844 con Aulas; comprobar foco, scroll, navegación por teclado y peticiones de red al guardar/enviar. Fijar destinos locales o Dev autorizados en el proceso servidor; no leer .env ni usar producción. Las rutas privadas requieren sesión y fixtures aislados."
   },
   "ci": {
-    "workingTree": ".github/workflows/ci.yml: on push, Ubuntu, Node 24, instalación pnpm, lint y typecheck; no ejecuta tests ni build en el checkout actual.",
+    "workingTree": ".github/workflows/ci.yml: on push, Ubuntu, Node 24, instalación pnpm, lint, typecheck, tests Node, build y smoke del servidor.",
     "originDev": "La referencia local origin/dev añade node --test tests/*.test.mjs, build y smoke del servidor. Es contexto de lectura; verificar el workflow efectivo antes de publicar."
   },
   "protected": [
@@ -110,13 +110,13 @@
   "notes": [
     "Perfil propio de RankUp: no usa Vitest, GeneralModal, GenericTable ni herramientas de AI Move.",
     "Runtime: CI usa Node 24; packageManager exige pnpm 12.23.0. Antes de pnpm, anteponer CODEX_PRIMARY_RUNTIME_ROOT/dependencies/bin al PATH si el runtime existe; si falta, informar sin inventar una ruta.",
-    "Los comandos y versiones se contrastaron con la referencia local origin/dev, sin sincronizar repositorios.",
+    "Los comandos y versiones se contrastaron con origin/dev; la integración autorizada conserva su CI y dependencias.",
     "Los comandos nuevos requieren aprobación según vue-app-workflow; no hay preautorizaciones globales copiadas.",
     "Los tests unitarios usan Node Test Runner. El wrapper Bash conserva las rutas y evita ejecutar toda la suite cuando la selección está vacía.",
     "Los tests *-rls.mjs usan PGlite aislado y requieren RANKUP_TEST_PGLITE. No instalarlo silenciosamente ni apuntar estos tests a una base remota.",
     "Los tests SQL se ejecutan mediante su runner o en una base desechable; no se pasan directamente a node --test. Revisar explícitamente traslados, perfiles y roles cuando estén afectados.",
     "testMirrors no descubre todas las relaciones semánticas entre fuentes y tests: ampliar la selección según consumidores y permisos; justificar los avisos sin espejo.",
     "Los cambios de documentación se revisan por contenido, enlaces y coherencia; no existe un linter Markdown instalado.",
-    "La adopción feature-first es incremental. Este perfil establece requisitos de trabajo; no significa que la migración de módulos o los ciclos de ranking ya estén implementados."
+    "La adopción feature-first es incremental. Notas, certificación y ranking usan sus propias features; el resto conserva la estructura integrada de dev."
   ]
 }

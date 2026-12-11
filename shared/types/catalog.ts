@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { annualCapturePeriods } from '../utils/capture-calendar.ts'
 
 export const catalogMonthPattern = /^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/
 // eslint-disable-next-line no-control-regex
@@ -31,6 +32,7 @@ export const catalogKeySchema = z.strictObject({
 })
 export const catalogPlanSchema = z.strictObject({
   months: z.array(z.string().regex(catalogMonthPattern)).min(1).max(12),
+  captureDates: z.array(z.strictObject({ key: z.string().min(1).max(30), date: z.iso.date() })).length(10).optional(),
   subjects: z.array(z.strictObject({
     label: label(100),
     systematics: z.array(z.number().int().min(0).max(8)).min(1).max(12),
@@ -44,6 +46,22 @@ export const catalogPlanSchema = z.strictObject({
     subjects: z.array(label(100)).min(2).max(20)
   })).max(10).optional()
 }).superRefine((plan, ctx) => {
+  if (plan.captureDates) {
+    const periods = annualCapturePeriods(plan.months)
+    const dates = new Map(plan.captureDates.map(item => [item.key, item.date]))
+    if (periods.length !== 10 || dates.size !== 10 || periods.some(item => !dates.has(item.key))) {
+      ctx.addIssue({ code: 'custom', path: ['captureDates'], message: 'El calendario requiere los diez períodos del curso anual.' })
+    } else {
+      let previous = ''
+      for (const item of periods) {
+        const date = dates.get(item.key)!
+        if (date < item.coverageStart || date < previous || date > (Number(plan.months[0]!.slice(0, 4)) + 1) + '-08-31') {
+          ctx.addIssue({ code: 'custom', path: ['captureDates'], message: 'Revisa el orden y las fechas de captura del curso.' })
+        }
+        previous = date
+      }
+    }
+  }
   if (new Set(plan.months).size !== plan.months.length) {
     ctx.addIssue({ code: 'custom', path: ['months'], message: 'Hay meses repetidos.' })
   }

@@ -1,6 +1,7 @@
 import type { CatalogPlan } from '~~/shared/types/catalog'
 import { subjectCatalogKey } from '../../../../shared/types/subject-catalog.ts'
 import type { SubjectCatalogRecord } from '~~/shared/types/subject-catalog'
+import { expectedSystematics } from '../../../../shared/utils/capture-calendar.ts'
 
 export function appendCatalogSubjects(plan: CatalogPlan, choices: readonly SubjectCatalogRecord[], partials: number) {
   const keys = new Set(plan.subjects.map(subject => subjectCatalogKey(subject.label)))
@@ -13,7 +14,7 @@ export function appendCatalogSubjects(plan: CatalogPlan, choices: readonly Subje
       label: choice.label,
       partialFormat: choice.partialFormat,
       finalFormat: choice.finalFormat,
-      systematics: plan.months.map(() => 1),
+      systematics: expectedSystematics(plan.months, Boolean(plan.captureDates)),
       partials,
       final: true
     })

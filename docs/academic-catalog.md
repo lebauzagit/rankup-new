@@ -18,12 +18,20 @@ En el formulario del plan, abre **Evaluaciones**, busca y marca las asignaturas 
 ## Configurar y activar
 
 1. Elige un **grado del 7.º al 12.º** y escribe el **año de inicio**. RankUp crea un solo plan para ese grado y curso, por ejemplo 2027–2028. Los planes de períodos anteriores conservan su código, su calendario y sus vínculos.
-2. RankUp fija los diez meses, de septiembre a junio del año siguiente. Añade las asignaturas y revisa sus sistemáticas, parciales y cierre. Se mantiene la regla de un parcial por cada bloque de hasta seis meses académicos. Matemática, Español e Historia tienen prueba final obligatoria; en Educación Física se usan actividades y rendimiento.
+2. RankUp fija los diez meses, de septiembre a junio del año siguiente. Los planes nuevos crean siete sistemáticas (septiembre, octubre, noviembre, enero, febrero, marzo y mayo), dos parciales y un cierre por asignatura. En **Evaluaciones**, ajusta las diez fechas sugeridas de captura antes de activar: primer parcial en diciembre, segundo en abril y finales al principio de julio para evaluar mayo–junio. No se exige sistemática en diciembre, abril ni junio. Matemática, Español e Historia tienen prueba final obligatoria; en Educación Física se usan actividades y rendimiento.
 3. Guarda el borrador si falta alguna evaluación. El editor indica qué mes o asignatura impide activarlo.
 4. Corrige, guarda y confirma **Activar plan**. La base vuelve a comprobar
    los mínimos; crea el plan y sus evaluaciones en una única transacción.
    Las sistemáticas son sobre 20, y los controles y la final sobre 100.
    Después de activar, el plan es de solo lectura.
+
+`captureDates` identifica los planes con este calendario. Los borradores y planes
+anteriores sin este campo conservan su contrato mensual; no se convierten al
+abrirlos. Activar un plan nuevo persiste diez `rankup_capture_periods` y enlaza
+sus evaluaciones; el ranking anual exige las siete sistemáticas previstas,
+manteniendo las ponderaciones 20/30/50. Las fechas orientan al alumno y no
+bloquean sus formularios. Aplicar la migración
+`20261211193000_rankup_capture_periods.sql` antes de usar el nuevo editor.
 
 ### Seminarios conjuntos
 
@@ -53,7 +61,11 @@ privadas. El navegador utiliza la sesión habitual y no una clave privilegiada.
 
 ## Prueba de referencia
 
-En un curso nuevo, añade Historia. Verifica que de septiembre a junio aparezca una sistemática al mes, con dos parciales y una final. Si dejas un mes en cero, el borrador se puede guardar pero no activar. Al completar los diez meses, activar el plan crea trece evaluaciones para Historia. Los planes ya activados y los rankings existentes conservan sus reglas y sus notas.
+En un curso nuevo, añade Historia. Verifica siete sistemáticas, dos parciales y
+una final: diez evaluaciones. Ajusta la fecha del cierre en julio y comprueba
+que sigue evaluando mayo–junio. Un mes con parcial o cierre no requiere
+sistemática. Los borradores y planes anteriores sin `captureDates` conservan su
+calendario mensual, sus requisitos y sus notas.
 
 `tests/catalog-rls.mjs` aplica las migraciones en PGlite y ejecuta
 `tests/catalog-rls.sql`. Configura `RANKUP_TEST_PGLITE` como en

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { appendCatalogSubjects } from '../app/features/academic-plans/utils/subject-selection.ts'
 import { fixedSubjectModel, subjectCatalogKey, subjectModelDefaults } from '../shared/types/subject-catalog.ts'
+import { academicCourseFromYear } from '../shared/utils/academic-course.ts'
+import { annualCapturePeriods } from '../shared/utils/capture-calendar.ts'
 
 const subject = (label, fields = {}) => ({
   id: '11111111-1111-4111-8111-111111111111', label, active: true, revision: 1,
@@ -24,4 +26,14 @@ test('copies selected formats into a draft without a live link to catalog settin
   physics.finalFormat = 'project'
   assert.equal(added.finalFormat, 'tickets')
   assert.equal(appendCatalogSubjects({ ...draft, subjects: Array(20).fill(subject('Otra')) }, [physics], 2).length, 0)
+})
+
+test('new annual plan subjects use seven systematics while existing plans retain monthly requirements', () => {
+  const months = academicCourseFromYear('2026').months
+  const draft = { months, subjects: [], captureDates: annualCapturePeriods(months).map(p => ({ key: p.key, date: p.captureDate })) }
+  const [added] = appendCatalogSubjects(draft, [subject('Historia', { partialFormat: 'exam', finalFormat: 'exam' })], 2)
+  assert.deepEqual(added.systematics, [1, 1, 1, 0, 1, 1, 1, 0, 1, 0])
+  assert.equal(added.partials + Number(added.final) + added.systematics.reduce((sum, count) => sum + count, 0), 10)
+  const [legacy] = appendCatalogSubjects({ months, subjects: [] }, [subject('Historia')], 2)
+  assert.deepEqual(legacy.systematics, months.map(() => 1))
 })

@@ -13,7 +13,7 @@ const {
   grade, period, courseYear, fixedCalendar, setCourseYear, revision, activated, form, month,
   seminarName, seminarSubjects, pending, confirming, groupFor,
   seminarOptions, dirty, count, formatItems, requiredPartials,
-  monthlyComplete, displayedFormat, formatLabel, incomplete,
+  monthlyComplete, displayedFormat, formatLabel, incomplete, capturePeriods, expectedMonthly,
   addMonth, addSubjects, addSeminar, removeSeminar, removeMonth,
   removeSubject, submit
 } = useAcademicPlanEditor(props.record)
@@ -175,6 +175,30 @@ async function save(action: 'save' | 'activate') {
       </template>
       <template #evaluations>
         <fieldset
+          v-if="form.captureDates"
+          :disabled="!editable || pending"
+          class="mb-6 space-y-4"
+        >
+          <legend class="mb-2 font-medium">
+            Calendario de captura
+          </legend>
+          <p class="text-sm text-muted">
+            Diez formularios por alumno, con todas las asignaturas. Ajusta las fechas sugeridas antes de activar el plan; no bloquean la captura.
+          </p>
+          <UFormField
+            v-for="entry in form.captureDates"
+            :key="entry.key"
+            :label="capturePeriods.find(item => item.key === entry.key)?.label"
+            :description="'Período evaluado: ' + capturePeriods.find(item => item.key === entry.key)?.coverageStart + ' — ' + capturePeriods.find(item => item.key === entry.key)?.coverageEnd"
+          >
+            <UInput
+              v-model="entry.date"
+              type="date"
+              class="w-full sm:w-auto"
+            />
+          </UFormField>
+        </fieldset>
+        <fieldset
           :disabled="!editable || pending"
           class="min-w-0 space-y-5"
         >
@@ -256,7 +280,7 @@ async function save(action: 'save' | 'activate') {
                       v-if="monthlyComplete(row)"
                       class="text-sm text-muted"
                     >
-                      Una por mes ({{ form.months.length }} en total).
+                      {{ form.captureDates ? 'Una en cada mes sin parcial ni cierre' : 'Una por mes' }} ({{ row.systematics.reduce((sum, count) => sum + count, 0) }} en total).
                     </p>
                     <details
                       v-else
@@ -273,7 +297,7 @@ async function save(action: 'save' | 'activate') {
                       >
                         <USelect
                           v-model="row.systematics[i]"
-                          :items="!editable ? [row.systematics[i] ?? 0] : [0, 1]"
+                          :items="!editable ? [row.systematics[i] ?? 0] : form.captureDates ? [expectedMonthly[i] ?? 0] : [0, 1]"
                           :aria-label="row.label + ': evaluaciones previstas para ' + label"
                           class="w-full"
                         />

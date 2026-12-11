@@ -1,10 +1,30 @@
-name: ci
+name: RankUp Linux pilot bundle
 
-on: push
+on:
+  push:
+    branches: [agent/pilot-build-54aa129]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rankup-pilot-build-54aa129
+  cancel-in-progress: false
 
 jobs:
   ci:
+    timeout-minutes: 15
     runs-on: ${{ matrix.os }}
+    env:
+      SUPABASE_URL: ''
+      SUPABASE_PUBLISHABLE_KEY: ''
+      NUXT_SUPABASE_URL: ''
+      NUXT_SUPABASE_PUBLISHABLE_KEY: ''
+      NUXT_RANKUP_APP_ORIGIN: https://srv44139-206152.vps.etecsa.cu
+      NUXT_PUBLIC_SITE_URL: https://srv44139-206152.vps.etecsa.cu
+      NUXT_PUBLIC_RANKUP_GOOGLE_ENABLED: 'false'
+      NUXT_RANKUP_INVITATION_SECRET: ''
+      NUXT_RANKUP_RECOVERY_SIGNING_KEY: ''
 
     strategy:
       matrix:
@@ -14,6 +34,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: 54aa129473c111da2af5bf27e736ccd6682dfeda
+          persist-credentials: false
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -25,7 +48,7 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Lint
         run: pnpm run lint
@@ -54,3 +77,26 @@ jobs:
           done
           cat "$RUNNER_TEMP/rankup-smoke.log"
           exit 1
+
+      - name: Package the approved Linux release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '54aa129473c111da2af5bf27e736ccd6682dfeda'
+          test -s .output/server/index.mjs
+          printf '%s\n' '{"source":"54aa129473c111da2af5bf27e736ccd6682dfeda","platform":"linux-x64","supabaseProject":"xqorwfuvbwjuoqwewxyv","runtimeConfigRequired":true}' > .output/rankup-release.json
+          tar -czf "$RUNNER_TEMP/release.tar.gz" .output
+          test "$(stat -c %s "$RUNNER_TEMP/release.tar.gz")" -le 400000000
+          cd "$RUNNER_TEMP"
+          sha256sum release.tar.gz > release.sha256
+
+      - name: Upload the verified Linux release
+        uses: actions/upload-artifact@v7
+        with:
+          name: rankup-linux-54aa129473c111da2af5bf27e736ccd6682dfeda
+          path: |
+            ${{ runner.temp }}/release.tar.gz
+            ${{ runner.temp }}/release.sha256
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0

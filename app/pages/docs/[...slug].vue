@@ -29,7 +29,7 @@ useSeoMeta({
   ogDescription: description
 })
 
-defineOgImage('Saas', { title, description, headline: 'Docs' })
+usePublicSeo()
 </script>
 
 <template>

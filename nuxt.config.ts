@@ -1,12 +1,16 @@
-// https://nuxt.com/docs/api/configuration/nuxt-config
+import { siteOrigin } from './shared/utils/public-site'
+import { privatePageRule } from './shared/utils/search-indexing'
+
+// The pilot origin is explicit and can be overridden for another deployment.
+const publicOrigin = siteOrigin(process.env.NUXT_PUBLIC_SITE_URL || process.env.NUXT_SITE_URL || 'https://srv44139-206152.vps.etecsa.cu', process.env.NODE_ENV === 'development')
+
 export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
     '@nuxt/image',
     '@nuxt/ui',
     '@nuxt/content',
-    '@vueuse/nuxt',
-    'nuxt-og-image'
+    '@vueuse/nuxt'
   ],
 
   devtools: {
@@ -39,31 +43,33 @@ export default defineNuxtConfig({
     rankupRecoverySigningKey: '',
     rankupAppOrigin: process.env.NODE_ENV === 'development' ? 'http://localhost:3305' : '',
     public: {
-      rankupGoogleEnabled: false
+      rankupGoogleEnabled: false,
+      siteUrl: publicOrigin,
+      rankupMetricsEnabled: true
     }
   },
 
   routeRules: {
     '/forgot-password': { prerender: false },
-    '/reset-password': { prerender: false, headers: { 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' } },
-    '/auth/invite': { prerender: false, headers: { 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' } },
-    '/dashboard': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/enrollment': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/grades': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/ranking': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/account': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/academic-subjects': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/catalog': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/classrooms': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/account-invitations': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/reviewers': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/reviewers/*': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/reviewers/invitations/*': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/classrooms/*': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/municipal-ranking': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/school-rankings': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/territorial-catalog': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
-    '/territorial-catalog/escuelas/*': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/reset-password': { prerender: false, headers: { ...privatePageRule.headers, 'referrer-policy': 'no-referrer' } },
+    '/auth/invite': { prerender: false, headers: { ...privatePageRule.headers, 'referrer-policy': 'no-referrer' } },
+    '/dashboard': privatePageRule,
+    '/enrollment': privatePageRule,
+    '/grades': privatePageRule,
+    '/ranking': privatePageRule,
+    '/account': privatePageRule,
+    '/academic-subjects': privatePageRule,
+    '/catalog': privatePageRule,
+    '/classrooms': privatePageRule,
+    '/account-invitations': privatePageRule,
+    '/reviewers': privatePageRule,
+    '/reviewers/*': privatePageRule,
+    '/reviewers/invitations/*': privatePageRule,
+    '/classrooms/*': privatePageRule,
+    '/municipal-ranking': privatePageRule,
+    '/school-rankings': privatePageRule,
+    '/territorial-catalog': privatePageRule,
+    '/territorial-catalog/escuelas/*': privatePageRule,
     '/docs': { redirect: '/docs/getting-started', prerender: false }
   },
 
@@ -78,14 +84,8 @@ export default defineNuxtConfig({
     }
   },
 
-  ogImage: {
-    zeroRuntime: true
-  },
-
   prerender: {
-    routes: [
-      '/'
-    ],
-    crawlLinks: true
+    routes: publicOrigin ? ['/'] : [],
+    crawlLinks: Boolean(publicOrigin)
   }
 })

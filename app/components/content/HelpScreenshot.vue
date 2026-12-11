@@ -1,12 +1,14 @@
 <script setup lang="ts">
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   light: string
   dark: string
   alt: string
   width: number
   height: number
   caption?: string
-}>()
+  loading?: 'lazy' | 'eager'
+  fetchpriority?: 'auto' | 'high' | 'low'
+}>(), { loading: 'lazy', fetchpriority: 'auto' })
 
 const colorMode = useColorMode()
 const mounted = ref(false)
@@ -28,7 +30,8 @@ const source = computed(() => mounted.value && colorMode.value === 'dark' ? prop
       :alt="alt"
       :width="width"
       :height="height"
-      loading="lazy"
+      :loading="loading"
+      :fetchpriority="fetchpriority"
       decoding="async"
       class="block h-auto w-full rounded-lg border border-default"
     >

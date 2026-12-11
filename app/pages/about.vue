@@ -2,6 +2,8 @@
 const githubProfile = 'https://github.com/lebauzagit'
 const description = 'Conoce a Luis Enrique Bauza, creador de RankUp, y explora sus proyectos en GitHub.'
 
+usePublicSeo()
+
 useSeoMeta({
   title: 'Acerca de RankUp',
   description,

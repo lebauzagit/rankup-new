@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { routeRobots } from '../shared/utils/search-indexing'
+
 const colorMode = useColorMode()
 const route = useRoute()
 
@@ -20,15 +22,14 @@ useHead({
 
 useSeoMeta({
   titleTemplate: '%s · RankUp',
-  twitterCard: 'summary_large_image'
+  twitterCard: 'summary_large_image',
+  robots: () => routeRobots(route.meta)
 })
 
 const { data: navigation } = await useAsyncData('navigation', () => queryCollectionNavigation('docs'), {
   transform: data => data.find(item => item.path === '/docs')?.children || []
 })
-const { data: files } = useLazyAsyncData('search', () => queryCollectionSearchSections('docs'), {
-  server: false
-})
+const files = useHelpSearch()
 
 provide('navigation', navigation)
 </script>

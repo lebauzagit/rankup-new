@@ -3,22 +3,14 @@ const { data: page } = await useAsyncData('index', () => queryCollection('index'
 
 const title = 'RankUp · Sigue tu progreso escolar'
 const description = page.value?.description
-const shareImage = '/images/social/rankup-progreso-oscuro-1200x630.jpg'
-const shareImageAlt = 'Panel de alumno de RankUp en modo oscuro, con datos ficticios.'
+usePublicSeo()
 
 useSeoMeta({
   titleTemplate: '%s',
   title,
   description,
   ogTitle: title,
-  ogDescription: description,
-  ogImage: shareImage,
-  ogImageAlt: shareImageAlt,
-  ogImageType: 'image/jpeg',
-  ogImageWidth: 1200,
-  ogImageHeight: 630,
-  twitterImage: shareImage,
-  twitterImageAlt: shareImageAlt
+  ogDescription: description
 })
 </script>
 
@@ -58,6 +50,8 @@ useSeoMeta({
           </UBadge>
         </div>
         <HelpScreenshot
+          loading="eager"
+          fetchpriority="high"
           light="/images/help/alumno-inicio-light.jpg"
           dark="/images/help/alumno-inicio-dark.jpg"
           alt="Panel de alumno: evaluaciones del período, notas certificadas, notas en revisión y avance de certificación."

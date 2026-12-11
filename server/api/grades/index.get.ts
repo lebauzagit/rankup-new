@@ -1,6 +1,7 @@
 import * as z from 'zod'
 import type { GradeSubmission } from '../../../shared/types/certification'
 import type { GradeDraft, GradeEnrollment, GradeExam } from '../../../shared/types/grades'
+import { readGradePages } from '../../utils/read-grade-pages'
 import { requireEnrollmentSession } from '../../utils/rankup-enrollment'
 
 export default defineEventHandler(async (event) => {
@@ -45,25 +46,20 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const [catalog, drafts, submissions] = await Promise.all([
-    client.from('rankup_exams').select('id, subject_label, exam_label, max_score, shared_subjects')
-      .eq('grade_label', active.classroom.grade_label).eq('period_key', active.period_key)
-      .order('subject_label').order('exam_label').order('id').limit(101)
-      .overrideTypes<GradeExam[], { merge: false }>(),
-    client.from('rankup_grade_drafts').select('exam_id, score').eq('enrollment_id', active.id)
-      .overrideTypes<GradeDraft[], { merge: false }>(),
-    client.from('rankup_current_grade_submissions').select('id, enrollment_id, exam_id, score, max_score, status, return_reason, recognized_from_transfer')
-      .eq('enrollment_id', active.id).overrideTypes<GradeSubmission[], { merge: false }>()
+  const [exams, drafts, submissions] = await Promise.all([
+    readGradePages((from, to) =>
+      client.from('rankup_exams').select('id, subject_label, exam_label, max_score, shared_subjects')
+        .eq('grade_label', active.classroom.grade_label).eq('period_key', active.period_key)
+        .order('subject_label').order('exam_label').order('id').range(from, to)
+        .overrideTypes<GradeExam[], { merge: false }>()),
+    readGradePages((from, to) =>
+      client.from('rankup_grade_drafts').select('exam_id, score').eq('enrollment_id', active.id)
+        .order('exam_id').range(from, to).overrideTypes<GradeDraft[], { merge: false }>()),
+    readGradePages((from, to) =>
+      client.from('rankup_current_grade_submissions').select('id, enrollment_id, exam_id, score, max_score, status, return_reason, recognized_from_transfer')
+        .eq('enrollment_id', active.id).order('id').range(from, to)
+        .overrideTypes<GradeSubmission[], { merge: false }>())
   ])
-  if (catalog.error || drafts.error || submissions.error) throw createError({ statusCode: 503, statusMessage: 'Grades are unavailable' })
-  return {
-    isReviewer: false,
-    enrollments,
-    activeId: active.id,
-    historical: false,
-    exams: catalog.data.slice(0, 100),
-    drafts: drafts.data,
-    submissions: submissions.data,
-    moreExams: catalog.data.length > 100
-  }
+  if (!exams || !drafts || !submissions) throw createError({ statusCode: 503, statusMessage: 'Grades are unavailable' })
+  return { isReviewer: false, enrollments, activeId: active.id, historical: false, exams, drafts, submissions, moreExams: false }
 })

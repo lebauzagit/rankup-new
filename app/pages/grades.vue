@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import GradeReviewQueue from '~/features/grade-review/views/GradeReviewQueue.vue'
+import { gradeBatchItem, normalizeGradeScore, runGradeBatch } from '~/features/student-grades/utils/gradeBatch'
 import type { GradeExam } from '../../shared/types/grades'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
@@ -82,14 +83,79 @@ function savedLabel(examId: string) {
   const score = savedScores.value.get(examId)
   return score === undefined ? 'Sin registrar' : 'Borrador: ' + numberFormat.format(score)
 }
+const confirmBatchSend = ref(false)
+const batchSending = ref(false)
+const batchSaving = ref(false)
+const batchProgress = ref({ done: 0, total: 0 })
+const batchBusy = computed(() => saving.value || sending.value || batchSaving.value || batchSending.value)
+const editableExams = computed(() => (data.value?.exams ?? []).filter(exam => ['missing', 'draft', 'returned'].includes(examState(exam.id))))
+const editedExams = computed(() => editableExams.value.filter((exam) => {
+  const value = values[fieldKey(exam.id)]
+  return value !== undefined && (!!value.trim() || savedScores.value.has(exam.id))
+}))
+const readyExams = computed(() => editableExams.value.filter(exam => editedExams.value.includes(exam) || savedScores.value.has(exam.id)))
+
+function preserveSubject() {
+  if (activeGroup.value) selectedSubject.value = activeGroup.value.subject
+}
+
+async function runBatch(send: boolean) {
+  if (batchBusy.value || !data.value?.activeId || data.value.historical) return
+  const enrollmentId = data.value.activeId
+  const exams = send ? readyExams.value : editedExams.value
+  if (!exams.length) return
+
+  const items = []
+  for (const exam of exams) {
+    const raw = values[fieldKey(exam.id)]
+    const score = raw === undefined ? undefined : normalizeGradeScore(raw, exam.max_score)
+    if (score === null) {
+      confirmBatchSend.value = false
+      toast.add({
+        title: 'Revisa la nota de «' + exam.exam_label + '».',
+        description: 'Debe estar entre 0 y ' + numberFormat.format(exam.max_score) + ', con hasta dos decimales. No se procesó ninguna nota.',
+        color: 'error'
+      })
+      return
+    }
+    items.push(gradeBatchItem(exam, score))
+  }
+
+  preserveSubject()
+  confirmBatchSend.value = false
+  const busy = send ? batchSending : batchSaving
+  batchProgress.value = { done: 0, total: items.length }
+  busy.value = true
+  try {
+    const { completed, failed } = await runGradeBatch(items, async (examId, score) => {
+      await $fetch('/api/grades', { method: 'POST', body: { enrollmentId, examId, score } })
+      values[enrollmentId + ':' + examId] = undefined
+    }, send
+      ? async (examId) => { await $fetch('/api/grades/submissions', { method: 'POST', body: { enrollmentId, examId } }) }
+      : undefined, () => { batchProgress.value.done++ })
+    await refresh()
+    const summary = completed.length + ' de ' + items.length + (send ? ' notas enviadas a revisión.' : ' borradores guardados.')
+    toast.add({
+      title: summary,
+      description: failed.length
+        ? failed.map(({ item, stage }) => item.label + (stage === 'submit' ? ' (no enviada)' : ' (no guardada)')).join(' · ')
+        : undefined,
+      color: failed.length ? 'warning' : 'success'
+    })
+  } finally {
+    busy.value = false
+  }
+}
+
 async function save(exam: GradeExam) {
-  if (saving.value || !data.value?.activeId || data.value.historical) return
+  if (batchBusy.value || !data.value?.activeId || data.value.historical) return
   const key = fieldKey(exam.id)
   const score = (values[key] ?? '').trim().replace(',', '.')
   if (!/^[0-9]{1,6}(?:[.][0-9]{1,2})?$/.test(score) || Number(score) > exam.max_score) {
     toast.add({ title: 'Escribe una nota entre 0 y ' + numberFormat.format(exam.max_score) + ', con hasta dos decimales.', color: 'error' })
     return
   }
+  preserveSubject()
   saving.value = true
   try {
     await $fetch('/api/grades', { method: 'POST', body: { enrollmentId: data.value.activeId, examId: exam.id, score } })
@@ -104,9 +170,10 @@ async function save(exam: GradeExam) {
 }
 
 async function submitGrade(exam: GradeExam) {
-  if (sending.value || saving.value || !data.value?.activeId || data.value.historical || !savedScores.value.has(exam.id)) return
+  if (batchBusy.value || !data.value?.activeId || data.value.historical || !savedScores.value.has(exam.id)) return
   const current = submissions.value.get(exam.id)
   if (current && current.status !== 'returned') return
+  preserveSubject()
   sending.value = true
   try {
     await $fetch('/api/grades/submissions', { method: 'POST', body: { enrollmentId: data.value.activeId, examId: exam.id } })
@@ -145,7 +212,7 @@ async function submitGrade(exam: GradeExam) {
         </UButton>
       </div>
       <p
-        v-else-if="status === 'pending' || status === 'idle'"
+        v-else-if="!data && (status === 'pending' || status === 'idle')"
         role="status"
         class="text-muted"
       >
@@ -171,7 +238,7 @@ async function submitGrade(exam: GradeExam) {
             v-model="enrollmentChoice"
             :items="enrollmentOptions"
             value-key="value"
-            :disabled="saving || sending"
+            :disabled="batchBusy"
             class="w-full"
           />
         </UFormField>
@@ -218,6 +285,69 @@ async function submitGrade(exam: GradeExam) {
               </dd>
             </div>
           </dl>
+
+          <UCard v-if="!data.historical">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="space-y-1">
+                <h2 class="font-semibold">
+                  Completa tu período
+                </h2>
+                <p
+                  v-if="summary.certified < summary.total"
+                  class="text-sm text-muted"
+                >
+                  Para participar en el ranking, necesitas certificar todas las evaluaciones del período. Te faltan {{ summary.total - summary.certified }} de {{ summary.total }} por certificar.
+                </p>
+                <p
+                  v-else
+                  class="text-sm text-muted"
+                >
+                  Ya tienes todas las notas certificadas. Para participar, activa tu alias en un ranking escolar publicado que incluya tu aula.
+                </p>
+              </div>
+              <UButton
+                v-if="summary.certified === summary.total"
+                to="/ranking"
+                variant="soft"
+                icon="i-lucide-trophy"
+              >
+                Ir a Ranking oficial
+              </UButton>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+              <UButton
+                type="button"
+                size="sm"
+                variant="soft"
+                icon="i-lucide-save"
+                :loading="batchSaving"
+                :disabled="batchBusy || !editedExams.length"
+                @click="runBatch(false)"
+              >
+                Guardar borradores ({{ editedExams.length }})
+              </UButton>
+              <UButton
+                type="button"
+                size="sm"
+                icon="i-lucide-send"
+                :loading="batchSending"
+                :disabled="batchBusy || !readyExams.length"
+                @click="confirmBatchSend = true"
+              >
+                Enviar a revisión ({{ readyExams.length }})
+              </UButton>
+              <p class="basis-full text-xs text-muted">
+                Incluye todas las asignaturas del período, aunque no estén visibles. No envía notas vacías, ya enviadas ni certificadas.
+              </p>
+              <p
+                v-if="batchSaving || batchSending"
+                role="status"
+                class="basis-full text-sm text-muted"
+              >
+                Procesadas: {{ batchProgress.done }} de {{ batchProgress.total }}
+              </p>
+            </div>
+          </UCard>
 
           <div class="grid min-w-0 items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
             <UCard
@@ -362,7 +492,7 @@ async function submitGrade(exam: GradeExam) {
                             :model-value="values[fieldKey(exam.id)] ?? (savedScores.get(exam.id)?.toString() ?? '')"
                             inputmode="decimal"
                             :placeholder="savedLabel(exam.id)"
-                            :disabled="saving || sending"
+                            :disabled="batchBusy"
                             class="w-full"
                             @update:model-value="values[fieldKey(exam.id)] = String($event)"
                           />
@@ -370,7 +500,7 @@ async function submitGrade(exam: GradeExam) {
                         <UButton
                           type="submit"
                           size="sm"
-                          :disabled="saving || sending || !values[fieldKey(exam.id)]?.trim()"
+                          :disabled="batchBusy || !values[fieldKey(exam.id)]?.trim()"
                         >
                           Guardar borrador
                         </UButton>
@@ -379,7 +509,7 @@ async function submitGrade(exam: GradeExam) {
                           type="button"
                           variant="outline"
                           size="sm"
-                          :disabled="saving || sending || values[fieldKey(exam.id)] !== undefined"
+                          :disabled="batchBusy || values[fieldKey(exam.id)] !== undefined"
                           @click="submitGrade(exam)"
                         >
                           {{ examState(exam.id) === 'returned' ? 'Reenviar a revisión' : 'Enviar a revisión' }}
@@ -392,11 +522,34 @@ async function submitGrade(exam: GradeExam) {
             </div>
           </div>
         </section>
+        <UModal
+          v-model:open="confirmBatchSend"
+          title="Enviar notas a revisión"
+          :description="'Se enviarán ' + readyExams.length + ' notas del período seleccionado, de todas las asignaturas. Si editaste alguna, primero se guardará la nota nueva.'"
+        >
+          <template #footer>
+            <UButton
+              type="button"
+              color="neutral"
+              variant="ghost"
+              @click="confirmBatchSend = false"
+            >
+              Cancelar
+            </UButton>
+            <UButton
+              type="button"
+              :disabled="batchBusy || !readyExams.length"
+              @click="runBatch(true)"
+            >
+              Confirmar envío
+            </UButton>
+          </template>
+        </UModal>
         <p
           v-if="data.moreExams"
           class="text-sm text-muted"
         >
-          Se muestran los primeros 100 exámenes del período.
+          Se muestran las primeras 100 notas certificadas de esta matrícula histórica.
         </p>
       </template>
     </template>

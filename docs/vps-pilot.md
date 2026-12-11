@@ -25,6 +25,11 @@ la base, claves ni datos de producción. No necesitas Docker en el VPS.
 
 ## 2. Compila y configura el servicio
 
+El dominio actual es `https://srv44139-206152.vps.etecsa.cu`. Revisa
+[SEO y métricas](seo-and-metrics.md) antes de compilar: `NUXT_PUBLIC_SITE_URL`
+debe coincidir durante el build y la ejecución. Si usas otro hostname,
+configúralo también en Caddy y en las redirecciones de Supabase Auth.
+
 - Usa Linux, Node.js 24 y pnpm 12.23.0, como en el repositorio. Usa un usuario de
   despliegue con acceso de lectura al repo privado, distinto de la cuenta
   de servicio `rankup`, que no necesita acceso SSH.

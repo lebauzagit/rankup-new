@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { readNuxtConfig } from './helpers/nuxt-config.mjs'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 
@@ -26,5 +27,8 @@ test('Destructive actions are reachable only from their details, not from table 
   assert.match(invitation, /<NuxtLink[\s\S]*:to="detailPath\(row\.original\.id\)"/)
   assert.match(invitation, /<ClientOnly v-if="invitationId && target && !error">[\s\S]*to="#rankup-dashboard-page-actions"[\s\S]*aria-label="Cancelar invitación"/)
   assert.match(directory, /<ClientOnly v-if="reviewerId && current && selectedSchool">[\s\S]*to="#rankup-dashboard-page-actions"[\s\S]*aria-label="Retirar acceso a la escuela"/)
-  assert.match(read('nuxt.config.ts'), /'\/reviewers\/invitations\/\*':[^\n]+private, no-store/)
+  const rule = readNuxtConfig().routeRules['/reviewers/invitations/*']
+  assert.equal(rule.prerender, false)
+  assert.equal(rule.headers['cache-control'], 'private, no-store')
+  assert.equal(rule.headers['x-robots-tag'], 'noindex')
 })

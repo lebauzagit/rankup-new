@@ -236,6 +236,9 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+      web-vitals:
+        specifier: 6.2.3
+        version: 6.2.3
     devDependencies:
       "@types/pdfmake":
         specifier: 0.3.5
@@ -6668,6 +6671,10 @@ packages:
   xmldoc@2.0.3:
     resolution: {integrity: sha512-6gRk4NY/Jvg67xn7OzJuxLRsGgiXBaPUQplVJ/9l99uIugxh4FTOewYz5ic8WScj7Xx/2WvhENiQKwkK9RpE4w==}
     engines: {node: '>=12.0.0'}
+
+  web-vitals@6.2.3:
+    resolution: {integrity: sha512-Dmy+vdO1UPMqXiAtZSNayhl4f794Bxfd94W4HIj2HlYtczEQfEOon969memlcpcHrTuOKLa5baFjX7WbgmOq+A==}
+
 
 snapshots:
 
@@ -14244,3 +14251,5 @@ snapshots:
   xmldoc@2.0.3:
     dependencies:
       sax: 1.6.1
+
+  web-vitals@6.2.3: {}

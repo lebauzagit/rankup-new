@@ -21,7 +21,7 @@ watch(searchOpen, (value) => {
 
 const items = computed(() => navLinks.map(link => ({
   ...link,
-  active: link.to === '/docs/getting-started' ? isDocs.value : route.path === '/'
+  active: link.to === '/docs/getting-started' ? isDocs.value : route.path === link.to
 })))
 </script>
 

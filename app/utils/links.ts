@@ -9,4 +9,9 @@ export const navLinks: NavigationMenuItem[] = [{
   label: 'Guía de uso',
   icon: 'i-lucide-book-open',
   to: '/docs/getting-started'
+}, {
+  label: 'Acerca de',
+  icon: 'i-lucide-info',
+  to: '/about',
+  exact: true
 }]

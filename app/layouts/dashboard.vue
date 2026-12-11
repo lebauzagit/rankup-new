@@ -86,6 +86,12 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
       onSelect: () => { open.value = false }
     },
     {
+      label: 'Guía de uso',
+      icon: 'i-lucide-book-open',
+      to: '/docs/getting-started',
+      onSelect: () => { open.value = false }
+    },
+    {
       label: 'Avatar',
       icon: 'i-lucide-image',
       to: '/account#avatar',

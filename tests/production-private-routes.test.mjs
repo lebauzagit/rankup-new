@@ -2,12 +2,11 @@ import assert from 'node:assert/strict'
 import { globSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
+import { readNuxtConfig } from './helpers/nuxt-config.mjs'
 
 test('authenticated pages are neither prerendered nor cached', () => {
   const pages = new URL('../app/pages/', import.meta.url)
-  const config = readFileSync(new URL('../nuxt.config.ts', import.meta.url), 'utf8')
-  const rules = new Map([...config.matchAll(/^\s*'([^']+)': \{([^\r\n]*)\}/gm)]
-    .map(([, route, rule]) => [route, rule]))
+  const rules = readNuxtConfig().routeRules
   const protectedPages = globSync('**/*.vue', { cwd: fileURLToPath(pages) })
     .map(file => file.replaceAll('\\', '/'))
     .filter(file => /middleware:\s*['"]auth['"]/.test(readFileSync(new URL(file, pages), 'utf8')))
@@ -16,8 +15,9 @@ test('authenticated pages are neither prerendered nor cached', () => {
   for (const file of protectedPages) {
     const route = ('/' + file.replace(/\.vue$/, '')).replace(/\/index$/, '') || '/'
     const singleSegmentRule = route.replace(/\[[^/\]]+\]/g, '*')
-    const rule = rules.get(route) ?? rules.get(singleSegmentRule) ?? ''
-    assert.match(rule, /\bprerender:\s*false\b/, route + ' must not be prerendered')
-    assert.match(rule, /'cache-control':\s*'private, no-store'/, route + ' must not be cached')
+    const rule = rules[route] ?? rules[singleSegmentRule]
+    assert.equal(rule?.prerender, false, route + ' must not be prerendered')
+    assert.equal(rule?.headers?.['cache-control'], 'private, no-store', route + ' must not be cached')
+    assert.equal(rule?.headers?.['x-robots-tag'], 'noindex', route + ' must not be indexed')
   }
 })

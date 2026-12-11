@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { adjacentListItems } from '../shared/utils/list-navigation.ts'
 import { schoolPath } from '../app/features/territorial-catalog/utils/school-navigation.ts'
+import { readNuxtConfig } from './helpers/nuxt-config.mjs'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 
@@ -21,7 +22,10 @@ test('schools use the shared detail pattern and keep edit and delete as explicit
   const detail = read('app/features/territorial-catalog/views/SchoolDetail.vue')
   const list = read('app/features/territorial-catalog/views/TerritorialCatalogView.vue')
   assert.match(read('app/pages/territorial-catalog/escuelas/[id].vue'), /middleware: 'auth'/)
-  assert.match(read('nuxt.config.ts'), /'\/territorial-catalog\/escuelas\/\*': \{ prerender: false, headers: \{ 'cache-control': 'private, no-store'/)
+  const rule = readNuxtConfig().routeRules['/territorial-catalog/escuelas/*']
+  assert.equal(rule.prerender, false)
+  assert.equal(rule.headers['cache-control'], 'private, no-store')
+  assert.equal(rule.headers['x-robots-tag'], 'noindex')
   assert.match(list, /v-model:view-context="schoolContext"/)
   assert.match(list, /:on-row-select="openSchool"/)
   assert.match(detail, /<CustomBreadcrumb[^>]*:previous-to=[^>]*:next-to=/)

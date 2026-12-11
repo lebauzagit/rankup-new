@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { runInNewContext } from 'node:vm'
 import test from 'node:test'
-import { routeRobots, privatePageRule } from '../shared/utils/search-indexing.ts'
-import { siteOrigin } from '../shared/utils/public-site.ts'
+import { routeRobots } from '../shared/utils/search-indexing.ts'
+import { readNuxtConfig } from './helpers/nuxt-config.mjs'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 
@@ -18,11 +17,7 @@ test('dashboard, auth layouts and auth middleware are nonindexable; public route
 })
 
 test('every existing authenticated route has noindex HTTP protection and retains no-store', () => {
-  // Evaluate the actual config data without bootstrapping Nuxt or reading .env.
-  const source = read('nuxt.config.ts').replace(/^import .*$/gm, '').replace('export default defineNuxtConfig', 'globalThis.config = defineNuxtConfig')
-  const context = { siteOrigin, privatePageRule, process: { env: { NODE_ENV: 'production' } }, defineNuxtConfig: config => config }
-  runInNewContext(source, context)
-  const rules = context.config.routeRules
+  const rules = readNuxtConfig().routeRules
   let count = 0
   for (const file of readdirSync(new URL('../app/pages/', import.meta.url), { recursive: true }).filter(file => file.endsWith('.vue'))) {
     const source = read('app/pages/' + file)

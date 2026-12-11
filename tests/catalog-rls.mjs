@@ -25,6 +25,13 @@ try {
     $$;
     grant usage on schema auth to public;
   `)
+  // Minimal local Supabase infrastructure used by later unrelated migrations.
+  await db.exec(`
+    alter table auth.users add column raw_user_meta_data jsonb not null default '{}'::jsonb;
+    create schema storage;
+    create table storage.buckets (id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+    create table storage.objects (id uuid primary key default gen_random_uuid(),bucket_id text,name text);
+  `)
   for (const name of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort()) {
     await db.exec(await readFile(new URL(name, migrations), 'utf8'))
   }
@@ -43,6 +50,9 @@ try {
   const municipal = await readFile(new URL('municipal-preview-rls.sql', import.meta.url), 'utf8')
   await db.exec('begin;\n' + municipal + '\nrollback;')
   console.log('Municipal preview: territorial scope, role checks, ties and privacy floor passed.')
+} catch (error) {
+  console.error(error.message)
+  process.exitCode = 1
 } finally {
   await db.close()
 }

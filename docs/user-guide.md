@@ -30,19 +30,20 @@ Una cuenta nueva no muestra las herramientas de supervisión ni las de administr
 
 ### Registrar y enviar una nota
 
-1. Ve a **Mi aprendizaje → Notas** y selecciona la matrícula activa y la asignatura. Si no encuentras la evaluación, comprueba el filtro **Mostrar**.
-2. Escribe la nota obtenida según el máximo indicado; por ejemplo, **17,25** en una evaluación sobre 20. Pulsa **Guardar borrador**. Puedes corregirlo y registrar otras notas más tarde. Nadie más ve el borrador.
-3. Pulsa **Enviar a revisión** cuando la nota esté lista. Verás **En revisión** y el supervisor recibirá la nota que enviaste, no el borrador.
-4. Si aparece **Devuelta para corregir**, lee el motivo, corrige la nota, guarda y pulsa **Reenviar a revisión**. Una nota certificada ya no se edita desde esta pantalla.
+1. En **Notas**, selecciona matrícula y ciclo. Usa Asignatura y Estado para filtrar.
+2. Escribe varias notas según el máximo; por ejemplo, **17,25** sobre 20. **Guardar cambios** conserva hasta 100 ediciones del ciclo como borradores privados, incluso fuera del filtro.
+3. Marca las notas listas y pulsa **Enviar seleccionadas**. Guarda y envía en una operación, sin un modal por nota. La selección se conserva entre páginas y filtros, pero se limpia al cambiar matrícula o ciclo.
+4. Verás **En revisión**. Si una nota está **Devuelta**, lee el motivo, corrígela, selecciónala y vuelve a enviarla. Una certificada no se edita aquí.
+5. El guardado mantiene la posición y los campos. Un error conserva las entradas. **Actualizar estados** consulta cambios del supervisor de forma explícita.
 
-Cada evaluación se revisa por separado. No necesitas tener todas las notas para enviar la primera.
+No necesitas todas las notas del período para enviar la primera. Para competir, completa las certificaciones del ciclo cerrado y publicado; las evaluaciones futuras no te excluyen. Activa **Participar con alias** en Ranking.
 
 ## Supervisor: revisar solicitudes y notas
 
 Solo puedes decidir sobre las aulas que te asignaron. Para comprobar que te asignaron la correcta, revisa el aula que figura junto a cada solicitud o nota.
 
 - **Supervisión → Solicitudes de matrícula**: contrasta el nombre del alumno con el registro escolar. Pulsa **Aprobar** o **Rechazar** y confirma. Si aparece una solicitud de traslado, confirma el destino antes de aprobarla: la matrícula anterior quedará en el historial, no activa al mismo tiempo. Rechazar un traslado no cambia la matrícula anterior.
-- **Supervisión → Certificar notas**: en **Notas por revisar**, busca el bloque del alumno y comprueba el aula, el examen y el resultado contra tu registro. Pulsa **Certificar** si coincide. Si no coincide, pulsa **Devolver**, indica qué debe corregirse y confirma. Usa **Cargar más notas** si aún quedan envíos por mostrar.
+- **Supervisión → Certificar notas**: En **Certificación de notas**, filtra por alumno/aula, ciclo y asignatura. Marca las notas contrastadas con el registro escolar. En el panel externo, **Certificar selección** pide una confirmación conjunta; para devolver, escribe el motivo y pulsa **Devolver para corregir**. Hasta 100 notas por operación, con auditoría individual. **Cargar más notas** amplía los pendientes sobre los que puedes buscar.
 
 Cuando una decisión se guarda, aparece un aviso y el elemento resuelto sale de la bandeja. Si ves un aviso de error, comprueba si sigue pendiente antes de reintentar. **Nombre no registrado** no significa que el alumno sea anónimo para el supervisor: pídele completar su nombre desde **Mis solicitudes** antes de decidir si no puedes identificarlo con certeza.
 
@@ -62,11 +63,11 @@ Inicia sesión y entra en **Rankings → Ranking oficial**. Selecciona la escuel
 
 1. Tu matrícula está aprobada y activa en un aula incluida en ese ranking escolar publicado.
 2. Activaste **Participar con alias** en **Mi participación**.
-3. Están certificadas **todas** las evaluaciones previstas de **todas** las asignaturas del período.
+3. Están certificadas **todas las evaluaciones del ciclo cerrado y publicado** seleccionado. Las notas futuras no bloquean ese corte. En tablas tradicionales sin ciclos se exige el período completo.
 
-Si falta un examen o la nota sigue en borrador, en revisión o devuelta, no entra en el cálculo y no apareces en la tabla. Una nota de cero **certificada** sí cuenta. El ranking muestra **posición, alias y puntaje**, nunca tu nombre, correo ni notas individuales. Puedes dejar de participar con **Retirar mi alias**. Una tabla escolar con datos reales no muestra resultados si quedan menos de tres participantes elegibles.
+Si falta una evaluación del conjunto exigido o sigue en borrador, en revisión o devuelta, no apareces en ese corte. Una evaluación futura, fuera del conjunto, no te excluye. Una nota de cero **certificada** sí cuenta. El ranking muestra **posición, alias y puntaje**, nunca tu nombre, correo ni notas individuales. Puedes dejar de participar con **Retirar mi alias**. Una tabla escolar con datos reales no muestra resultados si quedan menos de tres participantes elegibles.
 
-### Ejemplo de cálculo
+### Ejemplo de cálculo del cierre completo
 
 Supongamos que en Matemáticas tienes dos sistemáticas de **17 y 19 sobre 20**, dos trabajos de control de **80 y 90 sobre 100** y una prueba final de **92 sobre 100**:
 
@@ -84,3 +85,12 @@ El ejemplo usa un plan de un mes académico, con dos sistemáticas. Si el plan t
 Pide el aula de destino desde **Matrícula**. Mientras el traslado esté pendiente, tu matrícula actual sigue activa. Si el supervisor del destino lo aprueba, se activa el aula nueva y puedes consultar las notas certificadas de la anterior en **Notas**, escogiendo la matrícula marcada como **Historial**.
 
 RankUp reconoce una nota certificada en el aula nueva si corresponde al mismo examen oficial, grado, período y escala. Verás **Reconocida por traslado** y no tendrás que volver a cargarla. Los borradores y las notas pendientes o devueltas no se pasan al aula nueva. Si esperabas ver una certificación reconocida y no aparece, revisa el historial con tu supervisor antes de volver a introducirla.
+
+
+## Publicar desde el primer ciclo
+
+En **Publicar ranking escolar**, crea el borrador con sus aulas y abre **Vista previa**. En **Ciclos de competición**, crea el corte, elige evaluaciones de todas las asignaturas con los mismos tipos de componente y pulsa **Guardar ciclo**. Puede ser el primer parcial, sistemáticas u otra combinación del plan.
+
+Revisa la selección, guarda los cambios y confirma **Cerrar ciclo guardado**. El conjunto queda fijado. Pulsa **Comprobar participantes del ciclo** y, al alcanzar el mínimo, confirma **Publicar ciclo**. Las notas de meses o exámenes futuros no se requieren. Los ciclos anteriores se conservan.
+
+La puntuación del corte es sobre 100 y no equivale a la nota final. Solo parciales de 80 y 90 en dos asignaturas dan 85. Los componentes incluidos conservan proporciones 20/30/50 normalizadas; el cierre completo mantiene la fórmula final.

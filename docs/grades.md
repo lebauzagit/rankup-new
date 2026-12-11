@@ -1,46 +1,78 @@
-# Notas privadas (primer paso)
+﻿# Captura de notas por ciclos
 
-Un alumno con matrícula aprobada puede registrar y corregir su propio
-resultado de cada examen. Puede dejar otros exámenes sin notas. Un borrador
-no está certificado: no es visible para otras cuentas, incluida la del
-responsable, y no interviene en el ranking. La [certificación](certification.md) comparte solo una copia cuando el alumno la envía a revisión.
+Un alumno con matrícula aprobada puede capturar progresivamente sus resultados.
+El borrador es privado: el supervisor solo recibe la copia enviada a revisión.
+Se aceptan notas entre cero y el máximo, con hasta dos decimales y coma o punto.
+El catálogo se configura en [Planes académicos](academic-catalog.md).
 
-El catálogo es común a todas las aulas de un grado y período. En el piloto
-se usa la misma etiqueta de grado en el catálogo y las aulas, y el mismo
-código de período. El administrador carga materia, examen y nota máxima
-en rankup_exams. Todavía no hay pantalla de administración del catálogo.
-No cambies la escala de un examen una vez que haya notas guardadas.
-Cada examen puede tener su propio máximo; se aceptan notas desde cero
-hasta ese máximo, con hasta dos decimales. La pantalla acepta coma o punto.
-El piloto lista hasta 20 matrículas aprobadas y 100 exámenes por matrícula.
+## Organización de la vista
 
-La base comprueba la matrícula, el curso, el período, la escala y la
-propiedad de cada borrador. La operación de guardado usa los permisos de la
-sesión del alumno; no eleva privilegios. No se añaden tablas ni endpoints
-públicos de resultados. La regla futura sigue siendo certificar todos los
-exámenes del período antes de aparecer en el ranking oficial, usando solo alias.
+Notas se organiza como feature en `app/features/student-grades/`; su ruta solo
+compone la vista y declara metadatos. Las lecturas y mutaciones del servidor
+viven en `server/features/student-grades/`.
 
-Para probar: iniciar sesión como alumno con matrícula aprobada, guardar
-una nota dejando otro examen en blanco, recargar, editar el borrador y
-confirmar que un responsable u otro alumno no pueden ver la nota ajena.
+La vista abre el último ciclo cerrado, o el primero abierto si no hay cierres.
+**Todo el período** permite consultar el conjunto completo. Los contadores se
+refieren al ciclo: las evaluaciones futuras no aumentan las pendientes del corte.
+Asignatura y Estado filtran el listado sin modificar ese resumen. Cada página
+muestra 50 evaluaciones. La API pagina el catálogo, borradores y envíos de 200 en
+200, en vez de truncarlos a los primeros 100; falla explícitamente sobre 10 000.
+Se ofrecen hasta 20 matrículas activas o históricas.
 
-## Verificación del piloto (2026-12-05)
+## Guardar y enviar
 
-El formulario rechazó 21 de 20. Guardó 16,5 de 20 como borrador,
-lo conservó al recargar y permitió corregirlo a 17,25, dejando el segundo
-examen sin registrar. La suite de PostgreSQL, en una base aislada, confirma
-que no se leen ni se editan notas ajenas y que no se permite guardar para
-una matrícula pendiente ni usar exámenes de otro grado o período.
+1. Selecciona matrícula, ciclo y, si lo necesitas, asignatura y estado.
+2. Captura varias notas. **Guardar cambios** guarda hasta 100 ediciones del ciclo,
+   incluso fuera del filtro actual. Los borradores siguen siendo privados.
+3. Marca las notas listas y pulsa **Enviar seleccionadas**. Guarda y envía solo
+   la selección, con un máximo de 100 por operación. No abre un modal ordinario.
+4. La selección se conserva entre páginas y filtros; cambiar de matrícula o ciclo
+   la limpia. Las entradas locales permanecen mientras la página siga abierta.
+5. Una devolución muestra el motivo junto a la evaluación. Corrige, selecciona y
+   vuelve a enviar. Las notas pendientes o certificadas no se editan en este flujo.
 
+Las tablas contienen selección, datos y campos. Guardar y enviar están en una
+barra externa. El historial de una matrícula trasladada es de solo lectura y
+conserva las certificaciones reconocidas compatibles.
 
-## Vista de notas por asignatura
+## Sin saltos ni descarga completa por interacción
 
-La pantalla Notas resume las evaluaciones cargadas para la matrícula: certificadas, en revisión y por hacer. «Por hacer» incluye evaluaciones sin nota, borradores y notas devueltas. El resumen no cambia al filtrar.
+`POST /api/grades/batch` recibe `{enrollmentId,submit,items:[{examId,score}]}`.
+La RPC `rankup_process_grade_batch` valida propiedad, matrícula, escala, duplicados
+y tamaño, usando los permisos de sesión. Guarda y envía en una transacción: un
+error revierte todo el lote. Devuelve las notas y copias de envío canónicas.
 
-Selecciona una asignatura para ver solo sus evaluaciones. En escritorio se usa el índice lateral; en pantallas estrechas, el selector Asignatura. El filtro Mostrar acota el detalle sin ocultar otras asignaturas del índice. El contador de cada materia indica cuántas evaluaciones están certificadas. Guardar un borrador y enviarlo a revisión siguen siendo acciones separadas; la cola del revisor no cambia.
+La UI actualiza únicamente esas entidades; no ejecuta `refresh()` después de
+guardar o enviar y mantiene montado el listado. Cada entrada tiene una revisión:
+solo se limpia la versión enviada, conservando pulsaciones posteriores. Una
+respuesta de otra matrícula nunca se aplica al catálogo actual.
 
-Guardar y enviar a revisión admiten los identificadores UUID canónicos que
-PostgreSQL entrega, incluidos los del lote demo. El formato de las notas y los
-permisos siguen igual: la base comprueba que la matrícula sea propia y esté
-aprobada, y que la evaluación corresponda al grado y período. La prueba
-`tests/grade-input.test.mjs` cubre el caso de Español · Sistemática 1 del lote.
+Durante un guardado pueden seguir editándose los campos. Durante el envío se
+bloquean los campos seleccionados para no modificar lo que se está certificando.
+Reintentar el mismo envío devuelve la copia activa sin duplicarla; otro valor
+produce conflicto. Un conflicto exige **Actualizar estados**, una acción explícita
+que conserva entradas locales. Las respuestas no confirmadas conservan los valores
+para reintentar. No se almacenan notas privadas en localStorage.
+
+## Participación
+
+Se necesitan las certificaciones del conjunto del ciclo cerrado y publicado,
+matrícula vigente, participación voluntaria y umbral de privacidad. Las notas
+futuras no excluyen al alumno. Los rankings tradicionales sin ciclos siguen
+exigiendo el período completo. Ver [ranking](ranking.md) y
+[certificación](certification.md).
+
+## Migraciones y comprobación
+
+Aplicar antes de usar esta UI `20261211074320_rankup_grade_batches.sql` y
+`20261211074329_rankup_ranking_cycles.sql`, mediante el proceso autorizado de Dev.
+La sesión web no usa una clave privilegiada.
+
+- `tests/grade-input.test.mjs`: formato y UUID almacenados.
+- `tests/grade-batch-input.test.mjs`: contrato y límites de lote.
+- `tests/grade-workspace.test.mjs`: reconciliación, cero, revisiones y matrícula.
+- `tests/progressive-grades-rls.mjs`: atomicidad, RLS, reintentos y ranking temprano
+  en PGlite aislado con todas las migraciones.
+
+En navegador comprobar foco y scroll al guardar, pulsaciones posteriores durante
+la petición y ausencia de GET completo tras guardar o enviar.

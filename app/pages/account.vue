@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RankUpAccount } from '../../shared/types/account'
 import { avatarMaxBytes, avatarTypes } from '../../shared/utils/account-settings'
-import { accountHashForTab, accountTabFromHash, accountTabs } from '../../shared/utils/account-tabs'
+import { accountHashForTab, accountTabFromHash, visibleAccountTabs } from '../../shared/utils/account-tabs'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'Mi cuenta · RankUp', titleTemplate: '%s', robots: 'noindex' })
@@ -28,15 +28,15 @@ const passwordsMatch = computed(() => newPassword.value === repeatedPassword.val
 const route = useRoute()
 const router = useRouter()
 const mounted = ref(false)
-const tabs = [...accountTabs]
-const activeTab = computed(() => mounted.value ? accountTabFromHash(route.hash) : 'perfil')
+const tabs = computed(() => visibleAccountTabs(profileRoles.value?.hasAcademicRole === true))
+const activeTab = computed(() => mounted.value ? accountTabFromHash(route.hash, tabs.value) : 'perfil')
 
 onMounted(() => {
   mounted.value = true
 })
 
 function selectTab(value: string | number) {
-  const hash = accountHashForTab(value)
+  const hash = accountHashForTab(value, tabs.value)
   if (hash && hash !== route.hash) {
     void router.replace({ path: route.path, query: route.query, hash })
   }
@@ -228,7 +228,7 @@ async function changePassword() {
       </template>
 
       <template #academico>
-        <AccountAcademicProfile />
+        <AccountAcademicProfile v-if="profileRoles?.hasAcademicRole" />
       </template>
 
       <template #seguridad>

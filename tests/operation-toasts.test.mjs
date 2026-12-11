@@ -6,7 +6,8 @@ const appFile = name => readFileSync(new URL('../app/' + name, import.meta.url),
 
 test('uses toasts instead of inline banners for administration actions', () => {
   for (const name of ['catalog', 'classrooms', 'municipal-ranking', 'ranking', 'school-rankings', 'territorial-catalog']) {
-    const page = appFile('pages/' + name + '.vue')
+    const featureViews = { 'ranking': 'features/ranking/views/OfficialRankingView.vue', 'school-rankings': 'features/ranking/views/SchoolRankingsView.vue' }
+    const page = appFile(featureViews[name] ?? 'pages/' + name + '.vue')
     assert.match(page, /useToast\(\)/, name)
     assert.equal(/<UAlert\b[^>]*\bv-if="(?:feedback|success|notice|failure|previewError)"/.test(page), false, name)
   }

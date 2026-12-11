@@ -1,5 +1,36 @@
 # Publicar un ranking escolar
 
+## Publicación por ciclos
+
+1. Crea el borrador escolar con aulas de la misma escuela, grado y período.
+2. Abre **Vista previa y ciclos** de ese ranking. Los rankings configurados antes
+   de esta herramienta ofrecen **Gestionar ciclos**, sin exigir recrear aulas o
+   matrículas ni completar primero el período. En **Ciclos de competición**, pulsa
+   **Nuevo ciclo**, escribe el nombre y selecciona sus evaluaciones. Puedes filtrar
+   por asignatura y tipo; **Seleccionar filtro** incluye todas las coincidencias,
+   no solo la página visible. Las acciones están fuera de la tabla.
+3. Pulsa **Guardar ciclo**. Se admite un borrador incompleto para seguir editando.
+4. Cuando estén representadas todas las asignaturas con los mismos tipos de
+   componente, guarda las modificaciones, marca la revisión y **Cerrar ciclo
+   guardado**. El nombre y el conjunto guardado quedan fijados.
+5. Pulsa **Comprobar participantes del ciclo**. Solo cuenta el conjunto cerrado,
+   la matrícula aprobada y la participación aceptada por cada alumno.
+6. Con el mínimo de participantes, confirma **Publicar ciclo**. La base vuelve a
+   contar y rechaza una vista previa obsoleta. Ese corte pasa a ser el activo;
+   no hace falta completar el resto de los meses ni los exámenes futuros.
+
+El cierre no publica automáticamente. Publicar un nuevo corte no borra las
+consultas de los anteriores. Para corregir un conjunto cerrado se prepara otro
+ciclo; no se altera silenciosamente el resultado publicado.
+
+Se requiere permiso administrativo del catálogo. Crear y cerrar ciclos no amplía
+los permisos sobre notas privadas. La migración de ciclos debe estar aplicada.
+El listado conserva los 100 borradores gestionados más recientes y añade hasta
+100 rankings del catálogo general, sin duplicarlos. Los borradores recién creados
+no desaparecen aunque queden fuera de ese corte alfabético del catálogo general.
+
+## Publicación tradicional del período completo
+
 1. En **Aulas y revisores**, crea las aulas con el plan activado que corresponde.
 2. En **Publicar ranking escolar**, elige de una a 100 aulas de una misma escuela, grado y período. Guarda el borrador privado. El conjunto de aulas queda fijo en esta versión.
 3. Abre **Vista previa**. Muestra las aulas y únicamente el total de participantes válidos: matrícula aprobada, todos los exámenes certificados y participación aceptada por el estudiante.

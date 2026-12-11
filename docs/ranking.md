@@ -1,6 +1,46 @@
 # Ranking escolar de RankUp
 
-## Fórmula por asignatura
+## Competir desde el primer ciclo
+
+Un ranking escolar puede publicar ciclos antes del cierre del período. El
+administrador define un conjunto explícito de evaluaciones por corte: sistemáticas,
+controles parciales, finales o una combinación. No se deduce de nombres ni meses.
+Cada asignatura del plan debe estar representada con los mismos tipos de componente.
+Las cantidades de exámenes pueden variar; cada asignatura sigue pesando lo mismo.
+
+El ciclo se guarda, se cierra y, tras comprobar participantes, se publica. Cerrar
+fija nombre y evaluaciones; publicar lo convierte en corte activo. No necesita
+certificaciones futuras ni que todos los alumnos terminen simultáneamente.
+Los alumnos se incorporan al completar las certificaciones del conjunto cerrado.
+Los ciclos previamente publicados se pueden seguir consultando por separado.
+No se mezclan puntuaciones de cortes diferentes.
+
+Por asignatura, se normaliza cada nota a 100, se promedia dentro de cada tipo y
+se aplican pesos 20/30/50, divididos por la suma de los pesos de los tipos incluidos.
+Solo parciales: promedio de parciales sobre 100. Sistemáticas y parciales:
+`(promedio_sistemáticas_normalizado × 20 + promedio_parciales × 30) / 50`.
+Con los tres tipos, coincide con la fórmula final. Luego se promedian asignaturas
+y solo se redondea el resultado global, a dos decimales. Ejemplo: parciales de
+80 y 90 en dos asignaturas dan 85, aunque falten las pruebas finales.
+
+La participación requiere matrícula aprobada vinculada, aceptación voluntaria,
+todas las evaluaciones del **ciclo** certificadas y umbral de privacidad. No se
+imputan ausencias como cero ni se promedian únicamente las notas disponibles.
+Un cero certificado es válido. Cada ciclo devuelve posición, alias y puntuación.
+Las tablas no ficticias siguen exigiendo al menos tres participantes elegibles.
+Retirar el alias vuelve a evaluar el umbral; la respuesta actualiza la tabla sin
+una descarga completa de la página.
+
+La implementación está en `app/features/ranking/`, `server/features/ranking/`
+y la migración `20261211074329_rankup_ranking_cycles.sql`. Los requisitos se
+guardan como una copia del catálogo, para conservar escalas y componentes del corte.
+Las tablas internas no tienen acceso directo para usuarios autenticados.
+
+**Compatibilidad:** los rankings sin ciclos mantienen el cálculo tradicional
+descrito a continuación. La vista previa municipal sigue calculando el período
+completo; no mezcla rankings tempranos de distintas escuelas.
+
+## Fórmula tradicional del período completo por asignatura
 
 | Componente | Evaluaciones previstas | Puntos finales |
 |---|---|---|
@@ -21,7 +61,7 @@ puntuación con ambas asignaturas es **94,75**: cada asignatura pesa lo mismo,
 aunque tenga un número distinto de evaluaciones. Se redondea solo el promedio
 general, a dos decimales. Los empates comparten posición (1, 1, 3).
 
-## Quién aparece
+## Quién aparece en un ranking tradicional sin ciclos
 
 La matrícula debe estar aprobada y asociada a una tabla habilitada de la misma
 escuela, grado y período. El alumno debe activar su participación y tener

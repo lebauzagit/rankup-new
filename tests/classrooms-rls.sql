@@ -81,9 +81,9 @@ begin
   if (select count(*) from public.rankup_classroom_reviewers where classroom_id=current_setting('rankup.test.room_a')::uuid)<>1
     or exists(select 1 from public.rankup_classroom_reviewers where classroom_id=current_setting('rankup.test.room_b')::uuid)
     then raise exception 'Reviewer did not have the exact scoped assignment'; end if;
-  update public.rankup_enrollments set status='approved' where id=current_setting('rankup.test.enrollment')::uuid;
-  get diagnostics n=row_count;
-  if n<>1 then raise exception 'Assigned reviewer could not approve enrollment'; end if;
+  if public.rankup_decide_enrollment(current_setting('rankup.test.enrollment')::uuid,'approved',false) <> 'decided' then
+    raise exception 'Assigned reviewer could not approve enrollment';
+  end if;
 end $test$;
 
 -- The approved pupil sees the plan's exams and can submit to their own classroom.

@@ -14,7 +14,7 @@ test('includes all evaluations in a period with more than 100 records', async ()
 })
 
 test('does not present a partial period as complete when a later page fails', async () => {
-  const result = await readGradePages(async (from) => from === 0
+  const result = await readGradePages(async from => from === 0
     ? { data: Array(100).fill({ id: 1 }), error: null }
     : { data: null, error: new Error('unavailable') })
   assert.equal(result, null)

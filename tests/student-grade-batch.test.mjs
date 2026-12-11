@@ -16,7 +16,9 @@ const items = [
 
 test('saves edited grades without submitting', async () => {
   const saved = []
-  const result = await runGradeBatch(items.slice(0, 2), async (id, score) => { saved.push([id, score]) })
+  const result = await runGradeBatch(items.slice(0, 2), async (id, score) => {
+    saved.push([id, score])
+  })
   assert.deepEqual(saved, [['a', '8'], ['b', '9']])
   assert.equal(result.completed.length, 2)
   assert.equal(result.failed.length, 0)

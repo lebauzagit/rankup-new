@@ -1,4 +1,4 @@
-﻿# Certificación de notas
+# Certificación de notas
 
 El alumno envía una copia de su nota y del máximo de la evaluación. Cambiar un
 borrador no altera esa copia. Cada intento conserva su historial y cada decisión
@@ -17,7 +17,7 @@ Comprueba el nombre declarado, escuela, grado, aula, período y referencia de
 matrícula contra el registro escolar. Los homónimos no sustituyen esa referencia.
 
 Las filas solo contienen selección e información. El panel **Revisar selección**
-recoge las notas elegidas, también las que están fuera del filtro actual. El
+recoge las notas elegidas, limitadas al filtro aplicado. El
 contexto escolar y la referencia aparecen igualmente en la confirmación.
 
 - **Certificar selección** abre una única confirmación del conjunto. Cada nota
@@ -59,3 +59,5 @@ Probar guardar/enviar como alumno, devolver con motivo como supervisor, corregir
 reenviar y certificar una selección. Comprobar que una nota futura ausente no
 excluye un ciclo completo, pero una nota del propio ciclo sin certificar sí.
 La corrección administrativa de certificaciones queda fuera de este cambio.
+
+La pestaña Por alumno conserva el listado, breadcrumb y navegación entre alumnos. Sus acciones se muestran en un detalle exterior. Certificar selección usa `CustomTable`, filtros con borrador y páginas de diez; cargar más conserva las notas seleccionadas que sigan en el filtro.

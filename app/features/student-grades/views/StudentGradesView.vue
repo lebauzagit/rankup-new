@@ -1,21 +1,32 @@
 <script setup lang="ts">
-import GradeReviewWorkspace from '../../grade-review/views/GradeReviewWorkspace.vue'
+import type { TableColumn } from '@nuxt/ui'
+import type { TableFilter } from '~~/shared/utils/table-tools'
+import type { GradeExam } from '../../../../shared/types/grades'
+
 import { useGradeWorkspace } from '../composables/useGradeWorkspace'
 
 const {
-  data, status, error, enrollmentChoice, cycleChoice, cycle, subjects, subject, stateFilter, page,
-  visible, matching, summary, selected, dirty, busy, sending, stale, errors, key, state, editable,
-  submissions, value, edit, toggle, selectVisible, mutate, reload
+  data, status, error, enrollmentChoice, cycleChoice, cycle,
+  cycleExams, summary, selected, dirty, busy, sending, stale, errors, key, state, editable,
+  submissions, value, edit, mutate, reload
 } = useGradeWorkspace()
 const number = new Intl.NumberFormat('es', { maximumFractionDigits: 2 })
 const labels: Record<string, string> = { missing: 'Sin registrar', draft: 'Borrador privado', pending: 'En revisión', certified: 'Certificada', returned: 'Devuelta' }
+const columns: TableColumn<GradeExam>[] = [{ id: 'exam', header: 'Evaluación' }, { id: 'score', header: 'Nota', meta: { class: { th: 'text-right', td: 'text-right tabular-nums' } } }, { id: 'state', header: 'Estado' }]
+const filters: TableFilter<GradeExam>[] = [{ id: 'subject', label: 'Asignatura', kind: 'choice', value: exam => exam.shared_subjects?.join(' · ') ?? exam.subject_label }, { id: 'state', label: 'Estado', kind: 'choice', value: exam => labels[state(exam.id)] ?? state(exam.id) }]
+const tableSelection = computed({ get: () => new Set(selected.value), set: (ids: Set<string>) => {
+  selected.value = [...ids].slice(0, 100)
+} })
 </script>
 
 <template>
-  <GradeReviewWorkspace v-if="data?.isReviewer" />
+  <slot
+    v-if="data?.isReviewer"
+    name="reviewer"
+  />
   <div
     v-else
-    class="mx-auto max-w-6xl space-y-6 p-4 sm:p-6"
+    class="w-full min-w-0 space-y-6 p-4 sm:p-6"
   >
     <header class="flex flex-wrap items-start justify-between gap-3">
       <div>
@@ -128,40 +139,10 @@ const labels: Record<string, string> = { missing: 'Sin registrar', draft: 'Borra
       </UCard>
       <UCard :ui="{ body: 'p-0 sm:p-0', header: 'sticky top-0 z-10 bg-default' }">
         <template #header>
-          <div class="flex flex-wrap items-end gap-3">
-            <UFormField
-              label="Asignatura"
-              class="min-w-48 flex-1"
-            >
-              <USelect
-                v-model="subject"
-                :items="[{ value: 'all', label: 'Todas las asignaturas' }, ...subjects.map(label => ({ value: label, label }))]"
-                class="w-full"
-              />
-            </UFormField>
-            <UFormField
-              label="Estado"
-              class="min-w-40"
-            >
-              <USelect
-                v-model="stateFilter"
-                :items="[{ value: 'all', label: 'Todos' }, { value: 'todo', label: 'Por completar' }, { value: 'pending', label: 'En revisión' }, { value: 'certified', label: 'Certificadas' }, { value: 'returned', label: 'Devueltas' }]"
-                class="w-full"
-              />
-            </UFormField>
-          </div>
           <div
             v-if="!data.historical"
             class="mt-4 flex flex-wrap items-center gap-2"
           >
-            <UButton
-              variant="outline"
-              color="neutral"
-              :disabled="busy || stale"
-              @click="selectVisible"
-            >
-              Seleccionar visibles
-            </UButton>
             <UButton
               variant="ghost"
               color="neutral"
@@ -192,121 +173,67 @@ const labels: Record<string, string> = { missing: 'Sin registrar', draft: 'Borra
             v-if="!data.historical"
             class="mt-2 text-xs text-muted"
           >
-            El envío incluye solo las notas seleccionadas de este ciclo, aunque cambies de página o filtro. Máximo 100 por lote. Guardar conserva los borradores en privado.
+            El envío incluye solo las notas seleccionadas del filtro de este ciclo, aunque cambies de página. Máximo 100 por lote. Guardar conserva los borradores en privado.
           </p>
         </template>
         <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <caption class="sr-only">
-              Evaluaciones del ciclo seleccionado. Las acciones están en la barra superior.
-            </caption>
-            <thead class="border-b border-default text-left text-muted">
-              <tr>
-                <th
-                  v-if="!data.historical"
-                  scope="col"
-                  class="p-3"
-                >
-                  <span class="sr-only">Seleccionar</span>
-                </th>
-                <th
-                  scope="col"
-                  class="p-3"
-                >
-                  Evaluación
-                </th><th
-                  scope="col"
-                  class="p-3"
-                >
-                  Nota
-                </th><th
-                  scope="col"
-                  class="p-3"
-                >
-                  Estado
-                </th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-default">
-              <tr
-                v-for="exam in visible"
-                :key="data.activeId + ':' + exam.id"
+          <CustomTable
+            v-model:selection="tableSelection"
+            :data="cycleExams"
+            :filters="filters"
+            :columns="columns"
+            :row-key="row => row.id"
+            :readonly="data.historical"
+            :selection-disabled="busy || stale"
+            :selectable="exam => editable(exam.id) && (selected.includes(exam.id) || selected.length < 100)"
+            :selection-scope="data.activeId + cycleChoice"
+            caption="Evaluaciones del ciclo seleccionado"
+            empty="No hay evaluaciones con estos filtros."
+          >
+            <template #exam-cell="{ row }">
+              <p class="font-medium">
+                {{ row.original.exam_label }}
+              </p><p class="text-xs text-muted">
+                {{ row.original.shared_subjects?.join(' · ') ?? row.original.subject_label }}
+              </p><p
+                v-if="state(row.original.id) === 'returned'"
+                class="mt-1 text-warning"
               >
-                <td
-                  v-if="!data.historical"
-                  class="p-3 align-top"
-                >
-                  <UCheckbox
-                    :model-value="selected.includes(exam.id)"
-                    :aria-label="'Seleccionar ' + exam.subject_label + ' · ' + exam.exam_label"
-                    :disabled="busy || !editable(exam.id) || (selected.length >= 100 && !selected.includes(exam.id))"
-                    @update:model-value="toggle(exam.id, $event === true)"
-                  />
-                </td>
-                <td class="p-3 align-top">
-                  <p class="font-medium">
-                    {{ exam.exam_label }}
-                  </p><p class="text-xs text-muted">
-                    {{ exam.subject_label }}
-                  </p><p
-                    v-if="state(exam.id) === 'returned'"
-                    class="mt-1 text-warning"
-                  >
-                    {{ submissions.get(exam.id)?.return_reason }}
-                  </p>
-                </td>
-                <td class="p-3 align-top">
-                  <UFormField
-                    v-if="editable(exam.id)"
-                    :name="'score-' + exam.id"
-                    :error="errors[key(exam.id)]"
-                    :hint="'/ ' + number.format(exam.max_score)"
-                  >
-                    <UInput
-                      :model-value="value(exam.id)"
-                      :aria-label="'Nota de ' + exam.subject_label + ' · ' + exam.exam_label"
-                      :disabled="sending && selected.includes(exam.id)"
-                      inputmode="decimal"
-                      autocomplete="off"
-                      class="w-28"
-                      @update:model-value="edit(exam.id, String($event))"
-                    />
-                  </UFormField>
-                  <span
-                    v-else
-                    class="whitespace-nowrap font-medium tabular-nums"
-                  >{{ number.format(submissions.get(exam.id)?.score ?? 0) }} / {{ number.format(exam.max_score) }}</span>
-                </td>
-                <td class="p-3 align-top">
-                  <UBadge
-                    :color="state(exam.id) === 'certified' ? 'success' : state(exam.id) === 'returned' ? 'error' : state(exam.id) === 'pending' ? 'warning' : 'neutral'"
-                    variant="soft"
-                  >
-                    {{ submissions.get(exam.id)?.recognized_from_transfer ? 'Reconocida por traslado' : labels[state(exam.id)] }}
-                  </UBadge>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                {{ submissions.get(row.original.id)?.return_reason }}
+              </p>
+            </template>
+            <template #score-cell="{ row }">
+              <UFormField
+                v-if="editable(row.original.id)"
+                :name="'score-' + row.original.id"
+                :error="errors[key(row.original.id)]"
+                :hint="'/ ' + number.format(row.original.max_score)"
+              >
+                <UInput
+                  :model-value="value(row.original.id)"
+                  :aria-label="'Nota de ' + row.original.subject_label + ' · ' + row.original.exam_label"
+                  :disabled="sending && selected.includes(row.original.id)"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  class="w-28"
+                  @update:model-value="edit(row.original.id, String($event))"
+                />
+              </UFormField>
+              <span
+                v-else
+                class="whitespace-nowrap font-medium tabular-nums"
+              >{{ number.format(submissions.get(row.original.id)?.score ?? 0) }} / {{ number.format(row.original.max_score) }}</span>
+            </template>
+            <template #state-cell="{ row }">
+              <UBadge
+                :color="state(row.original.id) === 'certified' ? 'success' : state(row.original.id) === 'returned' ? 'error' : state(row.original.id) === 'pending' ? 'warning' : 'neutral'"
+                variant="soft"
+              >
+                {{ submissions.get(row.original.id)?.recognized_from_transfer ? 'Reconocida por traslado' : labels[state(row.original.id)] }}
+              </UBadge>
+            </template>
+          </CustomTable>
         </div>
-        <p
-          v-if="!matching.length"
-          role="status"
-          class="p-6 text-muted"
-        >
-          No hay evaluaciones con estos filtros.
-        </p>
-        <template #footer>
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <p class="text-sm text-muted">
-              {{ matching.length }} evaluaciones · 50 por página
-            </p><UPagination
-              v-model:page="page"
-              :total="matching.length"
-              :items-per-page="50"
-            />
-          </div>
-        </template>
       </UCard>
     </template>
   </div>

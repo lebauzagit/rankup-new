@@ -1,4 +1,4 @@
-﻿# Captura de notas por ciclos
+# Captura de notas por ciclos
 
 Un alumno con matrícula aprobada puede capturar progresivamente sus resultados.
 El borrador es privado: el supervisor solo recibe la copia enviada a revisión.
@@ -15,7 +15,7 @@ La vista abre el último ciclo cerrado, o el primero abierto si no hay cierres.
 **Todo el período** permite consultar el conjunto completo. Los contadores se
 refieren al ciclo: las evaluaciones futuras no aumentan las pendientes del corte.
 Asignatura y Estado filtran el listado sin modificar ese resumen. Cada página
-muestra 50 evaluaciones. La API pagina el catálogo, borradores y envíos de 200 en
+muestra 10 evaluaciones. La API pagina el catálogo, borradores y envíos de 200 en
 200, en vez de truncarlos a los primeros 100; falla explícitamente sobre 10 000.
 Se ofrecen hasta 20 matrículas activas o históricas.
 
@@ -26,7 +26,7 @@ Se ofrecen hasta 20 matrículas activas o históricas.
    incluso fuera del filtro actual. Los borradores siguen siendo privados.
 3. Marca las notas listas y pulsa **Enviar seleccionadas**. Guarda y envía solo
    la selección, con un máximo de 100 por operación. No abre un modal ordinario.
-4. La selección se conserva entre páginas y filtros; cambiar de matrícula o ciclo
+4. La selección se conserva entre páginas y se limita al filtro aplicado; cambiar de matrícula o ciclo
    la limpia. Las entradas locales permanecen mientras la página siga abierta.
 5. Una devolución muestra el motivo junto a la evaluación. Corrige, selecciona y
    vuelve a enviar. Las notas pendientes o certificadas no se editan en este flujo.
@@ -76,3 +76,5 @@ La sesión web no usa una clave privilegiada.
 
 En navegador comprobar foco y scroll al guardar, pulsaciones posteriores durante
 la petición y ausencia de GET completo tras guardar o enviar.
+
+Los seminarios compartidos conservan `shared_subjects`: una sola captura cuenta en sus asignaturas. `CustomTable` centraliza filtros con aplicación explícita y paginación de diez. La ruta compone alumno y supervisor sin imports entre features.

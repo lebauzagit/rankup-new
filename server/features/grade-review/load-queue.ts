@@ -26,7 +26,7 @@ export async function loadGradeReview(event: Parameters<typeof requireEnrollment
 
   // RLS governs which classrooms are visible. Exclude submissions that the reviewer owns as a student.
   let query = client.from('rankup_grade_submissions')
-    .select('id, enrollment_id, exam_id, status, score, max_score, return_reason, submitted_at, exam:rankup_exams(subject_label, exam_label), enrollment:rankup_enrollments!inner(period_key, student_id, student_name, classroom_id, classroom:rankup_classrooms(school_name, grade_label, classroom_label))')
+    .select('id, enrollment_id, exam_id, status, score, max_score, return_reason, submitted_at, exam:rankup_exams(subject_label, exam_label, shared_subjects), enrollment:rankup_enrollments!inner(period_key, student_id, student_name, classroom_id, classroom:rankup_classrooms(school_name, grade_label, classroom_label))')
     .eq('status', 'pending').neq('enrollment.student_id', userId)
   if (cursor?.success) {
     const { afterDate, afterId } = cursor.data
@@ -43,6 +43,7 @@ export async function loadGradeReview(event: Parameters<typeof requireEnrollment
     cycles: cycles.data,
     items: rows.map(({ enrollment: { student_id, ...enrollment }, ...item }): GradeReviewItem => ({
       ...item,
+      exam: item.exam.shared_subjects?.length ? { ...item.exam, subject_label: item.exam.shared_subjects.join(' · ') } : item.exam,
       enrollment,
       studentKey: createHash('sha256').update(`${userId}:${student_id}`).digest('hex')
     })),

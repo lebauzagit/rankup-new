@@ -1,3 +1,5 @@
+begin;
+
 -- Freeze both sources while assigning existing accounts their exclusive role.
 lock table public.rankup_enrollments, public.rankup_classroom_reviewers in share row exclusive mode;
 
@@ -61,3 +63,5 @@ create trigger rankup_claim_student_role
 create trigger rankup_claim_reviewer_role
   before insert or update of reviewer_id on public.rankup_classroom_reviewers
   for each row execute function rankup_ranking_internal.claim_academic_role();
+
+commit;

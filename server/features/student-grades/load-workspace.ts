@@ -36,7 +36,7 @@ export async function loadGradeWorkspace(event: Parameters<typeof requireEnrollm
   if (!active) return { ...empty, isReviewer: false, enrollments }
   if (active.status === 'transferred') {
     const history = await collectGradePages((start, end) => client.from('rankup_grade_submissions')
-      .select('id, enrollment_id, exam_id, score, max_score, status, return_reason, recognized_from_transfer, exam:rankup_exams!inner(id, subject_label, exam_label, max_score)')
+      .select('id, enrollment_id, exam_id, score, max_score, status, return_reason, recognized_from_transfer, exam:rankup_exams!inner(id, subject_label, exam_label, max_score, shared_subjects)')
       .eq('enrollment_id', active.id).eq('status', 'certified').order('id').range(start, end)
       .overrideTypes<(GradeSubmission & { exam: GradeExam })[], { merge: false }>())
     return { ...empty, isReviewer: false, enrollments, activeId: active.id, historical: true,
@@ -44,7 +44,7 @@ export async function loadGradeWorkspace(event: Parameters<typeof requireEnrollm
   }
   const [exams, drafts, submissions, cycles] = await Promise.all([
     collectGradePages((start, end) => client.from('rankup_exams')
-      .select('id, subject_label, exam_label, max_score, ranking_kind, ranking_month')
+      .select('id, subject_label, exam_label, max_score, ranking_kind, ranking_month, shared_subjects')
       .eq('grade_label', active.classroom.grade_label).eq('period_key', active.period_key)
       .order('subject_label').order('exam_label').order('id').range(start, end)
       .overrideTypes<GradeExam[], { merge: false }>()),

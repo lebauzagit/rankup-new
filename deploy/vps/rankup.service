@@ -1,0 +1,19 @@
+[Unit]
+Description=RankUp Nuxt server
+After=network.target
+
+[Service]
+Type=simple
+User=rankup
+Group=rankup
+WorkingDirectory=/srv/rankup/current
+EnvironmentFile=/etc/rankup/rankup.env
+ExecStart=/usr/bin/node /srv/rankup/current/.output/server/index.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=027
+
+[Install]
+WantedBy=multi-user.target

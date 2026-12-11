@@ -15,7 +15,13 @@ const schema = z.discriminatedUnion('action', [
     name: z.string().trim().min(1).max(160), source
   }),
   z.strictObject({
-    action: z.literal('link'), classroomId: z.uuid(), schoolId: z.uuid(), confirmed: z.literal(true)
+    action: z.literal('edit_school'), schoolId: z.uuid(), schoolCode: code(40),
+    name: z.string().trim().min(1).max(160), source
+  }),
+  z.strictObject({ action: z.literal('delete_school'), schoolId: z.uuid(), confirmed: z.literal(true) }),
+  z.strictObject({
+    action: z.literal('link'), classroomId: z.uuid(), schoolId: z.uuid(), confirmed: z.literal(true),
+    verifiedSchool: z.strictObject({ schoolCode: code(40), municipalityId: z.uuid() }).optional()
   })
 ])
 
@@ -37,6 +43,7 @@ export default defineEventHandler(async (event) => {
   const { data, error } = await client.rpc('rankup_manage_territorial_catalog', { p_action: action, p_data: values })
   if (error?.code === '42501') throw createError({ statusCode: 403, statusMessage: 'Catalog administrator required' })
   if (error?.code === '23505') throw createError({ statusCode: 409, statusMessage: 'Catalog entry or link already exists' })
+  if (error?.code === '23503' && action === 'delete_school') throw createError({ statusCode: 409, statusMessage: 'School has linked records' })
   if (error?.code === 'P0002' || error?.code === '23503') throw createError({ statusCode: 404, statusMessage: 'Catalog entry unavailable' })
   if (error?.code === '23514' || error?.code === '23502') throw createError({ statusCode: 422, statusMessage: 'Territorial requirements not met' })
   if (error?.code === '22023' || error?.code === '22P02') throw createError({ statusCode: 400, statusMessage: 'Invalid territorial operation' })

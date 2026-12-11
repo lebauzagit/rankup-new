@@ -44,13 +44,12 @@ completo; no mezcla rankings tempranos de distintas escuelas.
 
 | Componente | Evaluaciones previstas | Puntos finales |
 |---|---|---|
-| Sistemáticas | Dos como mínimo por cada mes académico de la asignatura; cada una sobre 20 | Promedio de todas las sistemáticas, hasta 20 |
+| Sistemáticas | Una por mes y asignatura en planes nuevos; cada una sobre 20 | Promedio de todas las sistemáticas, hasta 20 |
 | Trabajos de control parcial | Uno o dos por semestre; cada uno sobre 100 | Promedio de los previstos multiplicado por 0,3, hasta 30 |
 | Prueba final | Exactamente una por asignatura y semestre; sobre 100 | Nota multiplicada por 0,5, hasta 50 |
 
 Los meses académicos son los que declara el plan, no todos los meses del
-calendario ni una fecha inferida del código de período. Si se planifican tres
-sistemáticas en un mes, cuentan las tres. Se promedian las evaluaciones, no los
+calendario ni una fecha inferida del código de período. En un plan ya activado se mantienen sus requisitos y cuentan todas las sistemáticas registradas en su catálogo. Se promedian las evaluaciones, no los
 promedios mensuales. El administrador debe registrar todas las previstas.
 
 Ejemplo: sistemáticas 17 y 19; parciales 80 y 90; final 92.
@@ -125,3 +124,5 @@ El período ficticio ranking-demo-2026 incluye dos participantes de prueba: uno 
 Los avisos informativos del asesor sobre RLS sin políticas en tablas internas son intencionales: ningún usuario autenticado tiene acceso directo a esas tablas.
 
 Verificación del piloto en el navegador: el período ficticio mostró una sola fila, en posición 1, con alias generado y 89,50 puntos. El parcial pendiente del otro alumno no se convirtió en cero ni lo incluyó en la tabla.
+
+Los seminarios finales compartidos se capturan una sola vez y aportan la misma nota a las asignaturas que cubren en el ciclo. La migración correctiva `20261211100000_rankup_shared_ranking_cycles.sql` filtra los slots internos y expande esa cobertura al guardar requisitos. No modifica los ciclos ya cerrados.

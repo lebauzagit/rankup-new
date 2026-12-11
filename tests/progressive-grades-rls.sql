@@ -12,7 +12,7 @@ declare
   hp uuid := '00000000-0000-4000-8000-000000000132';
   ms uuid := '00000000-0000-4000-8000-000000000133';
   hs uuid := '00000000-0000-4000-8000-000000000134';
-  result jsonb; cut uuid; mixed uuid; bad uuid; ids uuid[]; n integer; value numeric;
+  seminar uuid; hidden_slot uuid; shared_cut uuid; result jsonb; cut uuid; mixed uuid; bad uuid; ids uuid[]; n integer; value numeric;
 begin
   insert into auth.users(id,email,email_confirmed_at) values
     (administrator,'admin@fixture.invalid',now()),(supervisor,'supervisor@fixture.invalid',now()),
@@ -158,6 +158,34 @@ begin
   if value is distinct from 81 then raise exception 'Mixed-component normalization incorrect: %',value; end if;
   select score into value from public.rankup_cycle_standings(cut);
   if value is distinct from 85 then raise exception 'Previous cycle was replaced'; end if;
+
+  -- One shared final is captured once and contributes to both subjects in a cycle.
+  reset role;
+  select id into seminar from public.rankup_exams where grade_label='cycle-9' and period_key='cycle-fixture' and subject_label='Math' and ranking_kind='final';
+  select id into hidden_slot from public.rankup_exams where grade_label='cycle-9' and period_key='cycle-fixture' and subject_label='History' and ranking_kind='final';
+  update public.rankup_exams set shared_subjects=array['Math','History'],assessment_format='seminar' where id=seminar;
+  update public.rankup_exams set shared_source_id=seminar,assessment_format='seminar' where id=hidden_slot;
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub',administrator::text,true);
+  result := public.rankup_manage_ranking_cycles('list',board);
+  if exists(select 1 from jsonb_array_elements(result->'exams') x where (x->>'id')::uuid=hidden_slot) then raise exception 'Hidden shared slot exposed in cycle catalog'; end if;
+  begin
+    perform public.rankup_manage_ranking_cycles('save',board,null,'Hidden slot',array[hidden_slot]);
+    raise exception 'Hidden shared slot accepted';
+  exception when check_violation then null; end;
+  result := public.rankup_manage_ranking_cycles('save',board,null,'Shared final',array[seminar]);
+  shared_cut := (result->>'id')::uuid;
+  if jsonb_array_length(result->'exams') is distinct from 2 then raise exception 'Shared subject coverage missing'; end if;
+  perform public.rankup_manage_ranking_cycles('close',board,shared_cut,p_revision=>1);
+  perform set_config('request.jwt.claim.sub',student::text,true);
+  perform public.rankup_process_grade_batch(entry,jsonb_build_array(jsonb_build_object('examId',seminar,'score','88')),true);
+  select array_agg(id) into ids from public.rankup_grade_submissions where exam_id=seminar;
+  perform set_config('request.jwt.claim.sub',supervisor::text,true);
+  perform public.rankup_review_grade_batch(ids,'certified');
+  perform set_config('request.jwt.claim.sub',administrator::text,true);
+  perform public.rankup_manage_ranking_cycles('publish',board,shared_cut,p_expected_count=>1);
+  select score into value from public.rankup_cycle_standings(shared_cut);
+  if value is distinct from 88 then raise exception 'Shared cycle score incorrect: %',value; end if;
 
   perform set_config('request.jwt.claim.sub',student::text,true);
   perform public.rankup_set_ranking_preference(entry,false);

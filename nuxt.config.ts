@@ -52,6 +52,18 @@ export default defineNuxtConfig({
     '/grades': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
     '/ranking': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
     '/account': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/academic-subjects': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/catalog': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/classrooms': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/account-invitations': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/reviewers': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/reviewers/*': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/reviewers/invitations/*': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/classrooms/*': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/municipal-ranking': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/school-rankings': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/territorial-catalog': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
+    '/territorial-catalog/escuelas/*': { prerender: false, headers: { 'cache-control': 'private, no-store' } },
     '/docs': { redirect: '/docs/getting-started', prerender: false }
   },
 

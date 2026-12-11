@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
+import { mergeCycleSelection } from '../utils/cycle-selection'
+
 import type { CyclePreview } from '../../../../shared/features/ranking/types'
 
 const props = defineProps<{ boardId: string, boardLabel?: string }>()
@@ -11,7 +14,6 @@ const label = ref('')
 const examIds = ref<string[]>([])
 const subject = ref('all')
 const kind = ref('all')
-const page = ref(1)
 const busy = ref(false)
 const closeConfirmed = ref(false)
 const publishConfirmed = ref(false)
@@ -19,25 +21,18 @@ const preview = ref<CyclePreview>()
 const toast = useToast()
 const editable = computed(() => !selected.value?.closed_at)
 const unsaved = computed(() => !!selected.value && (label.value !== selected.value.label
-  || [...examIds.value].sort().join() !== selected.value.exams.map(exam => exam.id).sort().join()))
+  || [...examIds.value].sort().join() !== [...new Set(selected.value.exams.map(exam => exam.id))].sort().join()))
 const visibleExams = computed(() => (data.value?.exams ?? []).filter(exam => (subject.value === 'all' || exam.subject_label === subject.value) && (kind.value === 'all' || exam.ranking_kind === kind.value)))
-const shown = computed(() => visibleExams.value.slice((page.value - 1) * 50, page.value * 50))
 const subjectOptions = computed(() => [...new Set(data.value?.exams.map(exam => exam.subject_label) ?? [])].map(value => ({ value, label: value })))
-watch([subject, kind], () => {
-  page.value = 1
-})
 function choose(cycle?: Cycle) {
   selectedId.value = cycle?.id
   label.value = cycle?.label ?? ''
-  examIds.value = cycle?.exams.map(exam => exam.id) ?? []
+  examIds.value = [...new Set(cycle?.exams.map(exam => exam.id) ?? [])]
   preview.value = undefined
   closeConfirmed.value = false
   publishConfirmed.value = false
 }
 watch(() => props.boardId, () => choose())
-function toggle(id: string, checked: boolean) {
-  examIds.value = checked ? [...new Set([...examIds.value, id])] : examIds.value.filter(value => value !== id)
-}
 async function change(action: 'save' | 'close' | 'preview' | 'publish') {
   if (busy.value) return
   if (action !== 'save' && !selected.value) return
@@ -77,6 +72,10 @@ async function change(action: 'save' | 'close' | 'preview' | 'publish') {
     toast.add({ title: code === 409 ? 'El ciclo o la vista previa cambió. Actualiza antes de continuar.' : code === 422 ? 'Comprueba la selección: todas las asignaturas necesitan los mismos tipos de componente, o faltan participantes para publicar.' : 'No se pudo completar la operación del ciclo.', color: 'error' })
   } finally { busy.value = false }
 }
+const columns: TableColumn<NonNullable<typeof data.value>['exams'][number]>[] = [{ accessorKey: 'subject_label', header: 'Asignatura' }, { accessorKey: 'exam_label', header: 'Evaluación' }, { accessorKey: 'max_score', header: 'Máximo' }]
+const tableSelection = computed({ get: () => new Set(examIds.value), set: (ids: Set<string>) => {
+  if (editable.value) examIds.value = mergeCycleSelection(examIds.value, visibleExams.value.map(exam => exam.id), ids)
+} })
 </script>
 
 <template>
@@ -196,62 +195,17 @@ async function change(action: 'save' | 'close' | 'preview' | 'publish') {
         </UButton>
       </div>
       <div class="overflow-x-auto rounded-lg border border-default">
-        <table class="w-full text-sm">
-          <caption class="sr-only">
-            Evaluaciones que integran este ciclo
-          </caption><thead class="border-b border-default text-left text-muted">
-            <tr>
-              <th
-                class="p-3"
-                scope="col"
-              >
-                Incluida
-              </th><th
-                class="p-3"
-                scope="col"
-              >
-                Asignatura
-              </th><th
-                class="p-3"
-                scope="col"
-              >
-                Evaluación
-              </th><th
-                class="p-3"
-                scope="col"
-              >
-                Máximo
-              </th>
-            </tr>
-          </thead><tbody class="divide-y divide-default">
-            <tr
-              v-for="exam in (editable ? shown : selected?.exams ?? [])"
-              :key="exam.id"
-            >
-              <td class="p-3">
-                <UCheckbox
-                  :model-value="examIds.includes(exam.id)"
-                  :disabled="busy || !editable || !exam.ranking_kind"
-                  :aria-label="'Incluir ' + exam.subject_label + ' · ' + exam.exam_label"
-                  @update:model-value="toggle(exam.id, $event === true)"
-                />
-              </td><td class="p-3">
-                {{ exam.subject_label }}
-              </td><td class="p-3">
-                {{ exam.exam_label }}
-              </td><td class="p-3 tabular-nums">
-                {{ exam.max_score }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <CustomTable
+          v-model:selection="tableSelection"
+          :data="editable ? visibleExams : selected?.exams ?? []"
+          :columns="columns"
+          :row-key="row => editable ? row.id : row.id + row.subject_label"
+          :readonly="!editable"
+          :selection-disabled="busy || !editable"
+          :selectable="exam => !!exam.ranking_kind"
+          caption="Evaluaciones que integran este ciclo"
+        />
       </div>
-      <UPagination
-        v-if="editable"
-        v-model:page="page"
-        :total="visibleExams.length"
-        :items-per-page="50"
-      />
       <div
         v-if="editable"
         class="flex flex-wrap gap-3"

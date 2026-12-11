@@ -1,6 +1,5 @@
 export const accountTabs = [
   { label: 'Perfil', value: 'perfil', slot: 'perfil', icon: 'i-lucide-user-round' },
-  { label: 'Avatar', value: 'avatar', slot: 'avatar', icon: 'i-lucide-image' },
   { label: 'Datos académicos', value: 'datos-academicos', slot: 'academico', icon: 'i-lucide-graduation-cap' },
   { label: 'Seguridad', value: 'seguridad', slot: 'seguridad', icon: 'i-lucide-lock-keyhole' }
 ] as const

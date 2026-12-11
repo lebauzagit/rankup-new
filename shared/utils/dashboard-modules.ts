@@ -49,7 +49,9 @@ const modules: DashboardModuleDefinition[] = [
     icon: 'i-lucide-graduation-cap',
     links: [
       { label: 'Planes académicos', icon: 'i-lucide-calendar-range', to: '/catalog' },
-      { label: 'Aulas y revisores', icon: 'i-lucide-users-round', to: '/classrooms' }
+      { label: 'Aulas y supervisores', icon: 'i-lucide-users-round', to: '/classrooms' },
+      { label: 'Gestión de supervisores', icon: 'i-lucide-user-round-check', to: '/reviewers' },
+      { label: 'Invitaciones generales', icon: 'i-lucide-mail-plus', to: '/account-invitations' }
     ]
   },
   {
@@ -80,7 +82,7 @@ export function dashboardModules(role?: HomeRole): DashboardModule[] {
 
 export function activeDashboardModule(available: DashboardModule[], path: string): DashboardModule | undefined {
   const normalizedPath = path.replace(/\/+$/, '') || '/'
-  return available.find(module => module.links.some(link => link.to === normalizedPath)) ?? available[0]
+  return available.find(module => module.links.some(link => link.to === normalizedPath || normalizedPath.startsWith(link.to + '/'))) ?? available[0]
 }
 
 export type DashboardTab = { label: string, icon: string, value: string }

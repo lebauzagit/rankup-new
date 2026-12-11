@@ -34,5 +34,5 @@ test('places the module selector above navigation and shares the profile tabs he
   const account = readFileSync(new URL('../app/pages/account.vue', import.meta.url), 'utf8')
   assert.match(layout, /aria-label="RankUp, Inicio"[\s\S]*?<DashboardModuleSelector\b[\s\S]*?<UNavigationMenu\b/)
   assert.ok(selector.includes('h-(--rankup-module-row-height)'))
-  assert.ok(account.includes('min-h-(--rankup-module-row-height)'))
+  assert.match(account, /<CustomTabs[\s\S]*?dashboard-aligned/)
 })

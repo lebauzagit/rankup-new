@@ -11,6 +11,7 @@ export interface GradeExam {
   subject_label: string
   exam_label: string
   max_score: number
+  shared_subjects?: string[] | null
   ranking_kind?: 'systematic' | 'partial' | 'final' | null
   ranking_month?: string | null
 }

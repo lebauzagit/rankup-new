@@ -46,8 +46,8 @@ const metrics = computed(() => {
 const roleCopy = {
   admin: { label: 'Administración', title: 'Resumen académico', detail: 'Revisa la cobertura de supervisores, las matrículas abiertas y la publicación de rankings.' },
   reviewer: { label: 'Supervisión', title: 'Tu bandeja académica', detail: 'Consulta qué queda por atender en las aulas que tienes asignadas.' },
-  student: { label: 'Alumno', title: 'Tu progreso académico', detail: 'Sigue tu matrícula y las evaluaciones certificadas de tu período.' },
-  unassigned: { label: 'Primeros pasos', title: 'Bienvenido a RankUp', detail: 'Tu cuenta aún no tiene un rol académico. Puedes iniciar una solicitud de matrícula o esperar a que un administrador te asigne un aula como supervisor.' }
+  student: { label: 'Alumno', title: 'Tu progreso académico', detail: 'Sigue tu vinculación al aula y las evaluaciones certificadas de tu período.' },
+  unassigned: { label: 'Primeros pasos', title: 'Bienvenido a RankUp', detail: 'Tu cuenta aún no tiene un rol académico. Puedes solicitar la vinculación al aula que te asignó tu escuela o esperar a que un administrador te asigne un aula como supervisor.' }
 } as const
 </script>
 
@@ -70,7 +70,10 @@ const roleCopy = {
       Preparando tu inicio…
     </p>
     <template v-else>
-      <UCard variant="subtle">
+      <UCard
+        v-if="data.role !== 'student' || data.active"
+        variant="subtle"
+      >
         <p class="text-sm font-medium text-primary">
           {{ roleCopy[data.role].label }}
         </p>
@@ -88,7 +91,7 @@ const roleCopy = {
             to="/enrollment"
             icon="i-lucide-school"
           >
-            Solicitar matrícula
+            Confirmar mi aula
           </UButton>
           <UButton
             to="/account"
@@ -98,6 +101,49 @@ const roleCopy = {
             Mi perfil
           </UButton>
         </div>
+      </UCard>
+      <UCard
+        v-if="data.role === 'student' && !data.active"
+        variant="subtle"
+      >
+        <template v-if="data.pendingEnrollment">
+          <UBadge
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-clock-3"
+          >
+            En revisión
+          </UBadge>
+          <h1 class="mt-2 text-2xl font-semibold text-highlighted sm:text-3xl">
+            Tu solicitud está en revisión
+          </h1>
+          <p class="mt-2 max-w-2xl text-muted">
+            Un supervisor del aula revisará tu solicitud. No necesitas enviarla de nuevo. En Mi aula podrás consultar la decisión.
+          </p>
+        </template>
+        <template v-else>
+          <p class="text-sm font-medium text-primary">
+            Antes de empezar
+          </p>
+          <h1 class="mt-2 text-2xl font-semibold text-highlighted sm:text-3xl">
+            Bienvenido a RankUp
+          </h1>
+          <p class="mt-2 max-w-2xl text-muted">
+            RankUp te ayuda a seguir tus evaluaciones. Para empezar, confirma el aula que ya te asignó tu escuela.
+          </p>
+          <ol class="mt-4 list-decimal space-y-2 pl-5 text-sm text-toned">
+            <li>Abre Mi aula y elige tu escuela, grado y aula.</li>
+            <li>Envía la solicitud y espera la revisión del supervisor.</li>
+            <li>Cuando se apruebe, aquí verás tus evaluaciones y el avance de tus notas.</li>
+          </ol>
+        </template>
+        <UButton
+          to="/enrollment"
+          icon="i-lucide-school"
+          class="mt-5"
+        >
+          {{ data.pendingEnrollment ? 'Ver mi solicitud' : 'Ir a Mi aula' }}
+        </UButton>
       </UCard>
 
       <section
@@ -199,40 +245,37 @@ const roleCopy = {
             variant="outline"
             color="neutral"
           >
-            Certificar notas
+            Notas por revisar
           </UButton>
         </div>
       </UCard>
 
-      <UCard v-else-if="data.role === 'student'">
+      <UCard v-else-if="data.role === 'student' && data.active">
         <h2 class="text-lg font-semibold">
-          {{ data.active ? 'Certificación del período' : 'Estado de matrícula' }}
+          Certificación del período
         </h2>
-        <template v-if="data.active">
-          <p class="mt-2 text-sm text-muted">
-            {{ data.active.school }} · {{ data.active.grade }} · {{ data.active.classroom }} · {{ data.active.period }}
-          </p>
-          <p class="my-2 text-sm text-muted">
-            {{ data.active.exams ? data.active.certified + ' de ' + data.active.exams + ' evaluaciones certificadas.' : 'Todavía no hay evaluaciones programadas.' }}
-          </p>
-          <UProgress
-            v-if="data.active.exams"
-            :model-value="progressPercent(data.active.certified, data.active.exams)"
-            aria-label="Progreso de certificación"
-          />
-        </template>
+        <p class="mt-2 text-sm text-muted">
+          {{ data.active.school }} · {{ data.active.grade }} · {{ data.active.classroom }} · {{ data.active.period }}
+        </p>
+        <p class="my-2 text-sm text-muted">
+          {{ data.active.exams ? data.active.certified + ' de ' + data.active.exams + ' evaluaciones certificadas.' : 'Todavía no hay evaluaciones programadas.' }}
+        </p>
+        <UProgress
+          v-if="data.active.exams"
+          :model-value="progressPercent(data.active.certified, data.active.exams)"
+          aria-label="Progreso de certificación"
+        />
         <p
-          v-if="data.pendingEnrollment || !data.active"
+          v-if="data.pendingEnrollment"
           class="mt-2 text-sm text-muted"
         >
-          {{ data.pendingEnrollment ? 'Tienes una solicitud en revisión.' : 'Aún no tienes una matrícula aprobada.' }}
+          Tienes otra solicitud en revisión. Tu aula actual no cambia mientras esperas.
         </p>
         <div class="mt-4 flex flex-wrap gap-3">
-          <UButton :to="data.active ? '/grades' : '/enrollment'">
-            {{ data.active ? 'Ver mis notas' : 'Ir a matrícula' }}
+          <UButton to="/grades">
+            Ver mis notas
           </UButton>
           <UButton
-            v-if="data.active"
             to="/ranking"
             color="neutral"
             variant="outline"

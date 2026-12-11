@@ -28,12 +28,21 @@ const passwordsMatch = computed(() => newPassword.value === repeatedPassword.val
 const route = useRoute()
 const router = useRouter()
 const mounted = ref(false)
+const avatarSection = useTemplateRef<HTMLElement>('avatarSection')
 const tabs = computed(() => visibleAccountTabs(profileRoles.value?.hasAcademicRole === true))
 const activeTab = computed(() => mounted.value ? accountTabFromHash(route.hash, tabs.value) : 'perfil')
 
 onMounted(() => {
   mounted.value = true
 })
+
+watch([mounted, () => route.hash], async ([ready, hash]) => {
+  if (!ready || hash !== '#avatar') return
+  await nextTick()
+  if (route.hash !== '#avatar') return
+  avatarSection.value?.scrollIntoView({ block: 'start' })
+  avatarSection.value?.focus({ preventScroll: true })
+}, { flush: 'post' })
 
 function selectTab(value: string | number) {
   const hash = accountHashForTab(value, tabs.value)
@@ -129,13 +138,11 @@ async function changePassword() {
       class="pointer-events-none absolute inset-s-0 top-0 size-px"
       aria-hidden="true"
     />
-    <UTabs
+    <CustomTabs
       :model-value="activeTab"
       :items="tabs"
-      variant="link"
-      activation-mode="manual"
-      :unmount-on-hide="false"
-      :ui="{ root: 'gap-[40px]', list: 'sticky top-0 z-10 mb-0 min-h-(--rankup-module-row-height) bg-default overflow-x-auto overflow-y-hidden p-0 pb-px', trigger: 'shrink-0 whitespace-nowrap', leadingIcon: 'hidden sm:block', indicator: 'bottom-0', content: 'mx-auto w-full max-w-2xl' }"
+      dashboard-aligned
+      :ui="{ content: 'mx-auto w-full max-w-2xl px-4 pb-5 sm:px-6' }"
       @update:model-value="selectTab"
     >
       <template #perfil>
@@ -182,49 +189,53 @@ async function changePassword() {
             </UButton>
           </form>
         </UCard>
-        <AccountAdminInvitation v-if="profileRoles?.canInvite && activeTab === 'perfil'" />
-      </template>
-
-      <template #avatar>
-        <UCard>
-          <template #header>
-            <h2 class="text-lg font-semibold">
-              Avatar
-            </h2>
-          </template>
-          <form
-            class="space-y-3"
-            @submit.prevent="saveAvatar"
-          >
-            <UAvatar
-              :key="avatarVersion"
-              :as="{ img: 'img' }"
-              :src="'/api/account/avatar?v=' + avatarVersion"
-              :alt="account?.displayName ?? 'Usuario'"
-              size="2xl"
-            />
-            <UFormField
-              label="Elegir imagen"
-              name="avatar-file"
-              help="PNG, JPG o WebP de hasta 1 MB. Solo tú puedes ver este avatar."
+        <section
+          id="avatar"
+          ref="avatarSection"
+          aria-label="Avatar"
+          tabindex="-1"
+          class="mt-4 scroll-mt-16"
+        >
+          <UCard>
+            <template #header>
+              <h2 class="text-lg font-semibold">
+                Avatar
+              </h2>
+            </template>
+            <form
+              class="space-y-3"
+              @submit.prevent="saveAvatar"
             >
-              <UInput
+              <UAvatar
                 :key="avatarVersion"
-                type="file"
-                :accept="avatarTypes.join(',')"
-                class="w-full"
-                @change="chooseAvatar"
+                :as="{ img: 'img' }"
+                :src="'/api/account/avatar?v=' + avatarVersion"
+                :alt="account?.displayName ?? 'Usuario'"
+                size="2xl"
               />
-            </UFormField>
-            <UButton
-              type="submit"
-              :disabled="!selectedAvatar"
-              :loading="avatarBusy"
-            >
-              Guardar avatar
-            </UButton>
-          </form>
-        </UCard>
+              <UFormField
+                label="Elegir imagen"
+                name="avatar-file"
+                help="PNG, JPG o WebP de hasta 1 MB. Solo tú puedes ver este avatar."
+              >
+                <UInput
+                  :key="avatarVersion"
+                  type="file"
+                  :accept="avatarTypes.join(',')"
+                  class="w-full"
+                  @change="chooseAvatar"
+                />
+              </UFormField>
+              <UButton
+                type="submit"
+                :disabled="!selectedAvatar"
+                :loading="avatarBusy"
+              >
+                Guardar avatar
+              </UButton>
+            </form>
+          </UCard>
+        </section>
       </template>
 
       <template #academico>
@@ -301,6 +312,6 @@ async function changePassword() {
           </p>
         </UCard>
       </template>
-    </UTabs>
+    </CustomTabs>
   </div>
 </template>

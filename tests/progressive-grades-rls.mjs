@@ -8,7 +8,7 @@ const db = new PGlite()
 try {
   await db.exec(`
     create role anon; create role authenticated; create schema auth;
-    create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz,
+    create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz, invited_at timestamptz,
       is_anonymous boolean not null default false, deleted_at timestamptz, banned_until timestamptz,
       raw_user_meta_data jsonb not null default '{}'::jsonb,
       aud text, role text, encrypted_password text, created_at timestamptz, updated_at timestamptz,

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
+
+import type { TableFilter } from '~~/shared/utils/table-tools'
 import type { GradeReviewItem } from '../../../../shared/types/certification'
 import type { RankingCycle } from '../../../../shared/features/ranking/types'
 
@@ -8,34 +11,26 @@ const extra = ref<GradeReviewItem[]>([])
 const cursor = ref<Queue['nextCursor']>()
 const removed = ref(new Set<string>())
 const selected = ref<string[]>([])
+const emit = defineEmits<{ busy: [value: boolean], resolved: [ids: string[]] }>()
 const busy = ref(false)
+watch(busy, value => emit('busy', value), { flush: 'sync' })
 const loadingMore = ref(false)
 const confirm = ref(false)
 const confirmationIds = ref<string[]>([])
 const reason = ref('')
-const query = ref('')
 const cycleId = ref('all')
-const subject = ref('all')
 const stale = ref(false)
 const toast = useToast()
 const number = new Intl.NumberFormat('es', { maximumFractionDigits: 2 })
 const nextCursor = computed(() => cursor.value === undefined ? data.value?.nextCursor : cursor.value)
 const items = computed(() => [...new Map([...(data.value?.items ?? []), ...extra.value].filter(item => !removed.value.has(item.id)).map(item => [item.id, item])).values()])
-const subjects = computed(() => [...new Set(items.value.map(item => item.exam.subject_label))])
 const visible = computed(() => {
   const cycle = data.value?.cycles.find(item => item.id === cycleId.value)
-  const needle = query.value.trim().toLocaleLowerCase('es')
-  return items.value.filter(item => (!cycle || (cycle.exam_ids.includes(item.exam_id) && (!cycle.classroom_ids || cycle.classroom_ids.includes(item.enrollment.classroom_id ?? ''))))
-    && (subject.value === 'all' || item.exam.subject_label === subject.value)
-    && (!needle || [item.enrollment.student_name, item.enrollment.classroom.classroom_label, item.enrollment.classroom.school_name, item.exam.exam_label].join(' ').toLocaleLowerCase('es').includes(needle)))
+  return items.value.filter(item => (!cycle || (cycle.exam_ids.includes(item.exam_id) && (!cycle.classroom_ids || cycle.classroom_ids.includes(item.enrollment.classroom_id ?? '')))))
 })
 const selectedItems = computed(() => items.value.filter(item => selected.value.includes(item.id)))
 const confirmationItems = computed(() => items.value.filter(item => confirmationIds.value.includes(item.id)))
 
-function toggle(id: string, checked: boolean) {
-  if (checked && !selected.value.includes(id) && selected.value.length < 100) selected.value.push(id)
-  if (!checked) selected.value = selected.value.filter(value => value !== id)
-}
 async function reload() {
   if (busy.value || loadingMore.value) return
   await refresh()
@@ -71,6 +66,7 @@ async function decide(choice: 'certified' | 'returned') {
     const body = choice === 'certified' ? { ids, status: choice } : { ids, status: choice, reason: reason.value.trim() }
     const response = await $fetch('/api/grades/review-batch', { method: 'POST', body })
     response.ids.forEach(id => removed.value.add(id))
+    emit('resolved', response.ids)
     selected.value = selected.value.filter(id => !response.ids.includes(id))
     confirm.value = false
     reason.value = ''
@@ -80,10 +76,23 @@ async function decide(choice: 'certified' | 'returned') {
     toast.add({ title: stale.value ? 'La selección cambió. No se aplicó ninguna decisión; actualiza la bandeja.' : 'No se confirmó la decisión. Conservamos la selección para reintentar.', color: 'error' })
   } finally { busy.value = false }
 }
+const columns: TableColumn<GradeReviewItem>[] = [{ id: 'student', header: 'Alumno y aula' }, { id: 'exam', header: 'Evaluación' }, { id: 'score', header: 'Nota', meta: { class: { th: 'text-right', td: 'text-right tabular-nums' } } }]
+const filters: TableFilter<GradeReviewItem>[] = [{ id: 'search', label: 'Alumno, aula o evaluación', kind: 'text', values: item => [item.enrollment.student_name, item.enrollment.classroom.school_name, item.enrollment.classroom.classroom_label, item.exam.exam_label] }, { id: 'subject', label: 'Asignatura', kind: 'choice', value: item => item.exam.subject_label }]
+const tableSelection = computed({ get: () => new Set(selected.value), set: (ids: Set<string>) => {
+  selected.value = [...ids].slice(0, 100)
+} })
+function resolve(ids: string[]) {
+  ids.forEach(id => removed.value.add(id))
+  selected.value = selected.value.filter(id => !ids.includes(id))
+  confirmationIds.value = confirmationIds.value.filter(id => !ids.includes(id))
+}
+onBeforeRouteLeave(() => !busy.value)
+onBeforeRouteUpdate(() => !busy.value)
+defineExpose({ resolve })
 </script>
 
 <template>
-  <div class="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+  <div class="w-full min-w-0 space-y-6 p-4 sm:p-6">
     <header class="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 class="text-2xl font-semibold">
@@ -122,24 +131,10 @@ async function decide(choice: 'certified' | 'returned') {
     <template v-if="data?.canReview">
       <UCard>
         <div class="grid gap-3 sm:grid-cols-3">
-          <UFormField label="Alumno, aula o evaluación">
-            <UInput
-              v-model="query"
-              icon="i-lucide-search"
-              class="w-full"
-            />
-          </UFormField>
           <UFormField label="Ciclo">
             <USelect
               v-model="cycleId"
               :items="[{ label: 'Todos los ciclos', value: 'all' }, ...data.cycles.map(item => ({ label: [item.school_label, item.label].filter(Boolean).join(' · '), value: item.id }))]"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField label="Asignatura">
-            <USelect
-              v-model="subject"
-              :items="[{ label: 'Todas', value: 'all' }, ...subjects.map(label => ({ label, value: label }))]"
               class="w-full"
             />
           </UFormField>
@@ -156,14 +151,6 @@ async function decide(choice: 'certified' | 'returned') {
               </p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <UButton
-                variant="outline"
-                color="neutral"
-                :disabled="busy"
-                @click="selected = [...new Set([...selected, ...visible.map(item => item.id)])].slice(0, 100)"
-              >
-                Seleccionar visibles
-              </UButton>
               <UButton
                 :disabled="busy || stale || !selected.length"
                 @click="prepareCertification"
@@ -182,71 +169,38 @@ async function decide(choice: 'certified' | 'returned') {
           </div>
         </template>
         <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <caption class="sr-only">
-              Notas pendientes. Selecciona las notas y usa el panel de revisión fuera de la tabla.
-            </caption>
-            <thead class="border-b border-default text-left text-muted">
-              <tr>
-                <th
-                  scope="col"
-                  class="p-3"
-                >
-                  <span class="sr-only">Seleccionar</span>
-                </th><th
-                  scope="col"
-                  class="p-3"
-                >
-                  Alumno y aula
-                </th><th
-                  scope="col"
-                  class="p-3"
-                >
-                  Evaluación
-                </th><th
-                  scope="col"
-                  class="p-3"
-                >
-                  Nota
-                </th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-default">
-              <tr
-                v-for="item in visible"
-                :key="item.id"
+          <CustomTable
+            v-model:selection="tableSelection"
+            :data="visible"
+            :filters="filters"
+            :columns="columns"
+            :row-key="row => row.id"
+            :selection-disabled="busy"
+            :selectable="item => selected.includes(item.id) || selected.length < 100"
+            caption="Notas pendientes de certificación"
+            empty="No hay pendientes cargados con estos filtros."
+          >
+            <template #student-cell="{ row }">
+              <p class="font-medium">
+                {{ row.original.enrollment.student_name ?? 'Nombre no registrado' }}
+              </p><p class="text-xs text-muted">
+                {{ row.original.enrollment.classroom.school_name }} · {{ row.original.enrollment.classroom.classroom_label }} · {{ row.original.enrollment.period_key }}
+              </p><p class="text-xs text-muted">
+                Referencia: {{ row.original.enrollment_id }}
+              </p>
+            </template>
+            <template #exam-cell="{ row }">
+              <p>{{ row.original.exam.subject_label }} · {{ row.original.exam.exam_label }}</p><p
+                v-if="row.original.submitted_at"
+                class="text-xs text-muted"
               >
-                <td class="p-3 align-top">
-                  <UCheckbox
-                    :model-value="selected.includes(item.id)"
-                    :disabled="busy || (selected.length >= 100 && !selected.includes(item.id))"
-                    :aria-label="'Seleccionar ' + (item.enrollment.student_name ?? item.enrollment_id) + ' · ' + item.exam.exam_label"
-                    @update:model-value="toggle(item.id, $event === true)"
-                  />
-                </td>
-                <td class="p-3 align-top">
-                  <p class="font-medium">
-                    {{ item.enrollment.student_name ?? 'Nombre no registrado' }}
-                  </p><p class="text-xs text-muted">
-                    {{ item.enrollment.classroom.school_name }} · {{ item.enrollment.classroom.classroom_label }} · {{ item.enrollment.period_key }}
-                  </p><p class="text-xs text-muted">
-                    Referencia: {{ item.enrollment_id }}
-                  </p>
-                </td>
-                <td class="p-3 align-top">
-                  <p>{{ item.exam.subject_label }} · {{ item.exam.exam_label }}</p><p
-                    v-if="item.submitted_at"
-                    class="text-xs text-muted"
-                  >
-                    Enviada: {{ new Date(item.submitted_at).toLocaleDateString('es') }}
-                  </p>
-                </td>
-                <td class="p-3 align-top font-medium whitespace-nowrap tabular-nums">
-                  {{ number.format(item.score) }} / {{ number.format(item.max_score) }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                Enviada: {{ new Date(row.original.submitted_at).toLocaleDateString('es') }}
+              </p>
+            </template>
+            <template #score-cell="{ row }">
+              {{ number.format(row.original.score) }} / {{ number.format(row.original.max_score) }}
+            </template>
+          </CustomTable>
         </div>
         <p
           v-if="!visible.length"
@@ -280,7 +234,7 @@ async function decide(choice: 'certified' | 'returned') {
           </h2>
         </template>
         <p class="mb-4 text-sm text-muted">
-          La selección puede incluir notas fuera de los filtros actuales. Cada certificación conserva autor y fecha; las notas certificadas no se editan desde este flujo.
+          La selección se conserva entre páginas y se limita a los filtros aplicados. Cada certificación conserva autor y fecha; las notas certificadas no se editan desde este flujo.
         </p>
         <ul class="mb-4 max-h-48 space-y-1 overflow-y-auto text-sm">
           <li

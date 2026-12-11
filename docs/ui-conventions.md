@@ -2,7 +2,7 @@
 
 ## Referencia visual
 
-La referencia es [Aulas y revisores](../app/pages/classrooms.vue). Reutilizar su
+La referencia es [Aulas y supervisores](../app/features/classrooms/views/ClassroomsList.vue). Reutilizar su
 jerarquía: cabecera con título y explicación, secciones `UCard`, formularios con
 `UFormField`, etiquetas visibles, estados `UBadge` y separación discreta.
 
@@ -13,8 +13,7 @@ El tema existente usa `primary: blue` y `neutral: slate` en
 `warning`, `error`, `neutral`. No añadir colores literales en los componentes.
 
 Mantener espaciado de la escala existente, superficies contenidas y layout
-adaptable. Aulas usa `max-w-5xl`, `space-y-6` y `p-4 sm:p-6`; adaptar el ancho
-cuando la captura o un detalle lo necesiten, conservando la jerarquía.
+adaptable. Usar el ancho disponible sin máximos propios en las tablas y alinear las barras con Aulas. `CustomTabs` y `CustomTable` centralizan paneles, filtros aplicados, selección y paginación de diez.
 
 ## Listados, detalle y acciones
 

@@ -7,7 +7,7 @@ test('exposes one tab panel per administration module, even with one view', () =
   const panels = dashboardTabPanels('admin')
   assert.deepEqual(panels.map(panel => [panel.id, panel.tabs.map(tab => tab.value)]), [
     ['home', ['/dashboard']],
-    ['management', ['/catalog', '/classrooms']],
+    ['management', ['/catalog', '/classrooms', '/reviewers', '/account-invitations']],
     ['school-network', ['/territorial-catalog']],
     ['rankings', ['/school-rankings', '/municipal-ranking']]
   ])

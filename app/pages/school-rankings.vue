@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import SchoolRankingsView from '~/features/ranking/views/SchoolRankingsView.vue'
+import SchoolRankingView from '~/features/ranking/views/SchoolRankingView.vue'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'Publicar ranking escolar', titleTemplate: '%s', robots: 'noindex' })
 </script>
 
 <template>
-  <SchoolRankingsView />
+  <SchoolRankingView />
 </template>

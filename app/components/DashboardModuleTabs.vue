@@ -10,16 +10,14 @@ async function selectTab(value: string | number) {
 </script>
 
 <template>
-  <UTabs
+  <CustomTabs
     :model-value="activeTab"
     :items="tabs"
-    variant="link"
-    activation-mode="manual"
     :ui="{ root: 'gap-0', list: 'sticky top-0 z-10 min-h-(--rankup-module-row-height) overflow-x-auto overflow-y-hidden bg-default px-4 pb-px sm:px-6', trigger: 'shrink-0 whitespace-nowrap', indicator: 'bottom-0', content: 'w-full px-4 py-4 sm:px-6 sm:py-6' }"
     @update:model-value="selectTab"
   >
     <template #content="{ item }">
       <slot v-if="item.value === activeTab" />
     </template>
-  </UTabs>
+  </CustomTabs>
 </template>

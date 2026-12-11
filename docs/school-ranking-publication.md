@@ -3,8 +3,8 @@
 ## Publicación por ciclos
 
 1. Crea el borrador escolar con aulas de la misma escuela, grado y período.
-2. Abre **Vista previa y ciclos** de ese ranking. Los rankings configurados antes
-   de esta herramienta ofrecen **Gestionar ciclos**, sin exigir recrear aulas o
+2. Abre el nombre de la escuela de ese ranking. Los rankings configurados antes
+   de esta herramienta ofrecen el nombre de la escuela, sin exigir recrear aulas o
    matrículas ni completar primero el período. En **Ciclos de competición**, pulsa
    **Nuevo ciclo**, escribe el nombre y selecciona sus evaluaciones. Puedes filtrar
    por asignatura y tipo; **Seleccionar filtro** incluye todas las coincidencias,
@@ -39,3 +39,5 @@ no desaparecen aunque queden fuera de ese corte alfabético del catálogo genera
 Por ejemplo, con dos matrículas válidas y una nota pendiente, no se puede publicar. Si se certifica el último examen y el estudiante aceptó participar, el total sube a tres: vuelve a abrir la vista previa y confirma.
 
 Se requiere permiso de administración del catálogo. Los estudiantes con sesión iniciada solo pueden consultar rankings publicados. El listado público muestra posición, alias y puntuación final. Si el total cae por debajo de tres tras publicar, el ranking deja de mostrar filas. La vista previa no incluye identidades ni notas individuales. No se modifican los rankings anteriores ni se publican rankings al crear aulas. Este paso no cambia datos de matrícula ni certificación.
+
+La tabla mantiene el estilo de Aulas (`CustomTable` y `CustomTabs`): el nombre de escuela abre el diálogo de ciclos y vista previa. La creación de borradores se realiza en un modal. No hay botones de acción en las celdas. Los seminarios compartidos requieren `20261211100000_rankup_shared_ranking_cycles.sql`, que expande la cobertura del snapshot sin exigir capturas duplicadas. Esta migración correctiva está pendiente en Dev.

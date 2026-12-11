@@ -2,50 +2,70 @@
 import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 
-const schema = z.object({ email: z.string().trim().pipe(z.email('Introduce un correo válido').max(254)) })
-const state = reactive({ email: '' })
+const props = defineProps<{ reviewerOnly?: boolean, generalOnly?: boolean, initialSchoolId?: string }>()
+const emit = defineEmits<{ sent: [schoolId?: string] }>()
+
+const invitationTypes = [
+  { label: 'Cuenta general', value: 'general' as const },
+  { label: 'Supervisor de escuela', value: 'reviewer' as const }
+]
+const schema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('general'), email: z.string().trim().pipe(z.email('Introduce un correo válido').max(254)), schoolId: z.string().optional() }),
+  z.object({ kind: z.literal('reviewer'), email: z.string().trim().pipe(z.email('Introduce un correo válido').max(254)), schoolId: z.uuid('Selecciona una escuela') })
+])
+const state = reactive<{ kind: 'general' | 'reviewer', email: string, schoolId?: string }>({ kind: props.reviewerOnly ? 'reviewer' : 'general', email: '', schoolId: props.initialSchoolId })
+const { data: territory, status: schoolsStatus, execute: loadSchools } = useFetch('/api/catalog/territory', { immediate: props.reviewerOnly === true, server: false })
+const schoolOptions = computed(() => (territory.value?.schools ?? []).map((school) => {
+  const municipality = territory.value?.municipalities.find(item => item.id === school.municipality_id)
+  return {
+    value: school.id,
+    label: [school.name, municipality?.name, municipality?.region_name, school.school_code].filter(Boolean).join(' · ')
+  }
+}))
 const busy = ref(false)
-const result = shallowRef<{ email: string, url: string }>()
 const toast = useToast()
 
-watch(() => state.email, () => {
-  result.value = undefined
+watch(() => state.kind, (kind) => {
+  state.schoolId = undefined
+  if (kind === 'reviewer' && schoolsStatus.value === 'idle') void loadSchools()
 })
 
 async function submit(event: FormSubmitEvent<z.output<typeof schema>>) {
   if (busy.value) return
-  result.value = undefined
   busy.value = true
   try {
-    result.value = await $fetch('/api/account/invitations', { method: 'POST', body: event.data })
-    toast.add({ title: 'Enlace generado. Todavía no se ha enviado.', color: 'success' })
+    const body = event.data.kind === 'reviewer'
+      ? { email: event.data.email, schoolId: event.data.schoolId }
+      : { email: event.data.email }
+    await $fetch('/api/account/invitations', { method: 'POST', body })
+    toast.add({ title: 'Invitación enviada', description: `${event.data.email}. Si la persona no la encuentra en Recibidos, pídele que revise Spam o Correo no deseado.`, color: 'success' })
+    emit('sent', event.data.kind === 'reviewer' ? event.data.schoolId : undefined)
   } catch (cause) {
-    const status = (cause as { statusCode?: number }).statusCode
-    const title = status === 409
-      ? 'Ese correo ya tiene una cuenta activa.'
-      : status === 503
-        ? 'No se pudo generar el enlace. Revisa la configuración de invitaciones.'
-        : 'No se pudo generar el enlace. Inténtalo más tarde.'
-    toast.add({ title, color: 'error' })
+    const { statusCode: status, data } = cause as { statusCode?: number, data?: { data?: { reason?: string } } }
+    if (data?.data?.reason === 'pending') {
+      toast.add({ title: 'Ya hay una invitación pendiente', description: 'Desde su ficha puedes reenviarla si hace falta.', color: 'warning' })
+      return
+    }
+    const errors: Record<number, string> = {
+      409: 'Ese correo ya tiene una cuenta activa.',
+      422: 'La escuela no está disponible o ese correo tiene una invitación pendiente para otra escuela.',
+      429: 'Se alcanzó el límite de envíos. Espera un momento antes de reintentar.',
+      502: 'El proveedor no pudo enviar el correo. Revisa el servicio de correo de Supabase y vuelve a intentarlo.',
+      503: 'Las invitaciones no están disponibles. Revisa la configuración de RankUp.'
+    }
+    toast.add({ title: errors[status ?? 0] ?? 'No se pudo enviar la invitación. Inténtalo más tarde.', color: 'error' })
   } finally {
     busy.value = false
-  }
-}
-
-async function copyLink() {
-  if (!result.value) return
-  try {
-    await navigator.clipboard.writeText(result.value.url)
-    toast.add({ title: 'Enlace copiado.', color: 'success' })
-  } catch {
-    toast.add({ title: 'No se pudo copiar. Selecciona el enlace y cópialo manualmente.', color: 'error' })
   }
 }
 </script>
 
 <template>
-  <UCard class="mt-6">
-    <template #header>
+  <UCard :class="{ 'mt-6': !reviewerOnly && !generalOnly }">
+    <template
+      v-if="!reviewerOnly && !generalOnly"
+      #header
+    >
       <h2 class="text-xl font-semibold">
         Invitar a RankUp
       </h2>
@@ -58,9 +78,47 @@ async function copyLink() {
       @submit="submit"
     >
       <UFormField
+        v-if="!reviewerOnly && !generalOnly"
+        label="Tipo de invitación"
+        name="kind"
+      >
+        <USelect
+          v-model="state.kind"
+          :items="invitationTypes"
+          :disabled="busy"
+          class="w-full"
+        />
+      </UFormField>
+      <UFormField
+        v-if="state.kind === 'reviewer'"
+        label="Escuela del supervisor"
+        name="schoolId"
+        help="Al aceptar, aparecerá en los selectores de esta escuela. No se le asigna ningún aula."
+        required
+      >
+        <USelectMenu
+          v-model="state.schoolId"
+          value-key="value"
+          :items="schoolOptions"
+          :search-input="{ placeholder: 'Buscar escuela…' }"
+          placeholder="Selecciona una escuela"
+          :loading="schoolsStatus === 'pending'"
+          :disabled="busy || schoolsStatus === 'pending' || schoolsStatus === 'error'"
+          class="w-full"
+        />
+        <UButton
+          v-if="schoolsStatus === 'error'"
+          type="button"
+          variant="outline"
+          label="Volver a cargar escuelas"
+          class="mt-2"
+          @click="loadSchools()"
+        />
+      </UFormField>
+      <UFormField
         label="Correo de la persona invitada"
         name="email"
-        help="Genera un enlace de un solo uso. RankUp no envía el correo ni asigna roles."
+        help="La persona recibirá por correo un enlace de un solo uso para activar su cuenta."
         required
       >
         <UInput
@@ -75,37 +133,10 @@ async function copyLink() {
         type="submit"
         icon="i-lucide-user-plus"
         :loading="busy"
+        :disabled="state.kind === 'reviewer' && !state.schoolId"
       >
-        Generar invitación
+        Enviar invitación
       </UButton>
     </UForm>
-
-    <div
-      v-if="result"
-      class="mt-4 space-y-2"
-    >
-      <p class="break-all text-sm text-muted">
-        Envía el enlace solo a {{ result.email }}. Quien lo tenga puede activar la cuenta.
-      </p>
-      <p
-        v-if="result.url.startsWith('http://localhost:')"
-        class="text-sm text-muted"
-      >
-        Este enlace solo funciona en este equipo porque apunta a localhost.
-      </p>
-      <UInput
-        :model-value="result.url"
-        aria-label="Enlace privado de invitación"
-        readonly
-        class="w-full"
-      />
-      <UButton
-        variant="soft"
-        icon="i-lucide-copy"
-        @click="copyLink"
-      >
-        Copiar enlace
-      </UButton>
-    </div>
   </UCard>
 </template>

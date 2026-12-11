@@ -4,6 +4,11 @@ import type { RankUpAccount } from '../../shared/types/account'
 import { activeDashboardModule, activeDashboardTabPanel, dashboardModules, dashboardTabPanels } from '../../shared/utils/dashboard-modules'
 
 const route = useRoute()
+const isClassroomDetail = computed(() => route.path.startsWith('/classrooms/'))
+const isReviewerDirectory = computed(() => route.path === '/reviewers' || route.path.startsWith('/reviewers/'))
+const isSchoolDetail = computed(() => route.path.startsWith('/territorial-catalog/escuelas/'))
+const rankingPaths = new Set(['/ranking', '/municipal-ranking', '/school-rankings'])
+const usesAlignedTabs = computed(() => route.path === '/account' || route.path === '/classrooms' || route.path === '/enrollment' || (route.path === '/grades' && profileRoles.value?.homeRole === 'reviewer') || route.path === '/territorial-catalog' || isClassroomDetail.value || isSchoolDetail.value || isReviewerDirectory.value || rankingPaths.has(route.path))
 const open = ref(false)
 const signingOut = ref(false)
 const toast = useToast()
@@ -38,7 +43,7 @@ const sidebarSections = computed(() => {
 })
 const links = computed<NavigationMenuItem[]>(() => sidebarSections.value.map(section => ({
   ...section,
-  exact: true,
+  exact: section.to !== '/reviewers',
   onSelect: () => { open.value = false }
 })))
 
@@ -68,6 +73,12 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
       label: 'Editar perfil',
       icon: 'i-lucide-user-pen',
       to: '/account#perfil',
+      onSelect: () => { open.value = false }
+    },
+    {
+      label: 'Guía de uso',
+      icon: 'i-lucide-book-open',
+      to: '/docs/getting-started',
       onSelect: () => { open.value = false }
     },
     {
@@ -167,12 +178,24 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
 
     <UDashboardPanel
       id="rankup-private-panel"
-      :ui="tabPanel ? { body: 'p-0 sm:p-0' } : route.path === '/account' ? { body: 'pt-0 sm:p-0' } : undefined"
+      :ui="usesAlignedTabs || tabPanel ? { body: 'p-0 sm:p-0 [scrollbar-gutter:stable]' } : undefined"
     >
       <template #header>
-        <UDashboardNavbar :title="title">
+        <UDashboardNavbar
+          :title="title"
+          :ui="usesAlignedTabs ? { root: 'overflow-hidden [scrollbar-gutter:stable]', toggle: '-ms-1.5' } : undefined"
+        >
           <template #leading>
-            <UDashboardSidebarCollapse aria-label="Expandir o contraer el menú lateral" />
+            <UDashboardSidebarCollapse
+              :class="usesAlignedTabs ? '-ms-1.5' : undefined"
+              aria-label="Expandir o contraer el menú lateral"
+            />
+          </template>
+          <template #right>
+            <div
+              id="rankup-dashboard-page-actions"
+              class="flex items-center gap-1"
+            />
           </template>
         </UDashboardNavbar>
       </template>

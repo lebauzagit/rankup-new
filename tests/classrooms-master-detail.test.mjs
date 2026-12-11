@@ -20,7 +20,7 @@ test('classroom detail retains existing management operations behind auth', () =
   assert.match(detail, /action: 'admissions'/)
   assert.match(detail, /No encontramos esa aula/)
   assert.match(detail, /<CustomBreadcrumb\b/)
-  assert.match(detail, /label: 'Aulas y revisores', to: '\/classrooms'/)
+  assert.match(detail, /label: 'Aulas y supervisores', to: '\/classrooms'/)
 })
 
 test('reviewer assignment lives in the edit modal, including the shortcut from admissions', () => {
@@ -117,14 +117,14 @@ test('the reviewer column and detail summary share the Nuxt UI avatar group', ()
   const detail = read('../app/features/classrooms/views/ClassroomDetail.vue')
   const avatars = read('../app/features/classrooms/components/ClassroomReviewerAvatars.vue')
   assert.match(list, /#reviewer_count-cell[^>]*>\s*<ClassroomReviewerAvatars\s+:reviewers="row.original.reviewers"/)
-  assert.match(detail, /Revisores activos\s*<\/dt>\s*<dd[^>]*>\s*<ClassroomReviewerAvatars\s+:reviewers="room.reviewers"/)
+  assert.match(detail, /Supervisores activos\s*<\/dt>\s*<dd[^>]*>\s*<ClassroomReviewerAvatars\s+:reviewers="room.reviewers"/)
   assert.match(avatars, /<UAvatarGroup/)
   assert.match(avatars, /:max="4"/)
   assert.match(avatars, /v-for="reviewer in reviewers"/)
   assert.match(avatars, /reviewer.has_avatar \? '\/api\/catalog\/reviewer-avatar\//)
   assert.match(avatars, /:alt="reviewer.name/)
   assert.match(avatars, /Avatares no disponibles/)
-  assert.match(avatars, /Sin revisores/)
+  assert.match(avatars, /Sin supervisores/)
 })
 
 test('open and closed admissions use contrasting semantic badges in list and detail', () => {

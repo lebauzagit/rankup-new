@@ -22,7 +22,7 @@ function readZipEntry(zip, name) {
 }
 
 test('Excel export creates an XLSX with numbers and literal strings, not formula cells', async () => {
-  const blob = await buildTableFile('xlsx', 'Aulas de prueba', ['Aula', 'Revisores'], [['=1+1', 2], ['Décimo', 0]])
+  const blob = await buildTableFile('xlsx', 'Aulas de prueba', ['Aula', 'Supervisores'], [['=1+1', 2], ['Décimo', 0]])
   const zip = Buffer.from(await blob.arrayBuffer())
   assert.equal(zip.toString('ascii', 0, 2), 'PK')
   const sheet = readZipEntry(zip, 'xl/worksheets/sheet1.xml')
@@ -35,7 +35,7 @@ test('Excel export creates an XLSX with numbers and literal strings, not formula
 
 test('PDF export generates a PDF that spans pages for a large table', async () => {
   const rows = Array.from({ length: 90 }, (_, i) => ['Décimo ' + (i + 1), 2])
-  const blob = await buildTableFile('pdf', 'Aulas de prueba', ['Aula', 'Revisores'], rows)
+  const blob = await buildTableFile('pdf', 'Aulas de prueba', ['Aula', 'Supervisores'], rows)
   const data = Buffer.from(await blob.arrayBuffer()).toString('latin1')
   assert.match(data, /^%PDF-/)
   assert.ok((data.match(/\/Type \/Page\b/g) ?? []).length > 1)

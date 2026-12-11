@@ -4,7 +4,7 @@ Esta primera etapa prepara las identidades que usará el ranking municipal. No c
 
 1. En **Escuelas y municipios → Escuelas**, abre **Registrar escuela**. Elige una provincia y luego su municipio. El catálogo incluye las 15 provincias y los 168 municipios, contando el municipio especial Isla de la Juventud. Si cambias de provincia, vuelve a elegir el municipio.
 2. Introduce el nombre y el código institucional de la escuela y su fuente. No necesitas registrar el municipio ni teclear los códigos territoriales. RankUp conserva la fuente declarada de la escuela, pero no la valida automáticamente.
-3. En la pestaña **Vínculos**, abre **Vincular aula** y selecciona un aula creada desde **Aulas y revisores**. Elige el registro de escuela, revisa el código y el municipio, y confirma el vínculo. Las coincidencias exactas aparecen primero. Si el aula usa una abreviatura, busca la escuela oficial por nombre, código o municipio y confirma expresamente que es la misma escuela. RankUp no cambia el nombre del aula ni hace vínculos automáticos.
+3. En la pestaña **Vínculos**, abre **Vincular aula** y selecciona un aula creada desde **Aulas y supervisores**. Elige el registro de escuela, revisa el código y el municipio, y confirma el vínculo. Las coincidencias exactas aparecen primero. Si el aula usa una abreviatura, busca la escuela oficial por nombre, código o municipio y confirma expresamente que es la misma escuela. RankUp no cambia el nombre del aula ni hace vínculos automáticos.
 
 En **Municipios** se muestra una provincia por vez, sin registros ficticios. Si todas las escuelas registradas en municipios oficiales apuntan a una sola provincia, esa provincia aparece seleccionada. Si no, elige una. Usa **Cambiar provincia** para consultar otra, como Artemisa o Mayabeque: ambas tienen 11 municipios en el catálogo. Este selector no cambia los permisos ni limita dónde puedes registrar una escuela.
 
@@ -14,4 +14,4 @@ Dos escuelas del mismo nombre pueden tener códigos y municipios diferentes. El 
 
 La referencia territorial es el [Anuario Demográfico de Cuba 2024 de la ONEI, cuadro 2.7.1](https://rotativo.com.mx/files/88746/00-anuario-demografico-2024.pdf#page=48). Los códigos CoDPA se guardan sin el separador de provincia y municipio, como identifica el catálogo histórico de RankUp.
 
-Al crear un aula en **Aulas y revisores**, selecciona una escuela ya registrada. Puedes buscar por nombre, código institucional o ubicación. El aula queda vinculada desde el primer guardado; **Vínculos** sigue disponible para aulas antiguas sin escuela asociada.
+Al crear un aula en **Aulas y supervisores**, selecciona una escuela ya registrada. Puedes buscar por nombre, código institucional o ubicación. El aula queda vinculada desde el primer guardado; **Vínculos** sigue disponible para aulas antiguas sin escuela asociada.

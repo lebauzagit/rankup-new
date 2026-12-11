@@ -7,7 +7,7 @@ const emit = defineEmits<{ sent: [schoolId?: string] }>()
 
 const invitationTypes = [
   { label: 'Cuenta general', value: 'general' as const },
-  { label: 'Revisor de escuela', value: 'reviewer' as const }
+  { label: 'Supervisor de escuela', value: 'reviewer' as const }
 ]
 const schema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('general'), email: z.string().trim().pipe(z.email('Introduce un correo válido').max(254)), schoolId: z.string().optional() }),
@@ -91,7 +91,7 @@ async function submit(event: FormSubmitEvent<z.output<typeof schema>>) {
       </UFormField>
       <UFormField
         v-if="state.kind === 'reviewer'"
-        label="Escuela del revisor"
+        label="Escuela del supervisor"
         name="schoolId"
         help="Al aceptar, aparecerá en los selectores de esta escuela. No se le asigna ningún aula."
         required

@@ -99,7 +99,7 @@ try {
     assert.equal(await addName('Persona ajena'), false)
     assert.equal(await getName(), undefined)
     await asUser(reviewer)
-    assert.equal(await addName('Nombre del revisor'), false)
+    assert.equal(await addName('Nombre del supervisor'), false)
     assert.equal(await getName(), null)
     await asUser(student)
     await denied(() => addName('X'), '23514')

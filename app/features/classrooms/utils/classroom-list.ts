@@ -12,7 +12,7 @@ export function classroomTopbarOperation(room: { id: string, accepting_requests:
     return {
       label: 'Cerrar matrícula',
       icon: 'i-lucide-lock',
-      description: 'El aula dejará de recibir solicitudes nuevas sin deshabilitarse. Se conservarán sus revisores, matrículas y notas.',
+      description: 'El aula dejará de recibir solicitudes nuevas sin deshabilitarse. Se conservarán sus supervisores, matrículas y notas.',
       body: { action: 'admissions', classroomId: room.id, open: false } as const,
       enabled: true
     }
@@ -23,7 +23,7 @@ export function classroomTopbarOperation(room: { id: string, accepting_requests:
     icon: room.disabled ? 'i-lucide-rotate-ccw' : 'i-lucide-ban',
     description: room.disabled
       ? 'El aula volverá a estar disponible para su gestión. La matrícula seguirá cerrada hasta que la abras.'
-      : 'Se deshabilitará el aula. Se conservarán sus revisores, matrículas y notas.',
+      : 'Se deshabilitará el aula. Se conservarán sus supervisores, matrículas y notas.',
     body: { action: 'availability', classroomId: room.id, disabled: !room.disabled } as const,
     enabled: room.disabled !== undefined
   }

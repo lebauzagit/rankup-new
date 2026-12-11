@@ -150,7 +150,7 @@ function publish() {
               v-if="!choices.length"
               class="text-muted"
             >
-              No hay aulas disponibles. Crea un aula en Aulas y revisores con un plan activado.
+              No hay aulas disponibles. Crea un aula en Aulas y supervisores con un plan activado.
             </p>
             <div
               v-else

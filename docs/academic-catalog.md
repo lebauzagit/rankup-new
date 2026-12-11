@@ -1,7 +1,7 @@
 # Editor de planes académicos
 
 Abre **Planes académicos** en el menú privado. Es una función del
-administrador del catálogo, no del alumno ni del revisor de matrículas/notas.
+administrador del catálogo, no del alumno ni del supervisor de matrículas/notas.
 
 El listado separa **Activados** de **Borradores** y permite filtrar por grado
 o período. Pulsa **Nuevo plan** para abrir el formulario en un modal. Para editar un borrador, abre su ficha y pulsa **Editar plan** para abrir el mismo modal. La ficha organiza
@@ -30,7 +30,7 @@ En el formulario del plan, abre **Evaluaciones**, busca y marca las asignaturas 
 Si varias asignaturas comparten un seminario de cierre, ponle un nombre y selecciona al menos dos en **Seminarios conjuntos**. El alumno registra la nota una sola vez y el supervisor puede certificarla o devolverla una vez. Al certificar, la nota aporta al cierre de cada asignatura del grupo. Quitar un grupo del borrador devuelve sus asignaturas a seminarios individuales; revisa sus formatos antes de activar.
 
 **Activar no publica un ranking.** Para crear aulas, abrir matrículas o
-asignar revisores, usa [Aulas y revisores](classrooms.md). El editor solo permite grados y períodos sin
+asignar supervisores, usa [Aulas y supervisores](classrooms.md). El editor solo permite grados y períodos sin
 catálogo ni aulas previas; no convierte los pilotos o catálogos ya
 configurados en borradores editables. El listado muestra los últimos cien
 planes creados desde el editor.

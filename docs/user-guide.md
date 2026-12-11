@@ -51,7 +51,7 @@ Cuando una decisión se guarda, aparece un aviso y el elemento resuelto sale de 
 
 1. En **Red escolar → Escuelas y municipios**, comprueba que la escuela esté registrada.
 2. En **Gestión académica → Planes académicos**, prepara y activa el plan del grado y período. Incluye todas las asignaturas y las evaluaciones previstas. Un plan activado permite crear aulas, pero no publica un ranking.
-3. En **Gestión académica → Aulas y revisores**, selecciona el **Plan activado** y la **Escuela**, escribe el **Nombre del aula** y pulsa **Crear aula**. Escribe el correo de una cuenta existente y pulsa **Guardar asignación**. Cuando esté lista, pulsa **Abrir matrícula**.
+3. En **Gestión académica → Aulas y supervisores**, selecciona el **Plan activado** y la **Escuela**, escribe el **Nombre del aula** y pulsa **Crear aula**. Escribe el correo de una cuenta existente y pulsa **Guardar asignación**. Cuando esté lista, pulsa **Abrir matrícula**.
 4. En **Rankings → Publicar ranking escolar**, elige las aulas de la misma escuela, grado y período. Pulsa **Guardar borrador** y luego **Vista previa**.
 5. Con al menos tres alumnos elegibles que hayan aceptado participar, marca la confirmación y pulsa **Publicar ranking**. Si cambia el total antes de confirmar, vuelve a abrir la vista previa.
 

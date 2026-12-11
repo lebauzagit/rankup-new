@@ -23,13 +23,20 @@ try {
   `)
   const directory = new URL('../supabase/migrations/', import.meta.url)
   for (const file of (await readdir(directory)).filter(name => name.endsWith('.sql')).sort()) {
+    if (file === '20261211194000_rankup_student_alias.sql') {
+      await db.exec(await readFile(new URL('student-alias-migration-before.sql', import.meta.url), 'utf8'))
+    }
     await db.exec(await readFile(new URL(file, directory), 'utf8'))
+    if (file === '20261211194000_rankup_student_alias.sql') {
+      await db.exec(await readFile(new URL('student-alias-migration-after.sql', import.meta.url), 'utf8'))
+      console.log('PASS: global alias migration retains public identity and consent.')
+    }
   }
   const functions = await db.query(`select proname from pg_proc where proname in ('rankup_process_grade_batch', 'rankup_manage_ranking_cycles', 'rankup_cycle_standings')`)
   assert.equal(functions.rows.length, 3, 'Batch capture and closed-cycle ranking must be enforced in PostgreSQL')
   await db.exec(await readFile(new URL('progressive-grades-rls.sql', import.meta.url), 'utf8'))
   console.log('PASS: batch atomicity, permissions, immutable cycles, early ranking and privacy.')
-  for (const file of ['enrollment-transfers.sql', 'enrollment-grade-recognition.sql', 'exclusive-academic-roles.sql']) {
+  for (const file of ['enrollment-transfers.sql', 'enrollment-grade-recognition.sql', 'exclusive-academic-roles.sql', 'capture-periods-rls.sql']) {
     await db.exec('begin;\n' + await readFile(new URL(file, import.meta.url), 'utf8') + '\nrollback;')
     console.log('PASS: ' + file)
   }

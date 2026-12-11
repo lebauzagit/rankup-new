@@ -2,6 +2,7 @@
 import type { RankUpAccount } from '../../shared/types/account'
 import { avatarMaxBytes, avatarTypes } from '../../shared/utils/account-settings'
 import { accountHashForTab, accountTabFromHash, visibleAccountTabs } from '../../shared/utils/account-tabs'
+import StudentAlias from '../features/student-profile/components/StudentAlias.vue'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'Mi cuenta · RankUp', titleTemplate: '%s', robots: 'noindex' })
@@ -189,6 +190,10 @@ async function changePassword() {
             </UButton>
           </form>
         </UCard>
+        <StudentAlias
+          v-if="profileRoles?.homeRole === 'student'"
+          class="mt-4"
+        />
         <section
           id="avatar"
           ref="avatarSection"

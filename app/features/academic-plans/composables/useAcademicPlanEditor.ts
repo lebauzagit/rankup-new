@@ -1,6 +1,7 @@
 import { catalogKeySchema, catalogMonthPattern, catalogPlanSchema, fixedAssessmentFormat } from '~~/shared/types/catalog'
 import type { AssessmentFormat, CatalogPlan, CatalogRecord } from '~~/shared/types/catalog'
 import { academicCourseFromKey, academicCourseFromYear } from '~~/shared/utils/academic-course'
+import { annualCapturePeriods, expectedSystematics } from '~~/shared/utils/capture-calendar'
 import type { SubjectCatalogRecord } from '~~/shared/types/subject-catalog'
 import { appendCatalogSubjects } from '../utils/subject-selection'
 import { updateAcademicPlan } from '../repositories/academic-plans'
@@ -35,8 +36,10 @@ export function useAcademicPlanEditor(record?: CatalogRecord) {
     { label: 'Actividad y rendimiento', value: 'activity' }
   ]
   const requiredPartials = computed(() => fixedCalendar.value ? 2 : Math.max(1, Math.ceil(form.value.months.length / 6)))
+  const capturePeriods = computed(() => annualCapturePeriods(form.value.months))
+  const expectedMonthly = computed(() => expectedSystematics(form.value.months, Boolean(form.value.captureDates)))
   const monthlyComplete = (row: CatalogPlan['subjects'][number]) =>
-    form.value.months.every((_, i) => row.systematics[i] === 1)
+    form.value.months.every((_, i) => row.systematics[i] === expectedMonthly.value[i])
   const displayedFormat = (row: CatalogPlan['subjects'][number], closing: boolean): AssessmentFormat =>
     (closing ? row.finalFormat : row.partialFormat)
     ?? (activated.value ? 'exam' : fixedAssessmentFormat(row.label) ?? 'exam')
@@ -49,7 +52,7 @@ export function useAcademicPlanEditor(record?: CatalogRecord) {
     if (!form.value.subjects.length) items.push('Añade al menos una asignatura.')
     for (const row of form.value.subjects) {
       form.value.months.forEach((label, i) => {
-        if ((row.systematics[i] ?? 0) !== 1) items.push(row.label + ', ' + label + ': debe haber exactamente una sistemática.')
+        if ((row.systematics[i] ?? 0) !== expectedMonthly.value[i]) items.push(row.label + ', ' + label + ': revisa las sistemáticas previstas en el calendario.')
       })
       if (row.partials !== requiredPartials.value) items.push(row.label + ': configura ' + requiredPartials.value + (requiredPartials.value === 1 ? ' evaluación parcial.' : ' evaluaciones parciales.'))
       if (!row.final) items.push(row.label + ': falta la evaluación de cierre.')
@@ -65,6 +68,7 @@ export function useAcademicPlanEditor(record?: CatalogRecord) {
     form.value = record
       ? structuredClone({
           months: [...record.plan.months],
+          ...(record.plan.captureDates ? { captureDates: record.plan.captureDates.map(item => ({ ...item })) } : {}),
           subjects: record.plan.subjects.map(row => ({ ...row, systematics: [...row.systematics] })),
           ...(record.plan.finalSeminars ? { finalSeminars: record.plan.finalSeminars.map(group => ({ ...group, subjects: [...group.subjects] })) } : {})
         })
@@ -83,9 +87,10 @@ export function useAcademicPlanEditor(record?: CatalogRecord) {
     const months = course?.months ?? []
     period.value = course?.key ?? ''
     form.value.months = months
+    form.value.captureDates = annualCapturePeriods(months).map(item => ({ key: item.key, date: item.captureDate }))
     for (const row of form.value.subjects) {
       if (months.length) {
-        row.systematics = months.map((_, index) => row.systematics[index] ?? 1)
+        row.systematics = expectedSystematics(months, true)
       }
     }
   }
@@ -195,7 +200,7 @@ export function useAcademicPlanEditor(record?: CatalogRecord) {
     grade, period, courseYear, fixedCalendar, setCourseYear, revision, activated, form, month,
     seminarName, seminarSubjects, pending, confirming, groupFor,
     seminarOptions, dirty, count, formatItems, requiredPartials,
-    monthlyComplete, displayedFormat, formatLabel, incomplete,
+    monthlyComplete, displayedFormat, formatLabel, incomplete, capturePeriods, expectedMonthly,
     addMonth, addSubjects, addSeminar, removeSeminar, removeMonth,
     removeSubject, submit
   }

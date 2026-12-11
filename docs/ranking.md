@@ -1,5 +1,21 @@
 # Ranking escolar de RankUp
 
+## Alias del alumno
+
+**Mi cuenta → Perfil → Tu alias en el ranking** muestra y permite editar una
+única identidad pública por alumno, común a todas sus matrículas. Se admiten de
+3 a 40 caracteres; los alias son únicos sin distinguir mayúsculas. El nombre
+del perfil y el correo permanecen separados. Cambiar el alias no cambia el
+consentimiento: cada matrícula conserva su `opted_in` y competir es voluntario.
+
+La migración `20261211194000_rankup_student_alias.sql` conserva el alias de la
+matrícula más reciente, priorizando una con participación activa, y sincroniza
+las demás. `rankup_student_aliases` solo permite leer la identidad propia; la
+RPC de edición toma al usuario de la sesión, sin aceptar un UUID de destino.
+Las preferencias y los rankings reciben el alias canónico mediante un trigger.
+Los duplicados se rechazan de forma atómica y el formulario conserva el texto.
+Aplicar esta migración antes de usar el editor del perfil.
+
 ## Competir desde el primer ciclo
 
 Un ranking escolar puede publicar ciclos antes del cierre del período. El
@@ -88,9 +104,10 @@ siguientes documentan la configuración manual y la publicación escolar.
 
 1. Desde una sesión administrativa de base de datos, crear un plan en
    `rankup_ranking_internal.plans`, identificado por grado y período. Registrar
-   las asignaturas exactas y una fecha con día 01 por cada mes académico
+   las asignaturas exactas y una fecha con día 01 por cada mes con sistemática
    (por ejemplo, `date '2026-11-01'`). No se aceptan duplicados ni meses
-   ausentes con respecto a lo declarado.
+   ausentes con respecto a lo declarado. El editor nuevo declara siete meses
+   con sistemática; sus diez meses lectivos se conservan en el calendario del catálogo.
 2. Registrar el catálogo compartido en `rankup_exams`. Clasificar cada
    evaluación con `ranking_kind` (`systematic`, `partial`, `final`).
    Solo las sistemáticas llevan `ranking_month`. Las escalas son 20, 100 y 100,

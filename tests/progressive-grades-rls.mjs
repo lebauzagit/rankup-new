@@ -36,12 +36,13 @@ try {
   assert.equal(functions.rows.length, 3, 'Batch capture and closed-cycle ranking must be enforced in PostgreSQL')
   await db.exec(await readFile(new URL('progressive-grades-rls.sql', import.meta.url), 'utf8'))
   console.log('PASS: batch atomicity, permissions, immutable cycles, early ranking and privacy.')
-  for (const file of ['enrollment-transfers.sql', 'enrollment-grade-recognition.sql', 'exclusive-academic-roles.sql', 'capture-periods-rls.sql']) {
+  for (const file of ['enrollment-transfers.sql', 'enrollment-grade-recognition.sql', 'exclusive-academic-roles.sql', 'capture-periods-rls.sql', 'official-checkpoints.sql']) {
     await db.exec('begin;\n' + await readFile(new URL(file, import.meta.url), 'utf8') + '\nrollback;')
     console.log('PASS: ' + file)
   }
 } catch (error) {
   console.error(error.message)
+  if (error.where) console.error(error.where)
   process.exitCode = 1
 } finally {
   await db.close()

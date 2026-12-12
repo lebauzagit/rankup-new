@@ -1,5 +1,10 @@
 # Captura de notas por período
 
+En un corte oficial vigente, **Enviar evaluaciones del corte** valida y envía
+solo sus campos editables del formulario activo. Cambia el corte en Tu próximo
+reto. Los demás valores locales se conservan. Se reutiliza la transacción por
+lote y el supervisor sigue certificando las copias enviadas.
+
 Un alumno con matrícula aprobada puede capturar progresivamente sus resultados.
 El borrador es privado: el supervisor solo recibe la copia enviada a revisión.
 Se aceptan notas entre cero y el máximo, con hasta dos decimales y coma o punto.

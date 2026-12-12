@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import RankingCycleManager from '../components/RankingCycleManager.vue'
+import CheckpointManager from '../components/CheckpointManager.vue'
 import type { TableColumn, TableRow } from '@nuxt/ui'
 import type { SchoolRankingChange } from '../repositories/ranking'
 import { saveSchoolRanking, useSchoolRankings } from '../repositories/ranking'
@@ -8,6 +9,7 @@ const { data, error, pending, refresh } = await useSchoolRankings()
 type Board = NonNullable<typeof data.value>['boards'][number]
 const tab = ref<string | number>('drafts')
 const tabs = [
+  { label: 'Cortes oficiales', value: 'cuts', slot: 'cuts', icon: 'i-lucide-calendar-range' },
   { label: 'Borradores', value: 'drafts', slot: 'boards', icon: 'i-lucide-file-text' },
   { label: 'Publicados', value: 'published', slot: 'boards', icon: 'i-lucide-megaphone' }
 ]
@@ -140,7 +142,13 @@ function cyclePublished(context: { boardId: string, eligible: number, minimum: n
       :items="tabs"
       :ui="{ content: 'w-full min-w-0 px-4 pb-5 sm:px-6' }"
     >
-      <template #actions>
+      <template #cuts>
+        <CheckpointManager />
+      </template>
+      <template
+        v-if="tab !== 'cuts'"
+        #actions
+      >
         <UModal
           v-model:open="createOpen"
           title="Nuevo borrador"

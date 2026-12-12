@@ -27,6 +27,18 @@ function setup() {
   return { workspace: scope.run(useGradeWorkspace), data, calls, notices, close: () => scope.stop() }
 }
 
+test('official submission sends only editable requirements of this form', async () => {
+  const { workspace: w, data, calls, close } = setup()
+  try {
+    data.value.cycles = [{ id: 'cut', official: true, closed_at: '2026-09-01', exam_ids: ['sept-0', 'oct-0'] }]
+    w.edit('sept-0', '17')
+    w.edit('sept-1', '12')
+    await w.mutate(true, true)
+    assert.deepEqual(calls[0].items, [{ examId: 'sept-0', score: '17' }])
+    assert.equal(w.dirty.value.length, 1)
+  } finally { close() }
+})
+
 test('form navigation retains edits and saves only the active form without a full refresh', async () => {
   const { workspace: w, calls, close } = setup()
   try {

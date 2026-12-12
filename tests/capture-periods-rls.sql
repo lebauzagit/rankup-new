@@ -79,6 +79,19 @@ begin
   select score into score_value from rankup_ranking_internal.classrooms_scored('9','curso-2030-2031',array[ranking_room]);
   if score_value is distinct from 89.5 then raise exception 'New calendar annual score incorrect: %',score_value; end if;
 
+  -- Both engines must converge on a complete annual plan. The isolated fixture
+  -- has two subjects, so use a policy minimum of two instead of the default three.
+  perform set_config('request.jwt.claim.sub',admin::text,true);
+  result:=public.rankup_checkpoint_admin('schedule',jsonb_build_object(
+    'period',(select capture_period_id from public.rankup_exams where id=final_exam),
+    'mode','cumulative','label','Definitivo','final',true,'minimum',2,
+    'subjects',array['Español','Educación física'],
+    'starts',greatest(current_date+1,date '2031-07-01'),'ends',greatest(current_date+2,date '2031-07-31')));
+  perform rankup_ranking_internal.fill_scores((result->>'id')::uuid,array[ranking_entry]);
+  if (select score from rankup_ranking_internal.checkpoint_scores
+      where checkpoint=(result->>'id')::uuid and enrollment=ranking_entry) is distinct from score_value
+    then raise exception 'Progressive and traditional final scores diverged'; end if;
+
   insert into public.rankup_classrooms(id,school_name,grade_label,classroom_label,period_key) values
     (room1,'Alias school','alias-9','A','alias-period-1'),(room2,'Alias school','alias-9','A','alias-period-2');
   insert into public.rankup_enrollments(id,student_id,classroom_id,period_key,status,reviewed_at) values

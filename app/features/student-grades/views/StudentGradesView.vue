@@ -4,15 +4,15 @@ import { useGradeWorkspace } from '../composables/useGradeWorkspace'
 const {
   data, status, error, enrollmentChoice, cycleChoice, cycle, summary, forms, formChoice, activeForm,
   formExams, editableExams, formSummary, dirty, busy, sending, stale, errors, key, state, editable,
-  submissions, value, edit, mutate, reload
+  submissions, value, edit, mutate, reload, requiredExams
 } = useGradeWorkspace()
 const number = new Intl.NumberFormat('es', { maximumFractionDigits: 2 })
 const date = (value: string) => new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value + 'T12:00:00Z'))
 const labels: Record<string, string> = { missing: 'Sin registrar', draft: 'Borrador privado', pending: 'En revisión', certified: 'Certificada', returned: 'Devuelta' }
 const formIndex = computed(() => forms.value.findIndex(form => form.id === formChoice.value))
 const blocked = computed(() => busy.value || stale.value || status.value === 'pending' || Boolean(error.value))
-async function save(submit: boolean) {
-  const invalid = await mutate(submit)
+async function save(submit: boolean, officialOnly = false) {
+  const invalid = await mutate(submit, officialOnly)
   if (invalid) {
     await nextTick()
     document.getElementById('score-' + invalid)?.focus()
@@ -247,6 +247,15 @@ async function goToForm(index: number) {
                   Guardar borrador
                 </UButton>
                 <UButton
+                  v-if="requiredExams.length"
+                  type="button"
+                  variant="soft"
+                  :disabled="blocked"
+                  @click="save(true, true)"
+                >
+                  Enviar evaluaciones del corte ({{ requiredExams.length }})
+                </UButton>
+                <UButton
                   type="submit"
                   icon="i-lucide-send"
                   :loading="sending"
@@ -256,8 +265,15 @@ async function goToForm(index: number) {
                 </UButton>
               </div>
             </div>
+            <p
+              v-if="requiredExams.length"
+              class="mt-3 text-sm"
+            >
+              Para «{{ cycle?.label }}» se enviarán solo estas asignaturas del formulario actual.
+              {{ requiredExams.map(exam => exam.subject_label).join(', ') }}.
+            </p>
             <p class="mt-3 text-sm text-muted">
-              Para enviar, completa todas las notas pendientes de este formulario. Las certificadas y las que están en revisión se conservan.
+              Para enviar el formulario completo, rellena todas las notas pendientes. Las certificadas y las que están en revisión se conservan.
             </p>
           </template>
         </UCard>

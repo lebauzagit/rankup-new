@@ -1,5 +1,17 @@
 # Certificación de notas
 
+## Rectificación excepcional
+
+La revisión ordinaria no puede editar certificados. Solo una cuenta designada
+explícitamente en `rankup_ranking_internal.correction_officers` puede invocar
+`POST /api/grades/correction` con original (UUID de la certificación de origen),
+expected (valor vigente), score (valor corregido), reason y confirmed verdadero.
+El permiso no se concede al administrador del catálogo ni al supervisor por su
+rol. La operación no permite autocorrección. Conserva el valor anterior, motivo,
+autor y fecha en grade_corrections, actualiza las copias reconocidas y vuelve a
+publicar las clasificaciones afectadas. Un conflicto de valor exige revisar
+el expediente antes de reintentar. No hay cuentas designadas por defecto.
+
 El alumno envía una copia de su nota y del máximo de la evaluación. Cambiar un
 borrador no altera esa copia. Cada intento conserva su historial y cada decisión
 registra autor y fecha. Una certificación no se edita desde este flujo.

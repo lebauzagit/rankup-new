@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProgressiveRanking from '../components/ProgressiveRanking.vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { TableExportColumn, TableFilter } from '~~/shared/utils/table-tools'
 import type { RankingRow } from '../../../../shared/types/ranking'
@@ -81,9 +82,12 @@ const columns: TableColumn<RankingRow>[] = [{ accessorKey: 'position', header: '
     <CustomTabs
       dashboard-aligned
       default-value="ranking"
-      :items="[{ label: 'Ranking escolar', value: 'ranking', slot: 'ranking', icon: 'i-lucide-trophy' }]"
+      :items="[{ label: 'Ranking escolar', value: 'ranking', slot: 'ranking', icon: 'i-lucide-trophy' }, { label: 'Escalafón progresivo', value: 'progress', slot: 'progress', icon: 'i-lucide-chart-no-axes-combined' }]"
       :ui="{ content: 'space-y-6 px-4 pb-5 sm:px-6' }"
     >
+      <template #progress>
+        <ProgressiveRanking />
+      </template>
       <template #ranking>
         <header>
           <h1 class="text-2xl font-semibold">

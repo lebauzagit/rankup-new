@@ -42,7 +42,7 @@ export async function loadGradeWorkspace(event: Parameters<typeof requireEnrollm
     return { ...empty, isReviewer: false, enrollments, activeId: active.id, historical: true,
       exams: history.map(row => row.exam), submissions: history.map(({ exam: _exam, ...row }) => row) }
   }
-  const [exams, drafts, submissions, cycles] = await Promise.all([
+  const [exams, drafts, submissions, cycles, official] = await Promise.all([
     collectGradePages((start, end) => client.from('rankup_exams')
       .select('id, subject_label, exam_label, max_score, ranking_kind, ranking_month, shared_subjects, capture_period:rankup_capture_periods(id,label,coverage_start,coverage_end,capture_date,sequence)')
       .eq('grade_label', active.classroom.grade_label).eq('period_key', active.period_key)
@@ -55,8 +55,11 @@ export async function loadGradeWorkspace(event: Parameters<typeof requireEnrollm
       .select('id, enrollment_id, exam_id, score, max_score, status, return_reason, recognized_from_transfer')
       .eq('enrollment_id', active.id).order('exam_id').range(start, end)
       .overrideTypes<GradeSubmission[], { merge: false }>()),
-    client.rpc('rankup_visible_ranking_cycles', { p_enrollment: active.id })
+    client.rpc('rankup_visible_ranking_cycles', { p_enrollment: active.id }),
+    client.rpc('rankup_current_checkpoints', { p_entry: active.id })
   ])
-  if (cycles.error) throw createError({ statusCode: 503, statusMessage: 'Academic cycles are unavailable' })
-  return { ...empty, isReviewer: false, enrollments, activeId: active.id, exams, drafts, submissions, cycles: cycles.data as RankingCycle[] }
+  const legacy = official.error && ['PGRST202', '42883'].includes(official.error.code)
+  if (cycles.error || (official.error && !legacy)) throw createError({ statusCode: 503, statusMessage: 'Academic cycles are unavailable' })
+  const available = [...cycles.data, ...(official.data ?? [])] as RankingCycle[]
+  return { ...empty, isReviewer: false, enrollments, activeId: active.id, exams, drafts, submissions, cycles: available }
 }

@@ -62,10 +62,11 @@ export function useGradeWorkspace() {
     edits[key(id)] = { value, revision: ++revision }
     errors[key(id)] = undefined
   }
-  async function mutate(submit: boolean) {
+  const requiredExams = computed(() => editableExams.value.filter(exam => cycle.value?.official && cycle.value.exam_ids.includes(exam.id)))
+  async function mutate(submit: boolean, officialOnly = false) {
     const workspace = data.value
     if (!workspace?.activeId || workspace.historical || busy.value || stale.value || error.value || status.value === 'pending') return
-    const exams = submit ? editableExams.value : dirty.value
+    const exams = officialOnly ? requiredExams.value : submit ? editableExams.value : dirty.value
     if (!exams.length) return
     if (exams.length > 100) {
       toast.add({ title: 'El formulario supera el límite de 100 evaluaciones. Contacta con la administración.', color: 'error' })
@@ -106,5 +107,5 @@ export function useGradeWorkspace() {
   }
   return { data, status, error, enrollmentChoice, cycleChoice, cycle, summary, forms, formChoice, activeForm,
     formExams, editableExams, formSummary, dirty, busy, sending, stale, errors, key, state, editable,
-    submissions, value, edit, mutate, reload }
+    submissions, value, edit, mutate, reload, requiredExams }
 }

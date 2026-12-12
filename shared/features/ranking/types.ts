@@ -1,4 +1,6 @@
 export interface RankingCycle {
+  official?: boolean
+  mode?: 'period' | 'cumulative'
   id: string
   board_id: string
   label: string

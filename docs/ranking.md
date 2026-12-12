@@ -1,5 +1,50 @@
 # Ranking escolar de RankUp
 
+## Escalafón progresivo
+
+La migración aditiva `20261212010000_rankup_official_checkpoints.sql` debe preceder a
+la aplicación. No crea cortes, consentimientos ni puestos retroactivos. Para un
+piloto, selecciona un plan anual con períodos de captura y aulas gestionadas
+reales. Verifica su adscripción territorial y la equivalencia de los instrumentos
+entre centros antes de programar. Los ciclos escolares anteriores siguen independientes.
+
+En Publicar ranking escolar → Cortes oficiales, el administrador comprueba y
+programa una selección por grado, curso y modalidad. El primer corte fija el
+mínimo de asignaturas y de exámenes independientes (tres por defecto). Un
+seminario compartido aporta una evidencia y una nota a cada materia incluida.
+La selección de un corte cerrado es inmutable. Programa cada modalidad en orden
+cronológico, con fechas inclusivas en America/Havana. Un parcial solo se habilita
+desde el mes de cierre de su cobertura. La fecha de captura sigue siendo orientativa.
+
+Por período exige el formulario seleccionado. Acumulado exige además todos los
+formularios anteriores de las asignaturas seleccionadas, sin retirar materias.
+El definitivo se habilita después de la cobertura final y exige todo el plan.
+La fórmula es la de ciclos, normalizando primero y redondeando solo al final.
+
+El alumno elige su matrícula en `GET /api/ranking/entries`. El consentimiento
+de `POST /api/ranking/consent` es independiente por matrícula y ámbito para ambas
+modalidades. `GET /api/ranking/me` devuelve el corte o histórico solicitado, diez
+filas por página, posición personal y desglose propio. Los centros se resuelven
+por vínculos confirmados. Se requieren tres participantes y, en municipio,
+provincia y país, al menos dos escuelas, municipios o provincias respectivamente.
+La retirada invalida la visibilidad histórica que exponga al participante.
+
+Las certificaciones y los cambios de participación y matrícula invalidan
+los ámbitos afectados. El último día se procesan al confirmar la transacción.
+Los resultados se materializan al consultar. Para cubrir también ámbitos sin
+lecturas, programar con un rol interno la función
+`rankup_ranking_internal.publish_due_checkpoints()` durante la vigencia y antes
+de cerrar cada corte. No se instala un cron en el piloto. Solo se guarda una
+edición si cambian los resultados. La variación compara ediciones visibles del
+mismo conjunto. No se reconstruyen períodos sin publicaciones. Las puntuaciones
+completas se reutilizan entre ámbitos. Revisar duración del barrido, volumen de
+ediciones, bloqueos y latencia antes de ampliar el piloto.
+
+Validar con `tests/progressive-grades-rls.mjs` y `tests/catalog-rls.mjs` en
+PGlite. Para revertir la interfaz, desplegar la versión anterior y detener el
+barrido. Conservar tablas y auditoría. Las correcciones de certificados siguen
+siendo efectivas en las lecturas tradicionales.
+
 ## Alias del alumno
 
 **Mi cuenta → Perfil → Tu alias en el ranking** muestra y permite editar una

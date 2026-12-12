@@ -20,6 +20,7 @@ const props = defineProps<{
   selectable?: (row: T) => boolean
   selectionDisabled?: boolean
   readonly?: boolean
+  remoteTotal?: number
   columnChooser?: boolean
   ui?: TableProps<T>['ui']
 }>()
@@ -31,6 +32,9 @@ const exportOpen = ref(false)
 const exporting = ref(false)
 const format = ref<'xlsx' | 'pdf'>('xlsx')
 const tableContext = defineModel<TableViewContext>('viewContext', { default: () => ({ filters: {}, page: 1 }) })
+const remotePage = defineModel<number>('remotePage', { default: 1 })
+const remote = computed(() => props.readonly && props.remoteTotal !== undefined)
+const totalRows = computed(() => remote.value ? props.remoteTotal ?? 0 : visible.value.length)
 const applied = computed(() => tableContext.value.filters)
 const draft = ref<TableFilterValues>({})
 const selected = defineModel<Set<string>>('selection', { default: () => new Set<string>() })
@@ -46,6 +50,13 @@ const filterTabs = computed(() => filters.value.map(filter => ({ label: filter.l
 const activeFilters = computed(() => Object.values(applied.value).filter(value => typeof value === 'string' ? value.trim() : value?.length).length)
 const visible = computed(() => applyTableFilters(props.data, filters.value, applied.value))
 const paginated = computed(() => paginateTableRows(visible.value, page.value))
+const currentPage = computed({
+  get: () => remote.value ? remotePage.value : page.value,
+  set: (value: number) => {
+    if (remote.value) remotePage.value = value
+    else page.value = value
+  }
+})
 const cellSlots = computed(() => Object.keys(slots).filter(name => name.endsWith('-cell')) as `${string}-cell`[])
 const ids = computed(() => new Map(props.data.map((row, index) => [toRaw(row), props.rowKey?.(row, index) ?? String(index)])))
 const key = (row: T) => ids.value.get(toRaw(row)) ?? ''
@@ -284,19 +295,24 @@ async function exportData() {
     </UTable>
 
     <div
-      v-if="!readonly || visible.length > TABLE_PAGE_SIZE"
+      v-if="!readonly || totalRows > TABLE_PAGE_SIZE"
       class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-default px-3 py-2"
     >
       <p
         aria-live="polite"
         class="text-sm text-muted"
       >
-        {{ selectedCount ? selectedCount + ' de ' + visible.length + ' filas seleccionadas' : visible.length ? 'Filas ' + paginated.first + '–' + paginated.last + ' de ' + visible.length : '0 filas' }}
+        <template v-if="remote">
+          Filas {{ (remotePage - 1) * TABLE_PAGE_SIZE + 1 }}–{{ (remotePage - 1) * TABLE_PAGE_SIZE + visible.length }} de {{ totalRows }}
+        </template>
+        <template v-else>
+          {{ selectedCount ? selectedCount + ' de ' + visible.length + ' filas seleccionadas' : visible.length ? 'Filas ' + paginated.first + '–' + paginated.last + ' de ' + visible.length : '0 filas' }}
+        </template>
       </p>
       <UPagination
-        v-if="visible.length > TABLE_PAGE_SIZE"
-        v-model:page="page"
-        :total="visible.length"
+        v-if="totalRows > TABLE_PAGE_SIZE"
+        v-model:page="currentPage"
+        :total="totalRows"
         :items-per-page="TABLE_PAGE_SIZE"
         :sibling-count="0"
         size="sm"

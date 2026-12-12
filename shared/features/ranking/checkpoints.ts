@@ -22,7 +22,10 @@ export const catalog = z.object({
     id, grade: z.string(), course: z.string(), label: z.string(), subjects: z.array(z.string()),
     opens: z.iso.date(), sequence: z.number()
   })),
-  cuts: z.array(schedule.omit({ period: true }).extend({ id, grade: z.string(), course: z.string(), definitive: z.boolean() }).omit({ final: true }))
+  cuts: z.array(z.object({
+    ...schedule.omit({ period: true, final: true }).shape,
+    id, grade: z.string(), course: z.string(), definitive: z.boolean()
+  }))
 })
 export const preview = z.object({ requirements: z.number(), coverage: z.number() })
 export const report = z.object({
